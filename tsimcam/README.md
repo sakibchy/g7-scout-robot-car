@@ -15,12 +15,13 @@ Board facts and Linux quirks come from `~/Development/personal/GodCalc/NOTES.md`
 ```bash
 cd tsimcam
 pio run                                                    # build
-sg uucp -c '~/.local/bin/pio run -t upload --upload-port /dev/ttyACM0'
-sg uucp -c 'picocom -b 115200 /dev/ttyACM0'               # logs (Ctrl-A Ctrl-X to quit)
+~/.local/bin/pio run -t upload --upload-port /dev/serial/by-id/usb-Espressif*
+picocom -b 115200 /dev/serial/by-id/usb-Espressif*   # logs (Ctrl-A Ctrl-X to quit)
 ```
 
-- `sg uucp` is only needed until you log out/in after `sudo usermod -aG uucp $USER`.
-- If upload can't connect: hold **BOOT**, tap **RESET**, release BOOT, upload again.
+- If upload can't connect (e.g. the board shows as `303a:8000` UVC or has no serial port): hold **BOOT**, tap **RESET**, release BOOT, upload again.
+- **After uploading, press RESET.** The automatic reset over USB does not reliably start the new firmware.
+- Use the `/dev/serial/by-id/...` path, because the port can move from `ttyACM0` to `ttyACM1` after a reset.
 - Boot log ends with `[boot] ready`, then prints a `[stat] ...` line every 2 s.
 
 ## Use it
