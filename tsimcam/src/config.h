@@ -58,7 +58,7 @@
 #define MODE_REQ_MS        1000  // how long to keep sending a mode request
 
 // ---------------- Vision ----------------
-// Camera captures QVGA JPEG (320x240) for streaming; tracker decodes it at 1/2 scale.
+// Camera streams VGA (640x480) or QVGA JPEG; the tracker always decodes it down to 160x120.
 #define DET_W 160
 #define DET_H 120
 

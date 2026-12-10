@@ -2,7 +2,8 @@
 #include <Arduino.h>
 
 bool   visionInit();          // camera + buffers
-void   visionStep();          // grab one frame, publish JPEG, run tracker
+void   visionStep();          // grab one frame and publish the JPEG
+void   visionStartTracker();  // start the tracker task
 void   visionApplySensor();   // push flip/mirror/IR settings to hardware
 
 // Copy the newest JPEG into *buf (grown as needed, PSRAM). Returns length, 0 if none.

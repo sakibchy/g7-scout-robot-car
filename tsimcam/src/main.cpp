@@ -28,6 +28,7 @@ void settingsLoad() {
   s.ir      = prefs.getBool("ir", s.ir);
   s.vflip   = prefs.getBool("vflip", s.vflip);
   s.hmirror = prefs.getBool("hmirror", s.hmirror);
+  s.hd      = prefs.getBool("hd", s.hd);
   prefs.end();
   lock(); g.set = s; unlock();
 }
@@ -43,11 +44,32 @@ void settingsSave() {
   prefs.putBool("ir", s.ir);
   prefs.putBool("vflip", s.vflip);
   prefs.putBool("hmirror", s.hmirror);
+  prefs.putBool("hd", s.hd);
   prefs.end();
 }
 
 static void wifiInit() {
   WiFi.persistent(false);
+  WiFi.onEvent([](WiFiEvent_t ev, WiFiEventInfo_t info) {
+    switch (ev) {
+      case ARDUINO_EVENT_WIFI_AP_STACONNECTED:
+        Serial.printf("[wifi] device joined AP (%02x:%02x:%02x:%02x:%02x:%02x)\n",
+                      info.wifi_ap_staconnected.mac[0], info.wifi_ap_staconnected.mac[1],
+                      info.wifi_ap_staconnected.mac[2], info.wifi_ap_staconnected.mac[3],
+                      info.wifi_ap_staconnected.mac[4], info.wifi_ap_staconnected.mac[5]);
+        break;
+      case ARDUINO_EVENT_WIFI_AP_STAIPASSIGNED:
+        Serial.printf("[wifi] gave IP " IPSTR "\n", IP2STR(&info.wifi_ap_staipassigned.ip));
+        break;
+      case ARDUINO_EVENT_WIFI_AP_STADISCONNECTED:
+        Serial.println("[wifi] device left AP");
+        break;
+      case ARDUINO_EVENT_WIFI_STA_GOT_IP:
+        Serial.printf("[wifi] home network IP: http://" IPSTR "/\n", IP2STR(&info.got_ip.ip_info.ip));
+        break;
+      default: break;
+    }
+  });
   bool sta = strlen(STA_SSID) > 0;
   WiFi.mode(sta ? WIFI_AP_STA : WIFI_AP);
   WiFi.softAP(AP_SSID, AP_PASS);
@@ -79,7 +101,8 @@ void setup() {
   settingsLoad();
   linkInit();                       // start heartbeat to STM32 early (target invalid, app dead)
 
-  if (!visionInit()) Serial.println("[boot] camera FAILED - check ribbon cable; continuing without vision");
+  if (visionInit()) visionStartTracker();
+  else Serial.println("[boot] camera FAILED - check ribbon cable; continuing without vision");
 
   wifiInit();
   webInit();
@@ -94,8 +117,8 @@ void loop() {
   if (millis() - lastLog > 2000) {
     lastLog = millis();
     lock(); Shared s = g; unlock();
-    Serial.printf("[stat] fps %.1f | target %s x=%d size=%u px=%u | app %s | stm %s mode=%u dist=%u ok=%lu bad=%lu | clients %d\n",
-                  s.fps, s.target.valid ? "YES" : "no ", s.target.x, s.target.size, s.target.pixels,
+    Serial.printf("[stat] fps %.1f track %.1f | target %s x=%d size=%u px=%u | app %s | stm %s mode=%u dist=%u ok=%lu bad=%lu | clients %d\n",
+                  s.fps, s.track_fps, s.target.valid ? "YES" : "no ", s.target.x, s.target.size, s.target.pixels,
                   (s.cmd.t_ms && millis() - s.cmd.t_ms < APP_TIMEOUT_MS) ? "alive" : "--",
                   s.tele.valid ? "ok" : "--", s.tele.mode, s.tele.dist_cm,
                   (unsigned long)s.tele.rx_ok, (unsigned long)s.tele.rx_bad,

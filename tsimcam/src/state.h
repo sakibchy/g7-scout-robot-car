@@ -35,6 +35,7 @@ struct Settings {          // persisted in NVS
   uint16_t min_px = 60;            // of DET_W*DET_H = 19200
   bool     ir = true;              // IR-cut pin level
   bool     vflip = false, hmirror = false;
+  bool     hd = true;               // stream 640x480 (else 320x240); tracker always 160x120
 };
 
 struct Shared {
@@ -42,7 +43,8 @@ struct Shared {
   AppCmd    cmd;
   Telemetry tele;
   Settings  set;
-  float     fps = 0;
+  float     fps = 0;         // camera/stream frames per second
+  float     track_fps = 0;   // tracker frames per second
   uint32_t  tx_frames = 0;
 };
 

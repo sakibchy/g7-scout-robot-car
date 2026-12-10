@@ -1,18 +1,43 @@
 # Bill of materials
 
-| Part | Model | Qty | Status | Price (BDT) | Notes |
+## Have
+
+| Part | Model | Notes |
+|---|---|---|
+| Microcontroller | STM32 Blue Pill (STM32F103C8T6?) | check chip with `st-info --probe` |
+| Programmer | ST-LINK V2 | |
+| Camera board | LilyGO T-SIMCam V1.3 (ESP32-S3) | firmware running; **OV2640 camera broken (2026-12-10)** |
+| Display | OLED (size/driver?) | |
+| Keypad | 4x4 matrix | |
+| Distance sensor | Ultrasonic (HC-SR04?) | 5 V echo → needs a 5 V-tolerant STM32 pin |
+| Servo | (SG90?) | |
+| IR sensor | (model?) | |
+| Chassis | motors + wheels (2WD/4WD?) | decides the motor driver |
+
+## Buy
+
+### Must have
+| Part | Pick | Qty | Where seen | Price (BDT) | Notes |
 |---|---|---|---|---|---|
-| Microcontroller | STM32 Blue Pill (STM32F103C8T6?) | 1 | have | | check chip with `st-info --probe` |
-| Programmer | ST-LINK V2 | 1 | have | | |
-| Camera board | LilyGO T-SIMCam V1.3 (ESP32-S3 + OV2640) | 1 | have | | no modem installed |
-| Display | OLED (size/driver?) | 1 | have | | |
-| Keypad | 4x4 matrix | 1 | have | | |
-| Distance sensor | Ultrasonic (HC-SR04?) | 1 | have | | |
-| Servo | (SG90?) | 1 | have | | |
-| IR sensor | (model?) | 1 | have | | |
-| Chassis | with motors + wheels (2WD/4WD?) | 1 | have | | |
-| Motor driver | TB6612FNG recommended | 1 | **buy** | | |
-| IR line sensor array | 5-channel | 1 | **buy** | | |
-| Batteries + holder | 2× 18650 | 1 | **buy** | | |
-| 5 V buck converter | ≥2 A | 1 | **buy** | | |
-| Wires, perfboard | | | **buy** | | |
+| Camera | OV2640 24-pin FPC, 67° (RBD-1976) | 2 | RoboticsBD | 480 ea | 1 to replace the broken one, 1 spare. Check ribbon length vs the old one (short ~21 mm vs ~75 mm) |
+| Motor driver | TB6612FNG module | 1 | | | 2WD TT motors. For 4WD (2 motors per channel), get 2× TB6612 or an L298N |
+| Line sensor | 5-channel IR array (TCRT5000) | 1 | | | digital outputs are simplest |
+| Batteries | 2× 18650 Li-ion, genuine (Samsung/LG/Sony) | 2 | | | avoid "9900 mAh" fakes |
+| Battery holder | 2S 18650 holder **with switch** | 1 | | | |
+| Charger | 18650 charger (or 2S BMS + charging board) | 1 | | | needed to recharge the cells |
+| 5 V regulator | buck converter, ≥3 A (LM2596 or XL4015) | 1 | | | set to 5.0 V with a multimeter **before** connecting boards |
+| Capacitors | 470–1000 µF/16 V electrolytic + 100 nF ceramic | 3–5 each | | | near T-SIMCam, motor driver, STM32 |
+| Resistors | assorted kit (1k, 2k, 10k, 20k) | 1 kit | | | battery-voltage divider for ADC; echo divider if needed |
+| Perfboard | ~7×9 cm | 2 | | | |
+| Headers | male + female pin headers | 2 strips each | | | so boards plug in and out |
+| Wires | jumper wires (M-M, M-F, F-F) + 22 AWG silicone wire for power | 1 pack each | | | |
+| Screw terminals | 2-pin | 4–6 | | | battery and motor connections |
+| Coloured band | bright neon green/orange fabric band | 1–2 | any shop | | the follow-me target |
+
+### Nice to have
+| Part | Why |
+|---|---|
+| SG90 ultrasonic mount bracket | holds the sensor on the servo for the radar sweep |
+| Standoffs/screws, zip ties, double-sided tape | mounting |
+| Multimeter (if the group has none) | setting the buck converter, debugging power |
+| OV5640 fixed-focus ~120° (Daraz ~975–1,617, or RoboticsBD ESP32-CAM bundle 2,790) | better colour and low light for follow-me |

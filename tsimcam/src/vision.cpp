@@ -1,7 +1,7 @@
 // Camera capture + coloured-band tracker.
 //
-// Each frame: grab a QVGA JPEG -> publish it for the MJPEG stream -> decode it at
-// 1/2 scale (160x120 RGB888) -> HSV threshold -> centroid / size / bbox.
+// loop(): grab a VGA/QVGA JPEG -> publish it for the MJPEG stream.
+// tracker task: decode the newest frame at 1/4 or 1/2 scale (always 160x120 RGB888) -> HSV threshold -> centroid / size / bbox.
 
 #include "vision.h"
 #include "config.h"
@@ -17,6 +17,7 @@ static SemaphoreHandle_t s_jpgMtx;
 static uint8_t  *s_jpg = nullptr;            // latest JPEG for streaming
 static size_t    s_jpgLen = 0, s_jpgCap = 0;
 static volatile uint32_t s_frameNo = 0;
+static volatile uint16_t s_frameW = 640;
 
 static uint32_t s_fpsT0 = 0, s_fpsN = 0;
 
@@ -32,8 +33,8 @@ bool visionInit() {
   c.xclk_freq_hz = 20000000;
   c.ledc_timer = LEDC_TIMER_0;  c.ledc_channel = LEDC_CHANNEL_0;
   c.pixel_format = PIXFORMAT_JPEG;
-  c.frame_size = FRAMESIZE_QVGA;     // 320x240 -> tracker sees 160x120
-  c.jpeg_quality = 12;
+  c.frame_size = FRAMESIZE_VGA;      // init at the largest size we use so buffers fit; see visionApplySensor
+  c.jpeg_quality = 8;               // lower = better; 8 gave a crisp image in RoomMonitor
   c.fb_count = 2;
   c.fb_location = CAMERA_FB_IN_PSRAM;
   c.grab_mode = CAMERA_GRAB_LATEST;  // always newest frame, low latency
@@ -62,7 +63,12 @@ bool visionInit() {
 void visionApplySensor() {
   lock(); Settings st = g.set; unlock();
   sensor_t *s = esp_camera_sensor_get();
-  if (s) { s->set_vflip(s, st.vflip); s->set_hmirror(s, st.hmirror); }
+  if (s) {
+    s->set_vflip(s, st.vflip);
+    s->set_hmirror(s, st.hmirror);
+    framesize_t fs = st.hd ? FRAMESIZE_VGA : FRAMESIZE_QVGA;
+    if (s->status.framesize != fs) s->set_framesize(s, fs);
+  }
   pinMode(CAM_IR_PIN, OUTPUT);
   digitalWrite(CAM_IR_PIN, st.ir ? HIGH : LOW);
 }
@@ -163,22 +169,45 @@ void visionStep() {
     xSemaphoreGive(s_jpgMtx);
   }
 
-  // 2. decode at 1/2 scale and track
-  DecCtx ctx{fb->buf, fb->len, false};
-  bool ok = esp_jpg_decode(fb->len, JPG_SCALE_2X, decRead, decWrite, &ctx) == ESP_OK && ctx.sizeOk;
-  esp_camera_fb_return(fb);
-  if (ok) {
-    track(now);
-    memcpy(s_maskPub, s_mask, DET_W * DET_H);   // debug view only; tearing is fine
-  }
+  s_frameW = fb->width;
+  esp_camera_fb_return(fb);   // hand the buffer straight back: video runs at camera speed
 
-  // 3. fps
+  // 2. fps
   s_fpsN++;
   if (now - s_fpsT0 >= 1000) {
     float fps = s_fpsN * 1000.0f / (now - s_fpsT0);
     lock(); g.fps = fps; unlock();
     s_fpsN = 0; s_fpsT0 = now;
   }
+}
+
+// Tracker runs in its own task on the newest published frame, so slow decoding
+// never holds up the camera or the video stream (it just skips frames).
+static void trackerTask(void *) {
+  uint8_t *buf = nullptr; size_t cap = 0; uint32_t seen = 0;
+  uint32_t n = 0, t0 = millis();
+  for (;;) {
+    size_t len = visionCopyJpeg(&buf, &cap, &seen, 1000);
+    if (!len) continue;
+    uint32_t now = millis();
+    DecCtx ctx{buf, len, false};
+    jpg_scale_t scale = s_frameW >= DET_W * 4 ? JPG_SCALE_4X : JPG_SCALE_2X;
+    if (esp_jpg_decode(len, scale, decRead, decWrite, &ctx) == ESP_OK && ctx.sizeOk) {
+      track(now);
+      memcpy(s_maskPub, s_mask, DET_W * DET_H);   // debug view only; tearing is fine
+      n++;
+    }
+    if (now - t0 >= 1000) {
+      float tfps = n * 1000.0f / (now - t0);
+      lock(); g.track_fps = tfps; unlock();
+      n = 0; t0 = now;
+    }
+  }
+}
+
+void visionStartTracker() {
+  // Core 1 (WiFi lives on core 0), same priority as loop(); loop mostly sleeps in fb_get.
+  xTaskCreatePinnedToCore(trackerTask, "tracker", 8192, nullptr, 1, nullptr, 1);
 }
 
 size_t visionCopyJpeg(uint8_t **buf, size_t *cap, uint32_t *seen, uint32_t timeout_ms) {

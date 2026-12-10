@@ -2,7 +2,7 @@
 //   port 80:  /            control page
 //             /cmd?t=&s=&e=&m=   app heartbeat + drive command (returns status JSON)
 //             /status      status JSON
-//             /config?hmin=&hmax=&smin=&vmin=&minpx=&ir=&vflip=&hmirror=&save=1
+//             /config?hmin=&hmax=&smin=&vmin=&minpx=&ir=&vflip=&hmirror=&hd=&save=1
 //             /capture.jpg latest frame
 //             /mask.bmp    tracker mask (160x120, white = band colour)
 //   port 81:  /stream      MJPEG
@@ -44,22 +44,22 @@ static esp_err_t sendStatus(httpd_req_t *req) {
   lock(); Shared s = g; unlock();
   bool tgt = s.target.valid && now - s.target.t_ms < TARGET_TIMEOUT_MS;
   bool alive = s.cmd.t_ms && now - s.cmd.t_ms < APP_TIMEOUT_MS;
-  char j[640];
+  char j[700];
   snprintf(j, sizeof j,
-    "{\"fps\":%.1f,"
+    "{\"fps\":%.1f,\"tfps\":%.1f,"
     "\"tgt\":{\"v\":%d,\"x\":%d,\"sz\":%u,\"px\":%u,\"b\":[%u,%u,%u,%u]},"
     "\"app\":{\"alive\":%d,\"t\":%d,\"s\":%d,\"e\":%d,\"m\":%u},"
     "\"stm\":{\"v\":%d,\"mode\":%u,\"flags\":%u,\"dist\":%u,\"batt\":%.1f,\"ok\":%lu,\"bad\":%lu},"
     "\"tx\":%lu,"
-    "\"cfg\":{\"hmin\":%u,\"hmax\":%u,\"smin\":%u,\"vmin\":%u,\"minpx\":%u,\"ir\":%d,\"vflip\":%d,\"hmirror\":%d},"
+    "\"cfg\":{\"hmin\":%u,\"hmax\":%u,\"smin\":%u,\"vmin\":%u,\"minpx\":%u,\"ir\":%d,\"vflip\":%d,\"hmirror\":%d,\"hd\":%d},"
     "\"wifi\":{\"clients\":%d,\"sta\":\"%s\"},\"heap\":%u,\"psram\":%u}",
-    s.fps,
+    s.fps, s.track_fps,
     tgt, s.target.x, s.target.size, s.target.pixels, s.target.bx0, s.target.by0, s.target.bx1, s.target.by1,
     alive, s.cmd.throttle, s.cmd.steer, s.cmd.estop, s.cmd.mode_req,
     s.tele.valid, s.tele.mode, s.tele.flags, s.tele.dist_cm, s.tele.batt_dv / 10.0f,
     (unsigned long)s.tele.rx_ok, (unsigned long)s.tele.rx_bad,
     (unsigned long)s.tx_frames,
-    s.set.hmin, s.set.hmax, s.set.smin, s.set.vmin, s.set.min_px, s.set.ir, s.set.vflip, s.set.hmirror,
+    s.set.hmin, s.set.hmax, s.set.smin, s.set.vmin, s.set.min_px, s.set.ir, s.set.vflip, s.set.hmirror, s.set.hd,
     WiFi.softAPgetStationNum(),
     WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString().c_str() : "",
     ESP.getFreeHeap(), ESP.getFreePsram());
@@ -69,6 +69,7 @@ static esp_err_t sendStatus(httpd_req_t *req) {
 // ---------------------------------------------------------------- handlers
 
 static esp_err_t hIndex(httpd_req_t *req) {
+  Serial.println("[web] control page requested");
   httpd_resp_set_type(req, "text/html");
   return httpd_resp_send(req, PAGE_HTML, sizeof(PAGE_HTML) - 1);
 }
@@ -104,6 +105,7 @@ static esp_err_t hConfig(httpd_req_t *req) {
   if (qInt(q, "ir", &v))      st.ir = v != 0;
   if (qInt(q, "vflip", &v))   st.vflip = v != 0;
   if (qInt(q, "hmirror", &v)) st.hmirror = v != 0;
+  if (qInt(q, "hd", &v))      st.hd = v != 0;
   unlock();
   visionApplySensor();
   if (qInt(q, "save", &v) && v) settingsSave();
@@ -147,16 +149,19 @@ static esp_err_t hMask(httpd_req_t *req) {
 static esp_err_t hStream(httpd_req_t *req) {
   httpd_resp_set_type(req, "multipart/x-mixed-replace;boundary=" BOUNDARY);
   httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "*");
-  uint8_t *buf = nullptr; size_t cap = 0; uint32_t seen = 0;
+  uint8_t *buf = nullptr; size_t cap = 0; uint32_t seen = 0, frames = 0;
   char hdr[96];
   esp_err_t r = ESP_OK;
+  Serial.println("[web] video stream started");
   while (r == ESP_OK) {
     size_t len = visionCopyJpeg(&buf, &cap, &seen, 2000);
-    if (!len) continue;          // camera stalled; keep the connection open
+    if (!len) { Serial.println("[web] stream: no new frame in 2 s"); continue; }
     int n = snprintf(hdr, sizeof hdr, "\r\n--" BOUNDARY "\r\nContent-Type: image/jpeg\r\nContent-Length: %u\r\n\r\n", len);
     r = httpd_resp_send_chunk(req, hdr, n);
     if (r == ESP_OK) r = httpd_resp_send_chunk(req, (const char *)buf, len);
+    if (r == ESP_OK) frames++;
   }
+  Serial.printf("[web] video stream ended after %lu frames\n", (unsigned long)frames);
   free(buf);
   return r;
 }
