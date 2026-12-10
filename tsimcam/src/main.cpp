@@ -1,0 +1,104 @@
+// T-SIMCam firmware for the Group 7 robot car.
+// Role: find the coloured band, host the phone control page + video, and send
+// target / app commands to the STM32 over UART. It never drives motors itself.
+
+#include <Arduino.h>
+#include <WiFi.h>
+#include <ESPmDNS.h>
+#include <Preferences.h>
+#include "config.h"
+#include "state.h"
+#include "vision.h"
+#include "link.h"
+#include "web.h"
+#include "esp_camera.h"
+
+Shared g;
+portMUX_TYPE g_mux = portMUX_INITIALIZER_UNLOCKED;
+static Preferences prefs;
+
+void settingsLoad() {
+  Settings s;  // defaults
+  prefs.begin("robocar", true);
+  s.hmin    = prefs.getUChar("hmin", s.hmin);
+  s.hmax    = prefs.getUChar("hmax", s.hmax);
+  s.smin    = prefs.getUChar("smin", s.smin);
+  s.vmin    = prefs.getUChar("vmin", s.vmin);
+  s.min_px  = prefs.getUShort("minpx", s.min_px);
+  s.ir      = prefs.getBool("ir", s.ir);
+  s.vflip   = prefs.getBool("vflip", s.vflip);
+  s.hmirror = prefs.getBool("hmirror", s.hmirror);
+  prefs.end();
+  lock(); g.set = s; unlock();
+}
+
+void settingsSave() {
+  lock(); Settings s = g.set; unlock();
+  prefs.begin("robocar", false);
+  prefs.putUChar("hmin", s.hmin);
+  prefs.putUChar("hmax", s.hmax);
+  prefs.putUChar("smin", s.smin);
+  prefs.putUChar("vmin", s.vmin);
+  prefs.putUShort("minpx", s.min_px);
+  prefs.putBool("ir", s.ir);
+  prefs.putBool("vflip", s.vflip);
+  prefs.putBool("hmirror", s.hmirror);
+  prefs.end();
+}
+
+static void wifiInit() {
+  WiFi.persistent(false);
+  bool sta = strlen(STA_SSID) > 0;
+  WiFi.mode(sta ? WIFI_AP_STA : WIFI_AP);
+  WiFi.softAP(AP_SSID, AP_PASS);
+  WiFi.setSleep(false);  // lower latency for video + control
+  Serial.printf("[wifi] AP \"%s\" at http://%s/\n", AP_SSID, WiFi.softAPIP().toString().c_str());
+
+  if (sta) {
+    WiFi.setHostname(HOSTNAME);
+    WiFi.begin(STA_SSID, STA_PASS);
+    Serial.printf("[wifi] joining \"%s\"", STA_SSID);
+    for (int i = 0; i < 40 && WiFi.status() != WL_CONNECTED; i++) { delay(250); Serial.print('.'); }
+    if (WiFi.status() == WL_CONNECTED)
+      Serial.printf(" ok: http://%s/\n", WiFi.localIP().toString().c_str());
+    else
+      Serial.println(" failed (AP still works)");
+  }
+  if (MDNS.begin(HOSTNAME)) MDNS.addService("http", "tcp", 80);
+}
+
+void setup() {
+  pinMode(PWR_ON_PIN, OUTPUT);
+  digitalWrite(PWR_ON_PIN, HIGH);   // board peripherals on
+
+  Serial.begin(115200);
+  delay(1500);                      // give USB CDC a moment to enumerate
+  Serial.println("\n[boot] G7 RoboCar - T-SIMCam vision/WiFi co-processor");
+  Serial.printf("[boot] PSRAM %u KB free\n", ESP.getFreePsram() / 1024);
+
+  settingsLoad();
+  linkInit();                       // start heartbeat to STM32 early (target invalid, app dead)
+
+  if (!visionInit()) Serial.println("[boot] camera FAILED - check ribbon cable; continuing without vision");
+
+  wifiInit();
+  webInit();
+  Serial.println("[boot] ready");
+}
+
+void loop() {
+  static bool camOk = esp_camera_sensor_get() != nullptr;
+  if (camOk) visionStep(); else delay(100);
+
+  static uint32_t lastLog = 0;
+  if (millis() - lastLog > 2000) {
+    lastLog = millis();
+    lock(); Shared s = g; unlock();
+    Serial.printf("[stat] fps %.1f | target %s x=%d size=%u px=%u | app %s | stm %s mode=%u dist=%u ok=%lu bad=%lu | clients %d\n",
+                  s.fps, s.target.valid ? "YES" : "no ", s.target.x, s.target.size, s.target.pixels,
+                  (s.cmd.t_ms && millis() - s.cmd.t_ms < APP_TIMEOUT_MS) ? "alive" : "--",
+                  s.tele.valid ? "ok" : "--", s.tele.mode, s.tele.dist_cm,
+                  (unsigned long)s.tele.rx_ok, (unsigned long)s.tele.rx_bad,
+                  WiFi.softAPgetStationNum());
+  }
+}

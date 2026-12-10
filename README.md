@@ -1,0 +1,47 @@
+# Multi-Mode Smart Robot Car with Vision-Based Follow-Me
+
+CSE331L (Microprocessor Interfacing & Embedded Systems Lab), Section 4, Group 7. Proposal: [`docs/proposal.pdf`](docs/proposal.pdf).
+
+The car follows a line, avoids obstacles, shows a radar view on an OLED, and follows a person wearing a coloured band. It can also be driven from a phone.
+
+## How it fits together
+
+```
+ phone ──WiFi── T-SIMCam (ESP32-S3) ──UART── STM32 Blue Pill ── motors, servo, OLED
+               finds the band,                main brain:         ultrasonic, IR line
+               video + control page           modes + safety      sensors, keypad
+```
+
+The STM32 makes every driving decision. The camera board only reports where the target is and what the app asked for.
+
+## Repository
+
+| Folder | What | Status |
+|---|---|---|
+| [`tsimcam/`](tsimcam/) | ESP32-S3 firmware: vision, WiFi, control page | builds, hardware test pending |
+| `stm32/` | Blue Pill firmware: motors, sensors, modes | not started |
+| `app/` | mobile app | not started |
+| [`docs/`](docs/) | proposal, [UART protocol](docs/protocol.md), report | |
+| [`hardware/`](hardware/) | [pin map](hardware/pinmap.md), [parts list](hardware/bom.md), wiring, photos | |
+
+## Toolchain (Linux)
+
+- PlatformIO (`pio`) for both firmwares
+- `st-flash` / `openocd` + ST-LINK for the STM32
+- On Arch, serial ports are owned by the `uucp` group: run `sudo usermod -aG uucp $USER`, then log in again
+
+## Rules
+
+- Never commit passwords or API keys. Put them in a `secrets.h`, which is gitignored.
+- If you change the UART protocol, update `docs/protocol.md` and both firmwares in the same commit.
+- Update `hardware/pinmap.md` before wiring a pin.
+
+## Team
+
+| Name | ID |
+|---|---|
+| Abdullah Al Sakib Chowdhury | 2222655042 |
+| Samia Nawar | 2322030642 |
+| Jubayed Ahmed Sahel | 2221173042 |
+| Khadiza Tabassum | 2311797042 |
+| Ayesha Hossain | 2312918042 |

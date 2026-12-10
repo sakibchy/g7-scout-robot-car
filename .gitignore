@@ -1,0 +1,18 @@
+# PlatformIO / build output
+.pio/
+compile_commands.json
+build/
+*.elf
+*.bin
+*.hex
+*.map
+
+# Secrets (WiFi passwords, API keys) — never commit
+secrets.h
+.env
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
