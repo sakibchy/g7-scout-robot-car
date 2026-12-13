@@ -11,6 +11,7 @@ static const char PAGE_HTML[] = R"HTML(<!doctype html>
 :root{--bg:#0b0c0e;--card:#141619;--card2:#1b1e22;--line:#262a30;--line2:#33383f;--fg:#e7e9ec;--mute:#8b9099;
 --acc:#e7e9ec;--sel:#2a2f36;--ok:#3fb950;--bad:#e5484d;--warn:#d4a72c;--r:12px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}   /* class display rules must not override the hidden attribute */
 html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 header{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:8px;
