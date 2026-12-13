@@ -42,6 +42,17 @@ bool visionInit() {
   esp_err_t err = esp_camera_init(&c);
   if (err != ESP_OK) {
     Serial.printf("[cam] init failed: 0x%x\n", err);
+    if (err == ESP_ERR_NOT_SUPPORTED) {        // sensor found but no hardware JPEG: identify it
+      c.pixel_format = PIXFORMAT_RGB565;
+      c.frame_size = FRAMESIZE_QVGA;
+      if (esp_camera_init(&c) == ESP_OK) {
+        sensor_t *s = esp_camera_sensor_get();
+        camera_sensor_info_t *info = esp_camera_sensor_get_info(&s->id);
+        Serial.printf("[cam] sensor is %s (PID 0x%02x), no JPEG - this firmware needs an OV2640/OV5640\n",
+                      info ? info->name : "unknown", s->id.PID);
+        esp_camera_deinit();
+      }
+    }
     return false;
   }
   sensor_t *s = esp_camera_sensor_get();
