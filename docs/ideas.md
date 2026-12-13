@@ -44,6 +44,29 @@ Python 3.11/3.12 (e.g. `uv venv --python 3.12`) and install `tensorflow[and-cuda
 Close the browser while training (RAM is tight), and mind the disk (68 GB free; an ML environment takes 5–10 GB).
 On Kaggle, upload the photos as a private dataset and download the finished `.tflite` model.
 
+### Use the same model for follow-me
+
+Add **"band"** as a fifth class (same photos, same training): one model does signs + band. A trained model
+recognises the band by shape and look, not only colour, so it copes better with dim light and green backgrounds.
+The HSV colour tracker stays as the fast fallback. Harder follow-up: person detection, with the band picking
+*which* person (more data; the best ready-made person models need ESP-IDF 5).
+
+Non-ML, worth doing anyway: **smooth the target position** over a few frames so the car doesn't twitch when one
+frame misses.
+
+### Camera help for obstacle avoidance
+
+Ultrasonics miss soft things (cushions, curtains), thin things (chair legs) and walls at an angle. The camera can
+add an early warning by finding **clear floor**, rather than trying to detect every kind of object:
+- **No-ML version first:** the floor is mostly one colour. If the bottom-centre of the image stops looking like
+  floor, something is in the way. The camera sits at a fixed height, so lower in the image = closer (rough distance).
+- **ML version later, only if needed:** a classifier trained on "clear / blocked left / blocked right" photos
+  taken while driving. More robust on patterned floors, more data work.
+
+The STM32's ultrasonic + IR safety stop always has the final word; the camera only adds "obstacle left/right" hints.
+
+**Order:** core car → target smoothing → one model (STOP, left, right, U-turn, band) → floor detection (colour).
+
 ## 2. LLM Navigator mode
 
 A laptop script loops: photo (`/capture.jpg`) + sensors (`/status`) → Claude with a goal ("find the red
