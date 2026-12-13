@@ -5,18 +5,19 @@
 //             /config?hmin=&hmax=&smin=&vmin=&minpx=&ir=&vflip=&hmirror=&hd=&save=1
 //             /capture.jpg latest frame
 //             /mask.bmp    tracker mask (160x120, white = band colour)
-//   port 81:  /stream      MJPEG
+//   port 81:  /stream      MJPEG, up to STREAM_MAX_CLIENTS viewers at once (own small server, see below)
 
 #include <Arduino.h>
 #include <WiFi.h>
 #include "esp_http_server.h"
+#include "lwip/sockets.h"
 #include "config.h"
 #include "state.h"
 #include "vision.h"
 #include "web.h"
 #include "page.h"
 
-static httpd_handle_t s_main = nullptr, s_stream = nullptr;
+static httpd_handle_t s_main = nullptr;
 
 // ---------------------------------------------------------------- helpers
 
@@ -147,25 +148,93 @@ static esp_err_t hMask(httpd_req_t *req) {
   return r;
 }
 
-#define BOUNDARY "g7robocarframe"
-static esp_err_t hStream(httpd_req_t *req) {
-  httpd_resp_set_type(req, "multipart/x-mixed-replace;boundary=" BOUNDARY);
-  httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "*");
-  uint8_t *buf = nullptr; size_t cap = 0; uint32_t seen = 0, frames = 0;
-  char hdr[96];
-  esp_err_t r = ESP_OK;
-  Serial.println("[web] video stream started");
-  while (r == ESP_OK) {
-    size_t len = visionCopyJpeg(&buf, &cap, &seen, 2000);
-    if (!len) { Serial.println("[web] stream: no new frame in 2 s"); continue; }
-    int n = snprintf(hdr, sizeof hdr, "\r\n--" BOUNDARY "\r\nContent-Type: image/jpeg\r\nContent-Length: %u\r\n\r\n", len);
-    r = httpd_resp_send_chunk(req, hdr, n);
-    if (r == ESP_OK) r = httpd_resp_send_chunk(req, (const char *)buf, len);
-    if (r == ESP_OK) frames++;
+// ---------------------------------------------------------------- video stream (:81)
+// esp_http_server runs one handler at a time per server, so an endless MJPEG handler
+// blocks every other viewer. Instead: a tiny accept loop, one task per viewer.
+// Send timeouts drop clients that vanished without closing (phone locked, WiFi lost).
+
+#define BOUNDARY            "g7robocarframe"
+#define STREAM_PORT         81
+#define STREAM_MAX_CLIENTS  3
+#define STREAM_SEND_TIMEOUT 3        // s; a stuck viewer is dropped after this
+
+static volatile int s_streamClients = 0;
+
+static bool sendAll(int fd, const void *data, size_t len) {
+  const uint8_t *p = (const uint8_t *)data;
+  while (len) {
+    int n = send(fd, p, len, 0);
+    if (n <= 0) return false;
+    p += n; len -= n;
   }
-  Serial.printf("[web] video stream ended after %lu frames\n", (unsigned long)frames);
-  free(buf);
-  return r;
+  return true;
+}
+
+static void streamClientTask(void *arg) {
+  int fd = (int)(intptr_t)arg;
+  timeval tv{STREAM_SEND_TIMEOUT, 0};
+  setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof tv);
+  timeval rtv{2, 0};
+  setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &rtv, sizeof rtv);
+  int one = 1;
+  setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof one);
+
+  char req[256];
+  int n = recv(fd, req, sizeof req - 1, 0);       // request line + headers; only the path matters
+  req[n > 0 ? n : 0] = 0;
+  if (n <= 0 || strncmp(req, "GET /stream", 11) != 0) {
+    static const char nf[] = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+    sendAll(fd, nf, sizeof nf - 1);
+  } else {
+    static const char hdr[] =
+      "HTTP/1.1 200 OK\r\n"
+      "Content-Type: multipart/x-mixed-replace;boundary=" BOUNDARY "\r\n"
+      "Access-Control-Allow-Origin: *\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n";
+    uint8_t *buf = nullptr; size_t cap = 0; uint32_t seen = 0, frames = 0;
+    char part[96];
+    Serial.printf("[web] video viewer joined (%d watching)\n", (int)s_streamClients);
+    bool ok = sendAll(fd, hdr, sizeof hdr - 1);
+    while (ok) {
+      size_t len = visionCopyJpeg(&buf, &cap, &seen, 2000);
+      if (!len) continue;                         // camera stalled; keep the connection
+      int h = snprintf(part, sizeof part, "\r\n--" BOUNDARY "\r\nContent-Type: image/jpeg\r\nContent-Length: %u\r\n\r\n", len);
+      ok = sendAll(fd, part, h) && sendAll(fd, buf, len);
+      if (ok) frames++;
+    }
+    free(buf);
+    Serial.printf("[web] video viewer left after %lu frames\n", (unsigned long)frames);
+  }
+  shutdown(fd, SHUT_RDWR);
+  close(fd);
+  s_streamClients--;
+  vTaskDelete(nullptr);
+}
+
+static void streamServerTask(void *) {
+  int ls = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+  int one = 1;
+  setsockopt(ls, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
+  sockaddr_in a = {};
+  a.sin_family = AF_INET; a.sin_port = htons(STREAM_PORT); a.sin_addr.s_addr = htonl(INADDR_ANY);
+  if (ls < 0 || bind(ls, (sockaddr *)&a, sizeof a) != 0 || listen(ls, 4) != 0) {
+    Serial.println("[web] video server failed to start");
+    vTaskDelete(nullptr);
+  }
+  for (;;) {
+    int fd = accept(ls, nullptr, nullptr);
+    if (fd < 0) { delay(10); continue; }
+    if (s_streamClients >= STREAM_MAX_CLIENTS) {
+      static const char busy[] = "HTTP/1.1 503 Busy\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+      sendAll(fd, busy, sizeof busy - 1);
+      close(fd);
+      continue;
+    }
+    s_streamClients++;
+    if (xTaskCreate(streamClientTask, "stream", 6144, (void *)(intptr_t)fd, 5, nullptr) != pdPASS) {
+      close(fd);
+      s_streamClients--;
+    }
+  }
 }
 
 // ---------------------------------------------------------------- init
@@ -189,15 +258,6 @@ void webInit() {
     for (auto &u : uris) httpd_register_uri_handler(s_main, &u);
   }
 
-  httpd_config_t c2 = HTTPD_DEFAULT_CONFIG();
-  c2.server_port = 81;
-  c2.ctrl_port = 32769;
-  c2.max_open_sockets = 3;
-  c2.lru_purge_enable = true;
-  c2.stack_size = 6144;
-  if (httpd_start(&s_stream, &c2) == ESP_OK) {
-    httpd_uri_t u = {"/stream", HTTP_GET, hStream, nullptr};
-    httpd_register_uri_handler(s_stream, &u);
-  }
+  xTaskCreate(streamServerTask, "streamsrv", 3072, nullptr, 5, nullptr);
   Serial.println("[web] http :80 (control), :81/stream (video)");
 }

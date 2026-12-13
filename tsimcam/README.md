@@ -102,7 +102,7 @@ phone (manual driving, tuning, demos), not follow-me.
 
 | Limitation | Effect | Notes |
 |---|---|---|
-| Video stream serves **one viewer at a time** (port 81) | a second phone/laptop sees no video until the first closes the page | esp_http_server on IDF 4.4 runs one handler per server task; was the same with the OV2640 |
+| Video stream: **up to 3 viewers** (port 81) | a 4th gets HTTP 503 and its page keeps retrying | own accept loop, one task per viewer; a viewer that stops reading is dropped after 3 s. Each viewer gets ~15 fps with 3 watching, ~25 fps alone |
 | GC2145 picture controls are stubs | brightness, contrast, saturation, white balance, exposure can't be changed through the driver | only mirror/flip/frame size work; see the hardware notes |
 | No HD with the GC2145 | 320x240 only | the sensor captures only 12.4 fps at 640x480, which would also slow tracking |
 | Video encoding is CPU-heavy | both cores busy and more battery drawn **while someone watches** | encoding stops 2 s after the last viewer leaves, so follow-me with no viewer is unaffected |
@@ -115,10 +115,8 @@ phone (manual driving, tuning, demos), not follow-me.
    *Helps the project:* more saturated colour makes the band easier to separate from the background,
    so follow-me is more reliable in dim or mixed light. *Work:* find the registers by testing on the
    board (driver has no support), then add sliders to the tuning card. Roughly 1–2 hours.
-2. **Multiple video viewers.** *Helps:* demos where several people watch. *Work:* hand each stream
-   socket to its own task (or a second stream server). About 1 hour.
-3. **~30 fps video by capturing YUV422** instead of RGB565 (encoder 18 ms vs 31 ms per frame).
+2. **~30 fps video by capturing YUV422** instead of RGB565 (encoder 18 ms vs 31 ms per frame).
    *Helps:* smoother video only; the car doesn't need it. *Work:* tracker must convert YUV to RGB/HSV.
    About 1 hour, low priority.
-4. **Swap in an OV2640** (RoboticsBD RBD-1976, ~480 BDT). Detected automatically; no code change.
+3. **Swap in an OV2640** (RoboticsBD RBD-1976, ~480 BDT). Detected automatically; no code change.
    Gives hardware JPEG (frees the CPU), HD video and the camera the firmware was first tuned on.

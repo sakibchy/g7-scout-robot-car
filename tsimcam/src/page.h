@@ -210,7 +210,8 @@ let thr=0,st=0,estop=0,pendMode=0,pendShow=0,pendT=0,showMask=false,last=null,wa
 
 // ---- video. An <img> MJPEG stream doesn't recover by itself after the board restarts,
 // so reconnect on error and whenever the link comes back online.
-function camConnect(){$('cam').src=`http://${location.hostname}:81/stream?t=${Date.now()}`;}
+let camT=0;
+function camConnect(){camT=Date.now();$('cam').src=`http://${location.hostname}:81/stream?t=${Date.now()}`;}
 $('cam').onerror=()=>{$('nosig').hidden=false;setTimeout(camConnect,1000);};
 $('cam').onload=()=>{$('nosig').hidden=true;};
 camConnect();
@@ -225,7 +226,9 @@ function render(j){
   pill($('cStm'),j.stm.v?'STM32':'no STM32',j.stm.v?'ok':'bad');
   pill($('cTgt'),j.tgt.v?'target':'no target',j.tgt.v?'ok':'');
   $('hdRow').style.display=j.cam.hwjpeg?'flex':'none';
-  if(j.fps>0)$('nosig').hidden=true;
+  // video watchdog: hide the placeholder once a frame shows; reconnect if none arrives in 5 s
+  const img=$('cam');if(img.naturalWidth>0)$('nosig').hidden=true;
+  else if(now-camT>5000){$('nosig').hidden=false;camConnect();}
 
   // HUD
   const mode=j.stm.v?j.stm.mode:0;

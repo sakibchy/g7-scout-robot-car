@@ -64,4 +64,4 @@ What this means for the firmware:
   its core with WiFi or tracking. Tracking stays at 34.5 fps.
 - 640x480 isn't worth it on this sensor: capture itself drops to 12.4 fps, which would slow tracking too.
 - RGB565 frames from the driver are big-endian (high byte first) and 16-byte aligned.
-- The stream server on :81 serves **one viewer at a time**; a second viewer waits until the first leaves.
+- The stream server on :81 serves up to 3 viewers at once (one task each) and drops viewers that stop reading.
