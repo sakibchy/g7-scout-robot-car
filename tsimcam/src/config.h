@@ -65,6 +65,12 @@
 #define TARGET_TIMEOUT_MS  300   // detection older than this -> target invalid
 #define MODE_REQ_MS        1000  // how long to keep sending a mode request
 
+// ---------------- Remote agent driving (/agent, tools/agent_drive.py) ----------------
+// A program (e.g. Claude on the laptop) may drive in short timed pulses. Priority:
+// app E-STOP > a human pressing the pad/stick > agent pulse > stop.
+#define AGENT_MAX_PCT      40    // throttle/steer cap for agent commands
+#define AGENT_MAX_MS       1000  // longest single pulse; the car stops by itself after it
+
 // ---------------- Vision ----------------
 // Camera streams VGA (640x480) or QVGA JPEG; the tracker always decodes it down to 160x120.
 #define DET_W 160

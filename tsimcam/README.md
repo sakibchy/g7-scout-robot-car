@@ -77,6 +77,18 @@ The control page has four looks, switched live from the menu in its header (or t
 Drive control is a 3x3 pad or a joystick (**Pad / Stick** in the Drive card). All themes use fonts already on the device,
 because the car's WiFi has no internet.
 
+### Remote agent driving (let Claude drive)
+
+A program on the laptop can drive in short timed pulses: `tools/agent_drive.py`
+(`status`, `snap`, `go T S MS`, `mode N`, `stop`), which calls `/agent?t=&s=&ms=`.
+Safety is enforced on the board, not in the script:
+- each pulse is capped at 40 % (`AGENT_MAX_PCT`) and 1 s (`AGENT_MAX_MS`), then the car stops by itself;
+- refused while the page's E-STOP is on, or while a human is pressing the pad/stick;
+- a human pressing the pad/stick, or E-STOP, cancels a running pulse immediately;
+- the page shows a "Claude driving" alert while a pulse is active.
+
+Priority sent to the STM32: E-STOP > human > agent pulse > stop. Keep someone at the page with E-STOP while an agent drives.
+
 ## First test checklist (no STM32 needed)
 
 1. **Camera:** the video shows on the page and the serial log shows `fps` of about 15–25.

@@ -20,7 +20,21 @@ struct AppCmd {
   uint8_t  mode_req = 0;   // MODE_* or 0
   uint32_t mode_t_ms = 0;
   uint32_t t_ms = 0;       // last /cmd from the app
+  int8_t   agent_t = 0, agent_s = 0;   // remote agent pulse (see /agent)
+  uint32_t agent_until = 0;            // millis() when the pulse ends; 0 = none
 };
+
+// The drive command the STM32 should get right now. Priority:
+// E-STOP > human input on the page > agent pulse > nothing.
+struct DriveOut { int8_t throttle, steer; bool alive, agent; };
+inline DriveOut driveNow(const AppCmd &c, uint32_t now, uint32_t appTimeoutMs) {
+  bool human = c.t_ms && (now - c.t_ms) < appTimeoutMs;
+  bool agent = c.agent_until && (int32_t)(c.agent_until - now) > 0 && !c.estop;
+  if (c.estop)                             return {0, 0, human || agent, false};
+  if (human && (c.throttle || c.steer))    return {c.throttle, c.steer, true, false};
+  if (agent)                               return {c.agent_t, c.agent_s, true, true};
+  return {0, 0, human, false};
+}
 
 struct Telemetry {         // from the STM32
   bool     valid = false;

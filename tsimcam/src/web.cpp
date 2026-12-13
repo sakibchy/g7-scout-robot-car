@@ -5,6 +5,8 @@
 //             /config?hmin=&hmax=&smin=&vmin=&minpx=&ir=&vflip=&hmirror=&hd=&save=1
 //             /capture.jpg latest frame
 //             /mask.bmp    tracker mask (160x120, white = band colour)
+//             /agent?t=&s=&ms=&m=  timed drive pulse for a remote agent (capped; see config.h)
+//             /agent?stop=1        cancel the pulse
 //   port 81:  /stream      MJPEG, up to STREAM_MAX_CLIENTS viewers at once (own small server, see below)
 
 #include <Arduino.h>
@@ -57,7 +59,7 @@ static esp_err_t sendStatus(httpd_req_t *req) {
   snprintf(j, sizeof j,
     "{\"fps\":%.1f,\"tfps\":%.1f,"
     "\"tgt\":{\"v\":%d,\"x\":%d,\"sz\":%u,\"px\":%u,\"b\":[%u,%u,%u,%u]},"
-    "\"app\":{\"alive\":%d,\"t\":%d,\"s\":%d,\"e\":%d,\"m\":%u},"
+    "\"app\":{\"alive\":%d,\"t\":%d,\"s\":%d,\"e\":%d,\"m\":%u,\"agent\":%ld},"
     "\"stm\":{\"v\":%d,\"mode\":%u,\"flags\":%u,\"dist\":%u,\"batt\":%.1f,\"servo\":%u,\"line\":%u,\"ok\":%lu,\"bad\":%lu},"
     "\"tx\":%lu,"
     "\"cfg\":{\"hmin\":%u,\"hmax\":%u,\"smin\":%u,\"vmin\":%u,\"minpx\":%u,\"ir\":%d,\"vflip\":%d,\"hmirror\":%d,\"hd\":%d},"
@@ -67,6 +69,7 @@ static esp_err_t sendStatus(httpd_req_t *req) {
     s.fps, s.track_fps,
     tgt, s.target.x, s.target.size, s.target.pixels, s.target.bx0, s.target.by0, s.target.bx1, s.target.by1,
     alive, s.cmd.throttle, s.cmd.steer, s.cmd.estop, s.cmd.mode_req,
+    (long)(s.cmd.agent_until && (int32_t)(s.cmd.agent_until - now) > 0 ? (int32_t)(s.cmd.agent_until - now) : 0),
     s.tele.valid, s.tele.mode, s.tele.flags, s.tele.dist_cm, s.tele.batt_dv / 10.0f, s.tele.servo_deg, s.tele.line,
     (unsigned long)s.tele.rx_ok, (unsigned long)s.tele.rx_bad,
     (unsigned long)s.tx_frames,
@@ -98,6 +101,7 @@ static esp_err_t hCmd(httpd_req_t *req) {
   g.cmd.throttle = constrain(t, -100, 100);
   g.cmd.steer = constrain(s, -100, 100);
   g.cmd.estop = e != 0;
+  if (g.cmd.estop || t || s) g.cmd.agent_until = 0;   // E-STOP or a human driving cancels any agent pulse
   if (hasMode) { g.cmd.mode_req = m; g.cmd.mode_t_ms = now; }
   g.cmd.t_ms = now;
   unlock();
@@ -105,6 +109,37 @@ static esp_err_t hCmd(httpd_req_t *req) {
 }
 
 static esp_err_t hStatus(httpd_req_t *req) { return sendStatus(req); }
+
+// Timed drive pulse for a remote agent. Refused while the app's E-STOP is on or a human
+// is driving; values capped to AGENT_MAX_PCT, duration to AGENT_MAX_MS. The link task
+// stops sending it when the time is up, so a crashed or slow agent can't leave the car driving.
+static esp_err_t hAgent(httpd_req_t *req) {
+  char q[96]; getQuery(req, q, sizeof q);
+  int t = 0, s = 0, ms = 0, m = 0, stop = 0;
+  qInt(q, "t", &t); qInt(q, "s", &s); qInt(q, "ms", &ms); qInt(q, "stop", &stop);
+  bool hasMode = qInt(q, "m", &m) && m >= MODE_IDLE && m <= MODE_FOLLOW;
+  uint32_t now = millis();
+  const char *why = nullptr;
+  lock();
+  bool human = g.cmd.t_ms && (now - g.cmd.t_ms) < APP_TIMEOUT_MS && (g.cmd.throttle || g.cmd.steer);
+  if (stop) g.cmd.agent_until = 0;
+  else if (g.cmd.estop) why = "estop";
+  else if (human) why = "human driving";
+  else {
+    if (hasMode) { g.cmd.mode_req = m; g.cmd.mode_t_ms = now; }
+    g.cmd.agent_t = constrain(t, -AGENT_MAX_PCT, AGENT_MAX_PCT);
+    g.cmd.agent_s = constrain(s, -AGENT_MAX_PCT, AGENT_MAX_PCT);
+    ms = constrain(ms, 0, AGENT_MAX_MS);
+    g.cmd.agent_until = ms ? now + ms : 0;
+  }
+  unlock();
+  if (why) {
+    char j[64]; snprintf(j, sizeof j, "{\"ok\":false,\"why\":\"%s\"}", why);
+    httpd_resp_set_status(req, "409 Conflict");
+    return sendJson(req, j);
+  }
+  return sendStatus(req);
+}
 
 static esp_err_t hConfig(httpd_req_t *req) {
   char q[192]; getQuery(req, q, sizeof q);
@@ -268,6 +303,7 @@ void webInit() {
       {"/config", HTTP_GET, hConfig, nullptr},
       {"/capture.jpg", HTTP_GET, hCapture, nullptr},
       {"/mask.bmp", HTTP_GET, hMask, nullptr},
+      {"/agent", HTTP_GET, hAgent, nullptr},
     };
     for (auto &u : uris) httpd_register_uri_handler(s_main, &u);
   }

@@ -30,7 +30,8 @@ static void sendFrame(uint8_t seq) {
   unlock();
 
   bool targetOk = t.valid && (now - t.t_ms) < TARGET_TIMEOUT_MS;
-  bool appAlive = c.t_ms != 0 && (now - c.t_ms) < APP_TIMEOUT_MS;
+  DriveOut d = driveNow(c, now, APP_TIMEOUT_MS);
+  bool appAlive = d.alive;
 
   // Keep asking for a mode change until the STM32 reports it, or give up after MODE_REQ_MS.
   uint8_t modeReq = 0;
@@ -45,8 +46,8 @@ static void sendFrame(uint8_t seq) {
   f[4] = modeReq;
   f[5] = (uint8_t)(targetOk ? t.x : 0);
   f[6] = targetOk ? t.size : 0;
-  f[7] = (uint8_t)(appAlive ? c.throttle : 0);
-  f[8] = (uint8_t)(appAlive ? c.steer : 0);
+  f[7] = (uint8_t)d.throttle;
+  f[8] = (uint8_t)d.steer;
   f[9] = crc8(f + 2, 7);
   LinkSerial.write(f, sizeof f);
 

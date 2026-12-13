@@ -474,6 +474,7 @@ function render(j){
   // alerts (STM32 flags: bit0 obstacle stop, bit1 line lost, bit2 low battery)
   const a=[];
   if(estop)a.push(['E-STOP active',0]);
+  if(j.app.agent>0)a.push(['Claude driving \u2014 press stop or the pad to take over',1]);
   if(!j.stm.v)a.push(['STM32 not responding',1]);
   if(j.stm.v&&(j.stm.flags&1))a.push(['Obstacle — stopped',0]);
   if(j.stm.v&&(j.stm.flags&2))a.push(['Line lost',1]);
