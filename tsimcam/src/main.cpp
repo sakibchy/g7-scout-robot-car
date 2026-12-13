@@ -117,8 +117,8 @@ void loop() {
   if (millis() - lastLog > 2000) {
     lastLog = millis();
     lock(); Shared s = g; unlock();
-    Serial.printf("[stat] fps %.1f track %.1f | target %s x=%d size=%u px=%u | app %s | stm %s mode=%u dist=%u ok=%lu bad=%lu | clients %d\n",
-                  s.fps, s.track_fps, s.target.valid ? "YES" : "no ", s.target.x, s.target.size, s.target.pixels,
+    Serial.printf("[stat] fps %.1f track %.1f enc %.0fms | target %s x=%d size=%u px=%u | app %s | stm %s mode=%u dist=%u ok=%lu bad=%lu | clients %d\n",
+                  s.fps, s.track_fps, s.enc_ms, s.target.valid ? "YES" : "no ", s.target.x, s.target.size, s.target.pixels,
                   (s.cmd.t_ms && millis() - s.cmd.t_ms < APP_TIMEOUT_MS) ? "alive" : "--",
                   s.tele.valid ? "ok" : "--", s.tele.mode, s.tele.dist_cm,
                   (unsigned long)s.tele.rx_ok, (unsigned long)s.tele.rx_bad,

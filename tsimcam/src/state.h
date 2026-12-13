@@ -45,6 +45,7 @@ struct Shared {
   Settings  set;
   float     fps = 0;         // camera/stream frames per second
   float     track_fps = 0;   // tracker frames per second
+  float     enc_ms = 0;      // avg software-JPEG encode time (raw sensors), 0 if idle
   uint32_t  tx_frames = 0;
 };
 

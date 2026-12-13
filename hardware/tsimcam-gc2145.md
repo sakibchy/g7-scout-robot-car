@@ -29,7 +29,7 @@ That looks like a dead board but isn't one. The USB-C to USB-C cable works.
 | Max resolution | 1600x1200 (UXGA) |
 | Hardware JPEG | **no**: `PIXFORMAT_JPEG` fails with 0x106 (ESP_ERR_NOT_SUPPORTED) |
 | Formats that work | RGB565, YUV422, grayscale |
-| Sensor controls | brightness, contrast, saturation, AWB, AEC, AGC, mirror, flip, effects, WB mode |
+| Sensor controls | **only mirror, flip, frame size, pixel format, colour bar** are real in this esp32-camera build. brightness/contrast/saturation/AWB/AEC/AGC/effects/WB mode are `set_dummy` stubs (they do nothing). Tuning needs raw registers via `set_reg`/`get_reg` (8-bit, select the page by writing reg 0xFE first) |
 | Pins | same as the OV2640 (`tsimcam/src/config.h`); nothing to change |
 
 ### Speed (XCLK 20 MHz, frame buffers in PSRAM, grab-latest)
@@ -44,10 +44,24 @@ That looks like a dead board but isn't one. The USB-C to USB-C cable works.
 | YUV422 | 320x240 | 34.5 | 150 KB | 84 ms |
 | Grayscale | 320x240 | 34.5 | 75 KB | 23 ms |
 
+The "Software JPEG" column is esp32-camera's `fmt2jpg`. The firmware now uses
+Espressif's SIMD encoder `esp_new_jpeg` instead (see `tsimcam/vendor/esp_new_jpeg/README.md`):
+
+| Encoder (320x240, live GC2145 frames) | ms per frame |
+|---|---|
+| `fmt2jpg` q50 | 67.5 |
+| esp_new_jpeg RGB565_BE q50 / q70 | 30.6 / 31.5 |
+| esp_new_jpeg RGB565_BE q50, `task_enable` | 19.8 |
+| esp_new_jpeg YUV422 q50 | 18.1 |
+
 What this means for the firmware:
 - The camera is fast. The bottleneck is compressing to JPEG on the CPU, for the video stream only.
 - Use **RGB565 at 320x240, XCLK 20 MHz**. The tracker reads pixels straight from the frame,
-  with no decode step, so tracking can run near the capture rate.
-- The stream tops out near 1000/66 ≈ 15 fps at 320x240 if one core does nothing else.
-  640x480 streaming would be under 4 fps, so the HD option isn't worth keeping on this sensor.
-- RGB565 frames from the driver are big-endian (high byte first).
+  with no decode step, so tracking runs at the capture rate (34.5 fps).
+- Video: two encoder tasks (one per core) borrow camera frame buffers directly (fb_count 5).
+  Measured stream with esp_new_jpeg q70: **~20-27 fps** (was 7.9 with one `fmt2jpg` task,
+  9.7 with two). Encode time under load is ~50-60 ms per frame, because each encoder shares
+  its core with WiFi or tracking. Tracking stays at 34.5 fps.
+- 640x480 isn't worth it on this sensor: capture itself drops to 12.4 fps, which would slow tracking too.
+- RGB565 frames from the driver are big-endian (high byte first) and 16-byte aligned.
+- The stream server on :81 serves **one viewer at a time**; a second viewer waits until the first leaves.

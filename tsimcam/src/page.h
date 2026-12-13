@@ -74,7 +74,12 @@ small{color:var(--mute)}
 <script>
 const $=id=>document.getElementById(id);
 let thr=0,st=0,estop=0,pendMode=0,showMask=false,last=null;
-$('cam').src=`http://${location.hostname}:81/stream`;
+// (Re)connect the video. An <img> MJPEG stream doesn't recover by itself after the
+// board restarts, so reconnect on error and whenever the link comes back online.
+function camConnect(){$('cam').src=`http://${location.hostname}:81/stream?t=${Date.now()}`;}
+$('cam').onerror=()=>setTimeout(camConnect,1000);
+camConnect();
+let wasOffline=false;
 
 function chip(el,txt,cls){el.textContent=txt;el.className='chip '+(cls||'');}
 function render(j){
@@ -98,7 +103,8 @@ async function tick(){
     let q=`/cmd?t=${thr}&s=${st}&e=${estop}`;
     if(pendMode){q+=`&m=${pendMode}`;pendMode=0;}
     const r=await fetch(q,{cache:'no-store'});render(await r.json());
-  }catch(e){chip($('cLink'),'offline','bad');}
+    if(wasOffline){wasOffline=false;camConnect();}
+  }catch(e){chip($('cLink'),'offline','bad');wasOffline=true;}
   setTimeout(tick,100);
 }
 tick();

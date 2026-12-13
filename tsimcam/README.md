@@ -5,7 +5,7 @@ Runs on the LilyGO T-SIMCam V1.3 (ESP32-S3) with either camera, picked automatic
 | Camera | Tracking | Video | HD (640x480) |
 |---|---|---|---|
 | OV2640 (hardware JPEG) | ~16 fps | ~16.6 fps | yes |
-| GC2145 (raw, fitted since 2026-12-13) | 34.5 fps | ~9 fps, software JPEG | no |
+| GC2145 (raw, fitted since 2026-12-13) | 34.5 fps | ~20-27 fps, software JPEG (esp_new_jpeg) | no |
 
 The OV2640-only firmware is archived as git tag `ov2640-firmware`. GC2145 measurements: `hardware/tsimcam-gc2145.md`.
 
