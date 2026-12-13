@@ -24,6 +24,19 @@ e.g. line-follow until a sign, then act on it.
 
 Alternative without the cloud: TensorFlow/Keras on the laptop → TFLite int8 → TFLite Micro on the ESP32-S3. More work.
 
+**Where to train (checked 2026-12-14):**
+
+| Option | Hardware | Use it for |
+|---|---|---|
+| Edge Impulse | their cloud | easiest path for the sign cards: the laptop only collects and uploads photos |
+| Sakib's laptop | Ryzen 7 7735HS (8 cores), 16 GB RAM, **RTX 4050 Laptop GPU, 6 GB**, NVIDIA driver 620 working | own TensorFlow/PyTorch training; FOMO-size models (96x96, a few hundred images) train in minutes |
+| Kaggle notebooks | free GPU hours (weekly quota) | bigger or longer runs (e.g. fine-tuning a person detector), or when the laptop is busy |
+
+Laptop notes: system Python is 3.14, which ML libraries may not support yet, so make a separate environment with
+Python 3.11/3.12 (e.g. `uv venv --python 3.12`) and install `tensorflow[and-cuda]` or PyTorch with CUDA there.
+Close the browser while training (RAM is tight), and mind the disk (68 GB free; an ML environment takes 5–10 GB).
+On Kaggle, upload the photos as a private dataset and download the finished `.tflite` model.
+
 ## 2. LLM Navigator mode
 
 A laptop script loops: photo (`/capture.jpg`) + sensors (`/status`) → Claude with a goal ("find the red
