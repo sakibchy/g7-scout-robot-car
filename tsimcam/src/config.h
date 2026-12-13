@@ -31,7 +31,7 @@
 #endif
 
 // ---------------- Board pins: T-SIMCam V1.3 ----------------
-// Verified in ~/Development/personal/GodCalc/NOTES.md (schematic + live probe).
+// Verified against the V1.3 schematic + a live probe; see hardware/tsimcam-board.md.
 #define PWR_ON_PIN     1    // must be HIGH before using peripherals
 #define CAM_IR_PIN     18   // IR-cut filter (V1.3)
 #define CAM_PWDN_PIN   -1

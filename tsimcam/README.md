@@ -17,7 +17,7 @@ It:
 
 It **never drives motors**. The STM32 decides everything, including safety stops.
 
-Board facts and Linux quirks come from `~/Development/personal/GodCalc/NOTES.md`.
+Board facts (pins, onboard parts, quirks): [`../hardware/tsimcam-board.md`](../hardware/tsimcam-board.md).
 
 ## Build & flash
 

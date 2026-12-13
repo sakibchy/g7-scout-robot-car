@@ -1,7 +1,7 @@
 # LilyGO T-SIMCam V1.3: board probe results
 
 Probed 2026-12-14 with `tsimcam/tools/probe.sh` (raw dump: `probes/tsimcam-20261214-0149.txt`).
-Camera details are in `tsimcam-gc2145.md`. Pin facts come from `~/Development/personal/GodCalc/NOTES.md`.
+Camera details are in `tsimcam-gc2145.md`. Pin facts below come from the V1.3 schematic and an earlier live probe of this board.
 
 ## Chip
 
@@ -39,6 +39,32 @@ This is the `default_16MB.csv` layout. Two app slots make OTA possible; the firm
 
 - Internal heap total ~339 KB. Per-part use (camera, WiFi, encoders…) is measured live at `http://<board>/mem`.
 - PSRAM 8 MB, ~1 MB used.
+
+## Pins and onboard parts (V1.3)
+
+```
+GPIO0   BOOT button (active low)        GPIO38  SD MOSI/CMD
+GPIO1   PWR_ON (must be HIGH)           GPIO39  SD SCK
+GPIO2   mic I2S DATA                    GPIO40  SD MISO/DATA0
+GPIO3   battery voltage (ADC, gated)    GPIO41  mic I2S BCLK
+GPIO4   camera SDA                      GPIO42  mic I2S WS
+GPIO5   camera SCL                      GPIO43  P1 header TX  -> STM32 PA10
+GPIO6–17 camera DVP data/VSYNC/HREF/PCLK/XCLK   GPIO44  P1 header RX  <- STM32 PA9
+GPIO18  IR-cut filter                   GPIO45/46  Mini PCIe modem UART
+GPIO19/20 native USB                    GPIO47  SD CS
+GPIO21  Mini PCIe status LED (input)    GPIO48  Mini PCIe reset
+```
+
+| Part | Notes |
+|---|---|
+| Microphone | MEMS **MSM261S4030H0R**, I2S, talks in the **left** slot. Used by the sound meter / guard mode |
+| Speaker | **none** (no DAC or amplifier) |
+| Mini PCIe + nano-SIM | socket only, **no modem fitted** (a probe got no reply to `AT`) |
+| microSD | SPI mode, CS 47 (unused by our firmware) |
+| Power | USB-C 5 V only (no 5 V pin), regulated to 3.3 V; also a 1-cell Li-Po connector with charger |
+| Free GPIO | effectively none besides GPIO0 (BOOT); P1 (43/44) is our STM32 link |
+
+WiFi is **2.4 GHz only**. On Arch-based Linux, serial ports belong to the `uucp` group (not `dialout`).
 
 ## Quirks
 

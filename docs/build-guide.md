@@ -66,14 +66,14 @@ The L298N's 5V-EN jumper stays on, and its 5 V terminal stays **unconnected**.
 - [ ] Same for IN3/IN4 and the right wheel
 - [ ] Remove the ENA/ENB jumpers afterwards (the STM32 controls speed through them)
 
-### Phase 4: STM32 bring-up
-- [ ] ST-LINK (SWDIO, SWCLK, GND, 3.3 V) to the Blue Pill, then run `st-info --probe` and note the chip (genuine F103C8 or a clone)
-- [ ] Choose the firmware toolchain and create `stm32/` (see "Decisions" below)
-- [ ] Blink PC13: proves the toolchain, flashing and clock setup
+### Phase 4: STM32 bring-up ✅ (2026-12-14)
+- [x] ST-LINK (SWDIO, SWCLK, GND, 3.3 V) to the Blue Pill: it's an **STM32F103C6** (32 KB flash, no TIM4/USART3)
+- [x] Toolchain: PlatformIO + STM32Cube HAL in `stm32/`
+- [x] Blink PC13 at 72 MHz from the crystal; flashed with `pio run -t upload`
 
 ### Phase 5: Driving from the STM32
-- [ ] L298N ENA/ENB/IN1–IN4 to PB8/PB9/PB12–PB15, plus common GND
-- [ ] PWM on TIM4: forward, reverse, turn, stop. Find the lowest PWM duty at which the wheels still turn
+- [ ] L298N ENA/ENB → PA0/PA1 (TIM2 PWM), IN1–IN4 → PB12–PB15, plus common GND. ENA/ENB jumpers off
+- [ ] Forward, reverse, turn, spin, stop. Find the lowest PWM duty at which the wheels still turn (TT motors: often 30–40 %)
 
 ### Phase 6: Link to the T-SIMCam
 - [ ] PA9 → GPIO44, PA10 ← GPIO43, GND, and T-SIMCam powered from the 5 V rail
@@ -82,12 +82,16 @@ The L298N's 5V-EN jumper stays on, and its 5 V terminal stays **unconnected**.
 - [ ] **Milestone: drive the car from the phone** (manual mode)
 
 ### Phase 7: Sensors and modes, one at a time
-- [ ] Ultrasonic (TRIG PA11, ECHO PA8): distance on serial or OLED → **safety stop** when an obstacle is close
-- [ ] Servo (PA6) + ultrasonic sweep → **radar view** on the OLED (I2C PB6/PB7)
-- [ ] Line sensor (PA15, PB3, PB4, PB5, PB10) → **line following**
+Pins are in [`../hardware/pinmap.md`](../hardware/pinmap.md); that table wins if this list disagrees.
+- [ ] Front ultrasonic (TRIG PA11, ECHO PA8): distance on the OLED → **safety stop** when an obstacle is close
+- [ ] Servo (PA6) + front ultrasonic sweep → **radar view** on the OLED (I2C PB6/PB7), shown in **Idle**
+- [ ] Extra ultrasonics (see "Decisions still open")
+- [ ] Line sensor (PA15, PB3, PB4, PB5, PB8) → **line following**
+- [ ] IR sensor (PB9) as a close-range backup stop
 - [ ] **Obstacle avoidance** mode
-- [ ] Keypad (rows PA0–PA3, cols PA4/PA5/PA7/PB1) → **mode select**
-- [ ] Battery voltage (PB0) on the OLED, with a low-battery warning
+- [ ] Keypad (rows PA2, PA3, PA12, PB10; cols PA5, PA7, PB0, PB1) → **mode select**
+- [ ] Battery voltage (PA4, 20k/10k divider) on the OLED: warn at 7.0 V, stop the motors at 6.6 V
+- [ ] Guard flag (protocol bit3): keep the servo at 90° while the T-SIMCam's guard mode is armed
 
 ### Phase 8: Follow-me
 - [ ] Tune the colour on the phone page with the real band ("Show mask", then Save)
@@ -99,7 +103,36 @@ The L298N's 5V-EN jumper stays on, and its 5 V terminal stays **unconnected**.
 - [ ] Rehearse the demo: every mode, the safety stop, mode switching from keypad and phone
 - [ ] Report: photos, wiring diagram, pin map, how each course topic is used (GPIO, timers/PWM, interrupts, I2C, UART)
 
+## Layout on the chassis
+
+- **Caster at the front, drive wheels at the back.** The line sensor then sits well ahead of the wheels (smoother line following).
+- **Lower deck:** battery holder low over the rear wheels, L298N near the motors, buck (display up), power switch at the edge,
+  line sensor underneath at the front, 5–15 mm above the floor.
+- **Upper deck** on 30–40 mm M3 standoffs: breadboard with the Blue Pill (ST-LINK reachable), OLED and keypad where you can
+  reach them, servo + ultrasonic at the front edge, IR sensor at the front, T-SIMCam on a 10–15 cm mast tilted slightly up.
+- Mount the T-SIMCam on foam tape (less motor noise in the mic). Twist motor wire pairs and keep them away from it.
+- Jumpers shake loose: bundle with zip ties and dab hot glue, or move to perfboard once it works.
+
+## Power budget (estimates, not measured yet)
+
+| Load | Typical | Peak |
+|---|---|---|
+| T-SIMCam (camera + WiFi + video) | ~350 mA at 5 V | ~600 mA (WiFi bursts) |
+| SG90 servo | ~100 mA | 500–700 mA |
+| Line sensor, Blue Pill, OLED, ultrasonics, IR | ~200 mA | |
+| **5 V rail total** | **~0.6 A** | **~1.5 A** (LM2596 is fine) |
+| 2 TT motors through the L298N, on the floor | 0.4–0.8 A from the battery | more at stall |
+
+With 2 genuine 2500 mAh 18650s (~16 Wh usable): about **1.5–2 h** of continuous driving, ~2.5 h in a demo with pauses,
+~4 h parked. Fake "9900 mAh" cells may give 30–60 min. Motors slow as the battery drops (the L298N loses ~2 V), so tune line
+following at mid charge.
+
 ## Decisions still open
-- **STM32 toolchain:** PlatformIO + STM32Cube HAL (same tool as the T-SIMCam firmware), STM32CubeIDE, Arduino, or bare registers.
-  Pick what the lab expects. HAL or registers show the course topics most clearly.
+- **Ultrasonics (we have 3 HC-SR04).** Recommended: front one on the servo (held straight ahead, sweeps for the radar)
+  plus two fixed at the front corners, angled 45°. Pins: corners share TRIG on PB1, ECHO on PB11 and PB10; keypad becomes
+  3x3 (keys 1–9). Alternative: front on servo + one fixed at the rear, sharing TRIG PA11, rear ECHO on PB11 (keypad stays 4x4).
+- **HC-05 Bluetooth (optional):** backup control / debug console on USART2 (PA2/PA3). Needs the keypad rows moved,
+  so it conflicts with the corner-ultrasonic layout above.
+- **T-SIMCam multi-user control:** today the last page to send wins, so a second open page can cancel another's E-STOP.
+  Planned fix: latched E-STOP, one driver at a time. Until then keep **one** control page open while the car can move.
 - **Batteries:** buy, or reuse cells the group already has.

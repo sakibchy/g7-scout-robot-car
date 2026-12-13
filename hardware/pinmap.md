@@ -13,7 +13,7 @@ Nearly every GPIO is wired to something on the board. The only ones we use exter
 | GND | common ground with STM32 | planned |
 | USB-C | 5 V from the buck (no 5 V pin on this board) | planned |
 
-Internal (fixed by the board): camera GPIO4–17, IR-cut GPIO18, power-enable GPIO1, SD 38–40/47, mic 2/41/42, USB 19/20. For the full verified map, see `~/Development/personal/GodCalc/NOTES.md`.
+Internal (fixed by the board): camera GPIO4–17, IR-cut GPIO18, power-enable GPIO1, SD 38–40/47, mic 2/41/42, USB 19/20. For the full verified map, see [`tsimcam-board.md`](tsimcam-board.md).
 
 ## STM32 Blue Pill — actually an STM32F103**C6** (read with the ST-LINK on 2026-12-14)
 
@@ -49,6 +49,6 @@ HC-05 (optional, later): only USART2 is left (PA2 TX / PA3 RX), which takes keyp
 and drop one keypad column (4x3 is enough for mode keys), or drop the IR sensor.
 
 ### L298N module notes
-- Remove the **ENA** and **ENB** jumpers so PB8/PB9 can control speed with PWM.
+- Remove the **ENA** and **ENB** jumpers so PA0/PA1 can control speed with PWM.
 - Keep the **5V-EN** jumper on (its regulator powers the L298N's own logic). **Don't** connect its 5 V terminal to our 5 V rail.
 - Motor A (OUT1/OUT2) = left, motor B (OUT3/OUT4) = right. If a wheel spins backwards, swap that motor's two wires.

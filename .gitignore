@@ -16,3 +16,6 @@ secrets.h
 .idea/
 *.swp
 .DS_Store
+
+# clangd index
+.cache/
