@@ -1,7 +1,7 @@
 // UART link to the STM32 (protocol in README.md).
 //
-// ESP32 -> STM32, 10 bytes @ 20 Hz:
-//   AA 55 seq flags mode_req target_x target_size throttle steer crc8
+// ESP32 -> STM32, 13 bytes @ 20 Hz:
+//   AA 55 seq flags mode_req target_x target_size throttle steer det_class det_x det_size crc8
 // STM32 -> ESP32, 10 bytes (any rate, ~10 Hz suggested):
 //   AA 56 seq mode flags dist_cm batt_dv servo_deg line crc8
 // crc8: poly 0x07, init 0x00, over the bytes between the 2 sync bytes and the crc.
@@ -27,11 +27,13 @@ static void sendFrame(uint8_t seq) {
   uint32_t now = millis();
   lock();
   Target t = g.target;
+  Detection dt = g.det;
   AppCmd c = g.cmd;
   Telemetry tl = g.tele;
   unlock();
 
   bool targetOk = t.valid && (now - t.t_ms) < TARGET_TIMEOUT_MS;
+  bool detOk = dt.valid && dt.cls && (now - dt.t_ms) < DET_TIMEOUT_MS;
   DriveOut d = driveNow(c, now, APP_TIMEOUT_MS);
   bool appAlive = d.alive;
 
@@ -41,7 +43,7 @@ static void sendFrame(uint8_t seq) {
       !(tl.valid && tl.mode == c.mode_req))
     modeReq = c.mode_req;
 
-  uint8_t f[10];
+  uint8_t f[13];
   f[0] = 0xAA; f[1] = 0x55;
   f[2] = seq;
   f[3] = (targetOk ? 0x01 : 0) | (appAlive ? 0x02 : 0) | (c.estop ? 0x04 : 0) |
@@ -51,7 +53,10 @@ static void sendFrame(uint8_t seq) {
   f[6] = targetOk ? t.size : 0;
   f[7] = (uint8_t)d.throttle;
   f[8] = (uint8_t)d.steer;
-  f[9] = crc8(f + 2, 7);
+  f[9]  = detOk ? dt.cls : DET_NONE;
+  f[10] = (uint8_t)(detOk ? dt.x : 0);
+  f[11] = detOk ? dt.size : 0;
+  f[12] = crc8(f + 2, 10);
   LinkSerial.write(f, sizeof f);
 
   lock(); g.tx_frames++; unlock();

@@ -43,6 +43,7 @@ static const char *s_sensorName = "none";
 #define RAW_JPEG_QUALITY  70                 // 1..100, higher = better; 70 costs ~1 ms more than 50
 #define RAW_JPEG_IDLE_MS  2000               // stop encoding this long after the last viewer
 #define RAW_JPEG_CAP      (96 * 1024)        // encoder output buffer; QVGA is ~3-20 KB
+#define RAW_ENC_RELEASE_MS 10000             // close an encoder (frees ~38 KB internal RAM) after this long unused
 
 struct Encoder {
   TaskHandle_t  task = nullptr;
@@ -358,8 +359,14 @@ static void encoderTask(void *arg) {
   uint8_t *aligned = nullptr;        // only if a frame buffer is ever not 16-byte aligned
   jpeg_enc_handle_t h = nullptr;
   int hw = 0, hh = 0;
+  bool marked = false;
   for (;;) {
-    ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+    // Idle with nobody watching: close the encoder so its ~38 KB of internal RAM is free
+    // for WiFi (and later an ML model). Reopening for the next viewer takes a few ms.
+    if (!ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(RAW_ENC_RELEASE_MS))) {
+      if (h && !e->busy) { jpeg_enc_close(h); h = nullptr; hw = hh = 0; }
+      continue;
+    }
     if (!e->busy) continue;
     camera_fb_t *fb = e->fb;
     uint32_t t0 = micros();
@@ -373,7 +380,7 @@ static void encoderTask(void *arg) {
       c.quality = RAW_JPEG_QUALITY;
       int r = jpeg_enc_open(&c, &h);
       if (r != JPEG_ERR_OK) { Serial.printf("[cam] jpeg_enc_open failed: %d\n", r); h = nullptr; }
-      else memMark(e == &s_enc[0] ? "JPEG encoder 0 (first viewer)" : "JPEG encoder 1 (first viewer)");
+      else if (!marked) { marked = true; memMark(e == &s_enc[0] ? "JPEG encoder 0 (first viewer)" : "JPEG encoder 1 (first viewer)"); }
       hw = fb->width; hh = fb->height;
     }
     const uint8_t *src = fb->buf;

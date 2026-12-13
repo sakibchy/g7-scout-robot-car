@@ -63,6 +63,7 @@
 // ---------------- Timing / safety ----------------
 #define APP_TIMEOUT_MS     500   // no /cmd from app for this long -> app_alive = 0
 #define TARGET_TIMEOUT_MS  300   // detection older than this -> target invalid
+#define DET_TIMEOUT_MS     500   // ML detection older than this -> not sent
 #define MODE_REQ_MS        1000  // how long to keep sending a mode request
 
 // ---------------- Remote agent driving (/agent, tools/agent_drive.py) ----------------
@@ -75,6 +76,9 @@
 // Camera streams VGA (640x480) or QVGA JPEG; the tracker always decodes it down to 160x120.
 #define DET_W 160
 #define DET_H 120
+
+// ML detection classes sent to the STM32 (protocol byte 9). Reserved for the sign-card model (docs/ideas.md).
+enum : uint8_t { DET_NONE = 0, DET_STOP = 1, DET_LEFT = 2, DET_RIGHT = 3, DET_UTURN = 4 };
 
 // Mode numbers shared with the STM32 (see README.md)
 enum : uint8_t {

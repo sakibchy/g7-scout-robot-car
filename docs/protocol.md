@@ -4,7 +4,7 @@
 
 CRC-8: polynomial 0x07, init 0x00, computed over the bytes **between** the two sync bytes and the CRC.
 
-## ESP32 → STM32, 10 bytes, every 50 ms
+## ESP32 → STM32, 13 bytes, every 50 ms
 
 | Byte | Field | Meaning |
 |---|---|---|
@@ -16,7 +16,10 @@ CRC-8: polynomial 0x07, init 0x00, computed over the bytes **between** the two s
 | 6 | target_size | uint8, 0…255; grows as the person gets closer |
 | 7 | throttle | int8, −100…100 (app drive pad, 0 when app not alive) |
 | 8 | steer | int8, −100…100 |
-| 9 | crc8 | over bytes 2–8 |
+| 9 | det_class | ML detection: 0 none, 1 STOP, 2 left, 3 right, 4 U-turn. **Reserved: always 0 until a model exists** (docs/ideas.md) |
+| 10 | det_x | int8, −100 … +100, where the detected sign is; 0 if none |
+| 11 | det_size | uint8, 0…255, grows as the sign gets closer; 0 if none |
+| 12 | crc8 | over bytes 2–11 |
 
 The ESP keeps sending `mode_req` for up to 1 s, or until the STM32 telemetry reports that mode. After that it sends 0, so keypad mode changes on the STM32 aren't overridden.
 

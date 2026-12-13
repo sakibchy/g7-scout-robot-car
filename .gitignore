@@ -19,3 +19,6 @@ secrets.h
 
 # clangd index
 .cache/
+
+# ML training photos (tsimcam/tools/collect.py)
+dataset/

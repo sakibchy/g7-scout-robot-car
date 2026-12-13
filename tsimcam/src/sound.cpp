@@ -42,7 +42,7 @@ static bool micInit() {
   c.channel_format = I2S_CHANNEL_FMT_RIGHT_LEFT;   // both slots; we use the left one
   c.communication_format = I2S_COMM_FORMAT_STAND_I2S;
   c.dma_buf_count = 4;
-  c.dma_buf_len = 256;
+  c.dma_buf_len = 128;               // 4 x 128 stereo frames (4 KB of internal DMA RAM, 32 ms of audio)
   i2s_pin_config_t p = {};
   p.mck_io_num = I2S_PIN_NO_CHANGE;
   p.bck_io_num = MIC_BCLK;

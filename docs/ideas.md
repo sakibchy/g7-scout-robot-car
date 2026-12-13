@@ -8,19 +8,26 @@ order of interest. Discussed 2026-12-14.
 Print cards (left, right, STOP, U-turn). The T-SIMCam recognises them and the STM32 obeys,
 e.g. line-follow until a sign, then act on it.
 
+**Groundwork already done (2026-12-14):**
+- `tsimcam/tools/collect.py LABEL` saves training photos from the car's camera into `dataset/LABEL/`
+  (320x240 JPEG, always fresh frames; `--manual` for one per Enter, `--summary` to count). `dataset/` is gitignored.
+- UART protocol bytes 9–11 are reserved for a detection (class, x, size); the STM32 parser should read them from
+  the start. The firmware already sends them (always 0) and shows them in `/status` as `det`.
+- Internal RAM headroom: idle video encoders now close after 10 s with no viewer (~77 KB back), and the mic's
+  DMA buffers were halved (~4 KB back). With nobody watching, about 170 KB internal RAM is free.
+
 **Training (Edge Impulse, free account, about one day in total):**
 
 1. **Collect** with the car's own camera, mounted at its real height (phone photos look different):
    60–100 photos per card + ~50 "nothing" photos. Vary distance (0.3–2 m), angle, position in frame,
-   lighting, background, partly hidden cards. To do: `tools/collect.py` saves `/capture.jpg` every 0.5 s
-   into a folder per label, and/or a "save labelled photo" button on the page.
+   lighting, background, partly hidden cards. Use `tsimcam/tools/collect.py stop` (etc.) while moving the card around.
 2. **Label:** upload to Edge Impulse, draw a box around each card (label assist helps). 80 % train / 20 % test.
 3. **Train:** images 96x96, model **FOMO** (tiny object detector: which sign + centre point). Trains on their servers in minutes.
 4. **Test and improve:** aim for F1 above ~0.9 on the test set; look at the mistakes, add photos of those
    cases, retrain (2–3 rounds). Then a live test on the car.
 5. **Deploy:** export as an Arduino library, add to the T-SIMCam firmware (shrink tracker frames to 96x96,
-   run a few times per second). Send the sign over UART: needs a new protocol field (update
-   `protocol.md` and both firmwares together). The STM32 decides what to do. Flash over WiFi.
+   run a few times per second), fill `g.det`. It already goes to the STM32 in the reserved protocol bytes.
+   The STM32 decides what to do. Flash over WiFi.
 
 Alternative without the cloud: TensorFlow/Keras on the laptop → TFLite int8 → TFLite Micro on the ESP32-S3. More work.
 

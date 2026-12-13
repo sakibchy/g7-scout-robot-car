@@ -112,7 +112,7 @@ Endpoints: `/mic` (last 3 s of levels), `/guard?arm=0|1&th=dB&clear=1`, `/guard.
    - Defaults suit a bright green band (H 35–85).
    - Pick a band colour that doesn't appear in the room.
    - Neon green, pink or orange work best.
-5. **Link:** with nothing connected, the log shows `stm --`, which is expected. To loop-test, briefly jumper header P1's TX↔RX. `rx_bad` should stay 0 and `ok` stays 0, because those are ESP→STM frames (`AA 55`), not telemetry (`AA 56`). The test just proves the UART pins work without crashing.
+5. **Link:** with nothing connected, the log shows `stm --`, which is expected. To loop-test, briefly jumper header P1's TX↔RX. `rx_bad` should stay 0 and `ok` stays 0, because those are ESP→STM frames (`AA 55`, 13 bytes), not telemetry (`AA 56`). The test just proves the UART pins work without crashing.
 
 ## Wiring to the STM32 Blue Pill
 
@@ -139,6 +139,7 @@ See [`../docs/protocol.md`](../docs/protocol.md).
 | `src/vision.cpp` | camera (OV2640 or GC2145), JPEG decode / software encode, HSV tracker |
 | `src/link.cpp` | STM32 UART protocol |
 | `src/sound.cpp` | microphone: sound meter, guard mode |
+| `tools/agent_drive.py`, `tools/collect.py`, `tools/probe.sh` | remote driving, ML training photos, board probe |
 | `src/web.cpp`, `src/page.h` | HTTP server, control page |
 | `src/main.cpp` | setup, WiFi, settings |
 | `vendor/esp_new_jpeg/` | Espressif SIMD JPEG encoder (prebuilt), used for GC2145 video |

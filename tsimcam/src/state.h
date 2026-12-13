@@ -13,6 +13,15 @@ struct Target {
   uint32_t t_ms = 0;       // when it was measured
 };
 
+struct Detection {         // from an on-board ML model (none yet: always invalid). See docs/ideas.md
+  bool     valid = false;
+  uint8_t  cls = 0;        // DET_* class, 0 = nothing
+  int8_t   x = 0;          // -100 (left) .. +100 (right)
+  uint8_t  size = 0;       // 0..255, grows as it gets closer (same scale as Target.size)
+  uint8_t  conf = 0;       // 0..100 %
+  uint32_t t_ms = 0;
+};
+
 struct AppCmd {
   int8_t   throttle = 0;   // -100..100
   int8_t   steer = 0;      // -100..100
@@ -56,6 +65,7 @@ struct Settings {          // persisted in NVS
 
 struct Shared {
   Target    target;
+  Detection det;
   AppCmd    cmd;
   Telemetry tele;
   Settings  set;

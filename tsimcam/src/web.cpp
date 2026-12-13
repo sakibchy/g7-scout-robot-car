@@ -65,6 +65,7 @@ static esp_err_t sendStatus(httpd_req_t *req) {
   int len = snprintf(j, sizeof j,
     "{\"fps\":%.1f,\"tfps\":%.1f,"
     "\"tgt\":{\"v\":%d,\"x\":%d,\"sz\":%u,\"px\":%u,\"b\":[%u,%u,%u,%u]},"
+    "\"det\":{\"v\":%d,\"cls\":%u,\"x\":%d,\"sz\":%u,\"conf\":%u},"
     "\"app\":{\"alive\":%d,\"t\":%d,\"s\":%d,\"e\":%d,\"m\":%u,\"agent\":%ld},"
     "\"stm\":{\"v\":%d,\"mode\":%u,\"flags\":%u,\"dist\":%u,\"batt\":%.1f,\"servo\":%u,\"line\":%u,\"ok\":%lu,\"bad\":%lu},"
     "\"tx\":%lu,"
@@ -74,6 +75,7 @@ static esp_err_t sendStatus(httpd_req_t *req) {
     "\"res\":{\"heap\":%u,\"heapT\":%u,\"heapMin\":%u,\"ps\":%u,\"psT\":%u,\"app\":%u,\"appT\":%u,\"up\":%lu,\"temp\":%.1f}}",
     s.fps, s.track_fps,
     tgt, s.target.x, s.target.size, s.target.pixels, s.target.bx0, s.target.by0, s.target.bx1, s.target.by1,
+    s.det.valid && now - s.det.t_ms < DET_TIMEOUT_MS, s.det.cls, s.det.x, s.det.size, s.det.conf,
     alive, s.cmd.throttle, s.cmd.steer, s.cmd.estop, s.cmd.mode_req,
     (long)(s.cmd.agent_until && (int32_t)(s.cmd.agent_until - now) > 0 ? (int32_t)(s.cmd.agent_until - now) : 0),
     s.tele.valid, s.tele.mode, s.tele.flags, s.tele.dist_cm, s.tele.batt_dv / 10.0f, s.tele.servo_deg, s.tele.line,
@@ -212,7 +214,10 @@ static esp_err_t hConfig(httpd_req_t *req) {
 }
 
 static esp_err_t hCapture(httpd_req_t *req) {
+  // The newest JPEG may be old: with nobody watching, raw sensors stop encoding. Take it only to
+  // learn its frame number, then wait for a frame captured after this request.
   uint8_t *buf = nullptr; size_t cap = 0; uint32_t seen = 0;
+  visionCopyJpeg(&buf, &cap, &seen, 300);
   size_t len = visionCopyJpeg(&buf, &cap, &seen, 1000);
   if (!len) { free(buf); httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "no frame"); return ESP_FAIL; }
   httpd_resp_set_type(req, "image/jpeg");
