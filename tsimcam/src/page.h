@@ -8,17 +8,17 @@ static const char PAGE_HTML[] = R"HTML(<!doctype html>
 <meta name="theme-color" content="#0d1014">
 <title>G7 RoboCar</title>
 <style>
-:root{--bg:#0d1014;--card:#161b22;--card2:#1d232c;--line:#2a313b;--fg:#e8ebf0;--mute:#8a94a3;
---acc:#3b82f6;--ok:#22c55e;--bad:#ef4444;--warn:#f59e0b;--r:14px}
+:root{--bg:#0b0c0e;--card:#141619;--card2:#1b1e22;--line:#262a30;--line2:#33383f;--fg:#e7e9ec;--mute:#8b9099;
+--acc:#e7e9ec;--sel:#2a2f36;--ok:#3fb950;--bad:#e5484d;--warn:#d4a72c;--r:12px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 header{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:8px;
 padding:10px 12px;background:rgba(13,16,20,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.2px}h1 span{color:var(--acc)}
+h1{font-size:15px;margin:0;font-weight:600;letter-spacing:.3px;white-space:nowrap}h1 span{color:var(--mute);font-weight:500}
 .pills{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;background:var(--card2);color:var(--mute);font-size:12px;white-space:nowrap}
-.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:#555e6b}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:6px;background:transparent;border:1px solid var(--line);color:var(--mute);font-size:12px;white-space:nowrap}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:#4a4f57}
 .pill.ok{color:var(--fg)}.pill.ok::before{background:var(--ok)}
 .pill.bad{color:var(--fg)}.pill.bad::before{background:var(--bad)}
 .pill.warn::before{background:var(--warn)}
@@ -26,73 +26,82 @@ main{max-width:1100px;margin:auto;padding:12px;display:grid;gap:12px}
 @media(min-width:900px){main{grid-template-columns:1.25fr 1fr;align-items:start}.left,.right{display:grid;gap:12px}}
 @media(max-width:899px){.left,.right{display:contents}#cVideo{order:1}#cMode{order:2}#cDrive{order:3}#cStatus{order:4}#tuneBox{order:5}}
 @media(pointer:coarse){.kbd{display:none}}
+@media(max-width:480px){h1 span{display:none}.pills{flex-wrap:nowrap}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px}
-.card h2{font-size:13px;font-weight:600;color:var(--mute);margin:0 0 10px;text-transform:uppercase;letter-spacing:.6px;display:flex;justify-content:space-between;align-items:center}
+.card h2{font-size:11px;font-weight:600;color:var(--mute);margin:0 0 10px;text-transform:uppercase;letter-spacing:1px;display:flex;justify-content:space-between;align-items:center}
 .view{position:relative;width:100%;aspect-ratio:4/3;background:#000;border-radius:10px;overflow:hidden}
 .view img,.view canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
 #mask{image-rendering:pixelated}
-.hud{position:absolute;padding:3px 8px;border-radius:8px;background:rgba(0,0,0,.55);font-size:12px;font-weight:600;pointer-events:none}
+.hud{position:absolute;padding:3px 7px;border-radius:4px;background:rgba(0,0,0,.6);font-size:11px;font-weight:500;letter-spacing:.3px;font-variant-numeric:tabular-nums;pointer-events:none}
 .tl{top:8px;left:8px}.tr{top:8px;right:8px}.bl{bottom:8px;left:8px}.br{bottom:8px;right:8px}
-.live::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--bad);margin-right:5px;vertical-align:1px}
+.live::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--bad);margin-right:6px;vertical-align:1px}
 .nosig{position:absolute;inset:0;background:#000;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:14px}
 .alerts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;min-height:0}
-.alert{padding:5px 10px;border-radius:8px;font-size:13px;font-weight:600;background:#3a1d1d;color:#fecaca;border:1px solid #7f1d1d}
-.alert.w{background:#3a2e12;color:#fde68a;border-color:#92400e}
+.alert{display:inline-flex;align-items:center;gap:7px;padding:4px 10px 4px 8px;border-radius:6px;font-size:12px;font-weight:500;color:var(--fg);border:1px solid var(--line2);background:var(--card2)}
+.alert::before{content:"";width:3px;height:12px;border-radius:2px;background:var(--bad)}.alert.w::before{background:var(--warn)}
 .tools{display:flex;gap:8px;margin-top:8px}
 button{font:inherit;color:var(--fg);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;
-cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:background .12s,border-color .12s,transform .06s}
-button:active{transform:scale(.97)}
+cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:background .1s,border-color .1s}
+button:active{background:var(--sel)}
 button.sm{padding:6px 12px;font-size:13px}
 a.btn{font-size:13px;color:var(--fg);text-decoration:none;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card2)}
 .modes{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-.modes button{padding:10px 2px;font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px}
-.modes button i{font-style:normal;font-size:18px;line-height:1}
-.modes button.on{background:var(--acc);border-color:var(--acc)}
-.modes button.pend{border-color:var(--acc);animation:pulse 1s infinite}
-@keyframes pulse{50%{border-color:var(--line)}}
+.modes button{padding:11px 2px 9px;font-size:12px;font-weight:500;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:6px}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.modes button.on{background:var(--sel);border-color:var(--fg);color:var(--fg)}
+.modes button.pend{border-style:dashed;border-color:var(--mute);color:var(--fg)}
 #mInfo{display:block;margin-top:8px}
 .drive{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;position:relative}
 @media(max-width:420px){.drive{grid-template-columns:1fr;justify-items:center}}
 .pad{display:grid;grid-template-columns:repeat(3,68px);grid-template-rows:repeat(3,68px);gap:6px;touch-action:none;transition:opacity .2s}
-.pad button{padding:0;font-size:22px;touch-action:none}
-.pad button.dg{font-size:18px;color:var(--mute)}
-.pad button.on{background:var(--acc);border-color:var(--acc);color:#fff}
-.pad button.stop{color:var(--bad)}
+.pad button{padding:0;display:flex;align-items:center;justify-content:center;color:var(--fg);touch-action:none}
+.pad .ic{width:24px;height:24px;stroke-width:1.8}
+.pad button.dg{color:var(--mute)}.pad button.dg .ic{width:20px;height:20px}
+.pad button.on{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.pad button.stop{color:var(--mute)}
 .pad.dim{opacity:.4}
 .side{display:grid;gap:10px;width:100%}
 .hint{font-size:13px;color:var(--mute)}
 .hint b{color:var(--warn)}
 label.sl{display:grid;grid-template-columns:72px 1fr 44px;gap:10px;align-items:center;color:var(--mute);font-size:14px}
 label.sl span{text-align:right;color:var(--fg);font-variant-numeric:tabular-nums}
-input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+input[type=range]{width:100%;accent-color:#c9ccd1;height:28px}
 .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
 .stat{background:var(--card2);border-radius:10px;padding:8px 10px}
 .stat small{display:block;color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.5px}
-.stat b{font-size:17px;font-variant-numeric:tabular-nums}
+.stat b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
 .bar{height:5px;border-radius:3px;background:#2a313b;margin-top:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);width:0}
-details.card summary{cursor:pointer;list-style:none;font-size:13px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.6px;display:flex;justify-content:space-between}
+details.card summary{cursor:pointer;list-style:none;font-size:11px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:1px;display:flex;justify-content:space-between}
 details.card summary::-webkit-details-marker{display:none}
 details.card summary::after{content:"\25BE";transition:transform .2s}
 details[open].card summary::after{transform:rotate(180deg)}
 .presets{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 10px}
 .presets button{padding:6px 10px;font-size:13px;display:inline-flex;align-items:center;gap:6px}
-.presets button i{width:12px;height:12px;border-radius:50%;display:inline-block}
-.hue{position:relative;height:16px;border-radius:8px;margin:4px 0 12px;
+.presets button i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.hue{position:relative;height:10px;border-radius:5px;margin:4px 0 12px;
 background:linear-gradient(90deg,#f00,#ff0 16.7%,#0f0 33.3%,#0ff 50%,#00f 66.7%,#f0f 83.3%,#f00)}
-.hue .sel{position:absolute;top:-3px;bottom:-3px;border:2px solid #fff;border-radius:6px;box-shadow:0 0 0 2px rgba(0,0,0,.5)}
+.hue .sel{position:absolute;top:-3px;bottom:-3px;border:2px solid #fff;border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,.6)}
 .tune{display:grid;gap:8px}
 .checks{display:flex;gap:14px;flex-wrap:wrap;margin-top:4px}
 .checks label{display:flex;gap:6px;align-items:center;color:var(--mute);font-size:14px}
-.checks input{width:18px;height:18px;accent-color:var(--acc)}
+.checks input{width:18px;height:18px;accent-color:#c9ccd1}
 .foot{font-size:12px;color:var(--mute);margin-top:8px}
 #estop{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9;max-width:1076px;margin:auto;
-padding:16px;font-size:18px;font-weight:800;letter-spacing:1px;background:var(--bad);border-color:#b91c1c;color:#fff;border-radius:16px;
-box-shadow:0 6px 24px rgba(239,68,68,.35)}
-#estop.on{background:var(--warn);border-color:#b45309;color:#111;box-shadow:0 6px 24px rgba(245,158,11,.35);animation:blink 1s infinite}
-@keyframes blink{50%{filter:brightness(1.15)}}
+padding:15px;font-size:15px;font-weight:600;letter-spacing:2px;text-transform:uppercase;background:var(--bad);border-color:var(--bad);color:#fff;border-radius:10px}
+#estop.on{background:var(--bg);border:2px solid var(--bad);color:var(--bad)}
 </style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="i-idle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></symbol>
+ <symbol id="i-manual" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4M10 5l2-2 2 2M10 19l2 2 2-2M5 10l-2 2 2 2M19 10l2 2-2 2"/></symbol>
+ <symbol id="i-line" viewBox="0 0 24 24"><path d="M6 19c0-4 3-5 6-7s6-3 6-7"/><circle cx="6" cy="19" r="1.6"/><circle cx="18" cy="5" r="1.6"/></symbol>
+ <symbol id="i-avoid" viewBox="0 0 24 24"><rect x="3" y="9" width="4" height="6" rx="1"/><path d="M11 9a4 4 0 0 1 0 6M14.5 6.5a8 8 0 0 1 0 11M18 4a12 12 0 0 1 0 16"/></symbol>
+ <symbol id="i-follow" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+ <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+ <symbol id="i-diag" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+ <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5"/></symbol>
+</svg>
 <header>
-  <h1>G7 <span>RoboCar</span></h1>
+  <h1>RoboCar <span>&middot; Group 7</span></h1>
   <div class="pills"><span id="cLink" class="pill">offline</span><span id="cStm" class="pill">STM32</span><span id="cTgt" class="pill">target</span></div>
 </header>
 <main>
@@ -132,11 +141,11 @@ box-shadow:0 6px 24px rgba(239,68,68,.35)}
   <section class="card" id="cMode">
     <h2>Mode</h2>
     <div class="modes" id="modes">
-      <button data-m="1"><i>&#9208;</i>Idle</button>
-      <button data-m="2"><i>&#127918;</i>Manual</button>
-      <button data-m="3"><i>&#12336;</i>Line</button>
-      <button data-m="4"><i>&#128737;</i>Avoid</button>
-      <button data-m="5"><i>&#127919;</i>Follow</button>
+      <button data-m="1"><svg class="ic"><use href="#i-idle"/></svg>Idle</button>
+      <button data-m="2"><svg class="ic"><use href="#i-manual"/></svg>Manual</button>
+      <button data-m="3"><svg class="ic"><use href="#i-line"/></svg>Line</button>
+      <button data-m="4"><svg class="ic"><use href="#i-avoid"/></svg>Avoid</button>
+      <button data-m="5"><svg class="ic"><use href="#i-follow"/></svg>Follow</button>
     </div>
     <small class="hint" id="mInfo">Waiting for the STM32&hellip;</small>
   </section>
@@ -145,20 +154,20 @@ box-shadow:0 6px 24px rgba(239,68,68,.35)}
     <h2>Drive</h2>
     <div class="drive">
       <div class="pad" id="pad">
-        <button class="dg" data-t="1" data-s="-0.6" aria-label="Forward left">&#8598;</button>
-        <button data-t="1" data-s="0" aria-label="Forward">&#9650;</button>
-        <button class="dg" data-t="1" data-s="0.6" aria-label="Forward right">&#8599;</button>
-        <button data-t="0" data-s="-1" aria-label="Spin left">&#9664;</button>
-        <button class="stop" data-t="0" data-s="0" aria-label="Stop">&#9632;</button>
-        <button data-t="0" data-s="1" aria-label="Spin right">&#9654;</button>
-        <button class="dg" data-t="-1" data-s="-0.6" aria-label="Back left">&#8601;</button>
-        <button data-t="-1" data-s="0" aria-label="Back">&#9660;</button>
-        <button class="dg" data-t="-1" data-s="0.6" aria-label="Back right">&#8600;</button>
+        <button class="dg" data-t="1" data-s="-0.6" aria-label="Forward left"><svg class="ic" style="transform:rotate(-90deg)"><use href="#i-diag"/></svg></button>
+        <button data-t="1" data-s="0" aria-label="Forward"><svg class="ic" style="transform:rotate(0deg)"><use href="#i-chev"/></svg></button>
+        <button class="dg" data-t="1" data-s="0.6" aria-label="Forward right"><svg class="ic" style="transform:rotate(0deg)"><use href="#i-diag"/></svg></button>
+        <button data-t="0" data-s="-1" aria-label="Spin left"><svg class="ic" style="transform:rotate(-90deg)"><use href="#i-chev"/></svg></button>
+        <button class="stop" data-t="0" data-s="0" aria-label="Stop"><svg class="ic"><use href="#i-stop"/></svg></button>
+        <button data-t="0" data-s="1" aria-label="Spin right"><svg class="ic" style="transform:rotate(90deg)"><use href="#i-chev"/></svg></button>
+        <button class="dg" data-t="-1" data-s="-0.6" aria-label="Back left"><svg class="ic" style="transform:rotate(180deg)"><use href="#i-diag"/></svg></button>
+        <button data-t="-1" data-s="0" aria-label="Back"><svg class="ic" style="transform:rotate(180deg)"><use href="#i-chev"/></svg></button>
+        <button class="dg" data-t="-1" data-s="0.6" aria-label="Back right"><svg class="ic" style="transform:rotate(90deg)"><use href="#i-diag"/></svg></button>
       </div>
       <div class="side">
         <label class="sl">Speed<input id="spd" type="range" min="20" max="100" value="60"><span id="spdV">60%</span></label>
         <div class="hint" id="padHint">Hold a button to drive. Let go to stop.</div>
-        <div class="hint kbd">Keyboard: W A S D / arrows &middot; 1&ndash;5 modes &middot; Space = E-STOP &middot; M = mask</div>
+        <div class="hint kbd">Keyboard: W A S D / arrows &middot; 1&ndash;5 modes &middot; Space = stop &middot; M = mask</div>
       </div>
     </div>
   </section>
@@ -166,7 +175,7 @@ box-shadow:0 6px 24px rgba(239,68,68,.35)}
   <details class="card" id="tuneBox">
     <summary>Band colour tuning</summary>
     <div class="presets" id="presets">
-      <button data-h="35,85"><i style="background:#22c55e"></i>Green</button>
+      <button data-h="35,85"><i style="background:#3fb950"></i>Green</button>
       <button data-h="5,22"><i style="background:#f97316"></i>Orange</button>
       <button data-h="22,35"><i style="background:#eab308"></i>Yellow</button>
       <button data-h="170,8"><i style="background:#ef4444"></i>Red</button>
@@ -193,7 +202,7 @@ box-shadow:0 6px 24px rgba(239,68,68,.35)}
   </details>
 </div>
 </main>
-<button id="estop">E-STOP</button>
+<button id="estop">Emergency stop</button>
 <script>
 const $=id=>document.getElementById(id);
 const NAMES=['--','Idle','Manual','Line','Avoid','Follow'];
@@ -301,7 +310,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.ke
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0;keyDrive();});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0;drive(0,0);});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)drive(0,0);});
-function toggleStop(){estop^=1;$('estop').classList.toggle('on',!!estop);$('estop').textContent=estop?'E-STOP ON — tap to release':'E-STOP';buzz();}
+function toggleStop(){estop^=1;$('estop').classList.toggle('on',!!estop);$('estop').textContent=estop?'Stopped · tap to release':'Emergency stop';buzz();}
 $('estop').onclick=toggleStop;
 // ---- mask view
 function toggleMask(){showMask=!showMask;$('mask').hidden=!showMask;
