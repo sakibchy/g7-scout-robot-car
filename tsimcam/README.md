@@ -88,3 +88,37 @@ See [`../docs/protocol.md`](../docs/protocol.md).
 | `src/link.cpp` | STM32 UART protocol |
 | `src/web.cpp`, `src/page.h` | HTTP server, control page |
 | `src/main.cpp` | setup, WiFi, settings |
+| `vendor/esp_new_jpeg/` | Espressif SIMD JPEG encoder (prebuilt), used for GC2145 video |
+
+## Known limitations and possible improvements
+
+State as of 2026-12-13, with the GC2145 fitted. Measurements: [`../hardware/tsimcam-gc2145.md`](../hardware/tsimcam-gc2145.md).
+
+**What matters for the car:** the STM32 gets a target frame at 20 Hz (`LINK_PERIOD_MS`), and tracking
+already runs at 34.5 fps, faster than that. Video frame rate only affects what people see on the
+phone (manual driving, tuning, demos), not follow-me.
+
+### Limitations
+
+| Limitation | Effect | Notes |
+|---|---|---|
+| Video stream serves **one viewer at a time** (port 81) | a second phone/laptop sees no video until the first closes the page | esp_http_server on IDF 4.4 runs one handler per server task; was the same with the OV2640 |
+| GC2145 picture controls are stubs | brightness, contrast, saturation, white balance, exposure can't be changed through the driver | only mirror/flip/frame size work; see the hardware notes |
+| No HD with the GC2145 | 320x240 only | the sensor captures only 12.4 fps at 640x480, which would also slow tracking |
+| Video encoding is CPU-heavy | both cores busy and more battery drawn **while someone watches** | encoding stops 2 s after the last viewer leaves, so follow-me with no viewer is unaffected |
+| Internal RAM | ~105 KB free (was ~175 KB) | the two JPEG encoder handles stay allocated; enough for WiFi |
+| `esp_new_jpeg` is officially for ESP-IDF 5.x | we run it on IDF 4.4.4 | tested and working; if a platform upgrade breaks it, the code path to restore is `fmt2jpg_cb` (git history, commit 3815840) |
+
+### Possible improvements, most useful for the project first
+
+1. **Picture tuning via raw GC2145 registers** (saturation, brightness, contrast, maybe exposure target).
+   *Helps the project:* more saturated colour makes the band easier to separate from the background,
+   so follow-me is more reliable in dim or mixed light. *Work:* find the registers by testing on the
+   board (driver has no support), then add sliders to the tuning card. Roughly 1–2 hours.
+2. **Multiple video viewers.** *Helps:* demos where several people watch. *Work:* hand each stream
+   socket to its own task (or a second stream server). About 1 hour.
+3. **~30 fps video by capturing YUV422** instead of RGB565 (encoder 18 ms vs 31 ms per frame).
+   *Helps:* smoother video only; the car doesn't need it. *Work:* tracker must convert YUV to RGB/HSV.
+   About 1 hour, low priority.
+4. **Swap in an OV2640** (RoboticsBD RBD-1976, ~480 BDT). Detected automatically; no code change.
+   Gives hardware JPEG (frees the CPU), HD video and the camera the firmware was first tuned on.
