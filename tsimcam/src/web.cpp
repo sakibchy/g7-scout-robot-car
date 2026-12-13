@@ -7,6 +7,9 @@
 //             /mask.bmp    tracker mask (160x120, white = band colour)
 //             /agent?t=&s=&ms=&m=  timed drive pulse for a remote agent (capped; see config.h)
 //             /agent?stop=1        cancel the pulse
+//             /mem         memory diagnostics
+//             /mic?ms=     microphone test: records ms (50..3000) and reports levels. Blocks the
+//                          server meanwhile, so the app heartbeat lapses: test only, not while driving
 //   port 81:  /stream      MJPEG, up to STREAM_MAX_CLIENTS viewers at once (own small server, see below)
 
 #include <Arduino.h>
@@ -19,6 +22,7 @@
 #include "web.h"
 #include "page.h"
 #include "mem.h"
+#include "mic.h"
 
 static httpd_handle_t s_main = nullptr;
 
@@ -110,6 +114,17 @@ static esp_err_t hCmd(httpd_req_t *req) {
 }
 
 static esp_err_t hStatus(httpd_req_t *req) { return sendStatus(req); }
+
+static esp_err_t hMic(httpd_req_t *req) {
+  char q[32]; getQuery(req, q, sizeof q);
+  int ms = 500; qInt(q, "ms", &ms);
+  char *j = (char *)ps_malloc(2048);
+  if (!j) return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "oom");
+  micReportJson(j, 2048, ms);
+  esp_err_t r = sendJson(req, j);
+  free(j);
+  return r;
+}
 
 static esp_err_t hMem(httpd_req_t *req) {               // memory diagnostics (see mem.h)
   char *j = (char *)ps_malloc(6144);
@@ -305,6 +320,7 @@ void webInit() {
   c.max_open_sockets = 5;
   c.lru_purge_enable = true;
   c.stack_size = 6144;
+  c.max_uri_handlers = 12;            // default is 8
   if (httpd_start(&s_main, &c) == ESP_OK) {
     const httpd_uri_t uris[] = {
       {"/", HTTP_GET, hIndex, nullptr},
@@ -315,6 +331,7 @@ void webInit() {
       {"/mask.bmp", HTTP_GET, hMask, nullptr},
       {"/agent", HTTP_GET, hAgent, nullptr},
       {"/mem", HTTP_GET, hMem, nullptr},
+      {"/mic", HTTP_GET, hMic, nullptr},
     };
     for (auto &u : uris) httpd_register_uri_handler(s_main, &u);
   }
