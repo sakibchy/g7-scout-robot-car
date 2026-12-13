@@ -158,3 +158,6 @@ phone (manual driving, tuning, demos), not follow-me.
    About 1 hour, low priority.
 3. **Swap in an OV2640** (RoboticsBD RBD-1976, ~480 BDT). Detected automatically; no code change.
    Gives hardware JPEG (frees the CPU), HD video and the camera the firmware was first tuned on.
+4. **Control over the internet (later).** Simplest and private: Tailscale on an always-on laptop at home
+   as a subnet router for the car's network; no firmware change. Alternatives: Cloudflare Tunnel with a login,
+   or a 4G modem (e.g. SIM7600) in the T-SIMCam's Mini PCIe slot. Never port-forward the car on the home router.
