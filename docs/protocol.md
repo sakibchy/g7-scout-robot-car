@@ -32,7 +32,7 @@ The ESP keeps sending `mode_req` for up to 1 s, or until the STM32 telemetry rep
 | 0–1 | `AA 56` |
 | 2 | seq |
 | 3 | current mode (same numbers) |
-| 4 | flags (free for you: e.g. bit0 obstacle stop, bit1 line lost) |
+| 4 | flags: bit0 obstacle stop active · bit1 line lost · bit2 battery low (the phone page shows these as alerts) |
 | 5 | ultrasonic distance cm (255 = none) |
 | 6 | battery, 0.1 V units (e.g. 74 = 7.4 V) |
 | 7 | crc8 over bytes 2–6 |
