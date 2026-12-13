@@ -1,77 +1,127 @@
 #pragma once
-// Control page served at "/". Plain HTML/CSS/JS, no external resources (works offline on the car's AP).
-// Phone-first: video with HUD, mode bar, 8-way drive pad, telemetry, colour tuning, and an
-// E-STOP that is always on screen. Talks to /cmd (10 Hz), /config, /mask.bmp and :81/stream.
+// Control page served at "/". Plain HTML/CSS/JS, no external resources (works offline on the car's AP),
+// so every theme uses fonts already on the phone.
+//
+// Four live-switchable themes on one set of controls (picked in the header, saved per device):
+//   graphite  neutral dark, cards                 (default)
+//   cockpit   full-bleed video, floating mode rail, joystick, round STOP
+//   swiss     light, editorial, big numbers, square edges
+//   console   monospace, sonar sweep + line sensor panel, numbered mode keys
+// Drive control is a 3x3 pad or a joystick (per theme default, user can override).
+// Talks to /cmd (10 Hz), /config, /mask.bmp, /capture.jpg and :81/stream.
 static const char PAGE_HTML[] = R"HTML(<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#0d1014">
-<title>G7 RoboCar</title>
+<meta name="theme-color" content="#0b0c0e" id="tcolor">
+<title>RoboCar</title>
+<script>/* apply the saved theme before first paint, so there is no flash */
+try{document.documentElement.dataset.theme=localStorage.getItem('rc.theme')||'graphite';}catch(e){document.documentElement.dataset.theme='graphite';}
+</script>
 <style>
+/* ---------- theme tokens (on <html data-theme>) ---------- */
 :root{--bg:#0b0c0e;--card:#141619;--card2:#1b1e22;--line:#262a30;--line2:#33383f;--fg:#e7e9ec;--mute:#8b9099;
---acc:#e7e9ec;--sel:#2a2f36;--ok:#3fb950;--bad:#e5484d;--warn:#d4a72c;--r:12px}
+--sel:#2a2f36;--selb:#e7e9ec;--selfg:#e7e9ec;--padon:#e7e9ec;--padonfg:#0b0c0e;--ok:#3fb950;--bad:#e5484d;--warn:#d4a72c;
+--r:12px;--rs:10px;--font:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+--hud:rgba(0,0,0,.6);--hudfg:#fff;--tgt:#3fb950;--tline:#d4a72c;--range:#c9ccd1;--estop:#e5484d;--sonar:#3fb950}
+[data-theme=cockpit]{--bg:#000;--card:#0d0e10;--card2:#16181b;--line:#24262a;--line2:#2f3236;--fg:#f2f2f0;--mute:#8f8f89;
+--sel:#f5a524;--selb:#f5a524;--selfg:#111;--padon:#f5a524;--padonfg:#111;--ok:#4ade80;--r:16px;--rs:12px;
+--hud:rgba(10,11,12,.72);--tgt:#f5a524;--tline:rgba(245,165,36,.55);--range:#f5a524;--sonar:#f5a524}
+[data-theme=swiss]{--bg:#f4f4f1;--card:transparent;--card2:transparent;--line:#111;--line2:#c9c9c3;--fg:#111;--mute:#5f5f5a;
+--sel:transparent;--selb:#111;--selfg:#111;--padon:#111;--padonfg:#f4f4f1;--ok:#1a7f37;--bad:#d92d20;--warn:#9a6700;--r:0;--rs:0;
+--font:"Inter Tight","Helvetica Neue",Helvetica,Arial,sans-serif;--hud:#f4f4f1;--hudfg:#111;--tgt:#f4f4f1;--tline:#d92d20;
+--range:#111;--estop:#d92d20;--sonar:#d92d20}
+[data-theme=console]{--bg:#0a0a0a;--card:#0a0a0a;--card2:#111;--line:#232323;--line2:#2a2a2a;--fg:#d8d8d8;--mute:#9a9a9a;
+--sel:#1f1208;--selb:#ff7a1a;--selfg:#ff7a1a;--padon:#ff7a1a;--padonfg:#0a0a0a;--ok:#5ee38a;--bad:#ff4d4d;--warn:#ffb020;--r:0;--rs:0;
+--font:ui-monospace,"JetBrains Mono",SFMono-Regular,Menlo,Consolas,"Roboto Mono","DejaVu Sans Mono",monospace;
+--hud:rgba(0,0,0,.72);--tgt:#ff7a1a;--tline:#ff7a1a;--range:#ff7a1a;--estop:#d92d20;--sonar:#ff7a1a}
+
+/* ---------- base layout (graphite) ---------- */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-[hidden]{display:none!important}   /* class display rules must not override the hidden attribute */
-html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 var(--font)}
 body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 header{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:8px;
-padding:10px 12px;background:rgba(13,16,20,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+padding:10px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
 h1{font-size:15px;margin:0;font-weight:600;letter-spacing:.3px;white-space:nowrap}h1 span{color:var(--mute);font-weight:500}
-.pills{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:6px;background:transparent;border:1px solid var(--line);color:var(--mute);font-size:12px;white-space:nowrap}
-.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:#4a4f57}
+.hdr{display:flex;gap:6px;align-items:center}
+.pills{display:flex;gap:6px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:6px;border:1px solid var(--line);color:var(--mute);font-size:12px;white-space:nowrap}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:#5a5f67}
 .pill.ok{color:var(--fg)}.pill.ok::before{background:var(--ok)}
 .pill.bad{color:var(--fg)}.pill.bad::before{background:var(--bad)}
-.pill.warn::before{background:var(--warn)}
+select{font:inherit;font-size:12px;color:var(--fg);background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:3px 6px;height:26px}
 main{max-width:1100px;margin:auto;padding:12px;display:grid;gap:12px}
 @media(min-width:900px){main{grid-template-columns:1.25fr 1fr;align-items:start}.left,.right{display:grid;gap:12px}}
-@media(max-width:899px){.left,.right{display:contents}#cVideo{order:1}#cMode{order:2}#cDrive{order:3}#cStatus{order:4}#tuneBox{order:5}}
-@media(pointer:coarse){.kbd{display:none}}
-@media(max-width:480px){h1 span{display:none}.pills{flex-wrap:nowrap}}
+@media(max-width:899px){.left,.right{display:contents}#cVideo{order:1}#cMode{order:2}#cDrive{order:3}#cStatus{order:4}#cSensors{order:5}#tuneBox{order:6}}
+@media(max-width:480px){h1 span{display:none}.pill{padding:3px 7px}}
+@media(max-width:400px){#cTgt{display:none}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px}
-.card h2{font-size:11px;font-weight:600;color:var(--mute);margin:0 0 10px;text-transform:uppercase;letter-spacing:1px;display:flex;justify-content:space-between;align-items:center}
-.view{position:relative;width:100%;aspect-ratio:4/3;background:#000;border-radius:10px;overflow:hidden}
+.card h2,.hd{font-size:11px;font-weight:600;color:var(--mute);margin:0 0 10px;text-transform:uppercase;letter-spacing:1px}
+.hrow{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.hrow h2{margin:0}
+.view{position:relative;width:100%;aspect-ratio:4/3;background:#000;border-radius:calc(var(--r) - 2px);overflow:hidden}
 .view img,.view canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
 #mask{image-rendering:pixelated}
-.hud{position:absolute;padding:3px 7px;border-radius:4px;background:rgba(0,0,0,.6);font-size:11px;font-weight:500;letter-spacing:.3px;font-variant-numeric:tabular-nums;pointer-events:none}
+.hud{position:absolute;padding:3px 7px;border-radius:4px;background:var(--hud);color:var(--hudfg);font-size:11px;font-weight:500;letter-spacing:.3px;font-variant-numeric:tabular-nums;pointer-events:none;z-index:1}
 .tl{top:8px;left:8px}.tr{top:8px;right:8px}.bl{bottom:8px;left:8px}.br{bottom:8px;right:8px}
 .live::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--bad);margin-right:6px;vertical-align:1px}
-.nosig{position:absolute;inset:0;background:#000;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:14px}
-.alerts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;min-height:0}
+.nosig{position:absolute;inset:0;z-index:1;background:#000;display:flex;align-items:center;justify-content:center;color:#9a9a9a;font-size:14px}
+.alerts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.alerts:empty{display:none}
 .alert{display:inline-flex;align-items:center;gap:7px;padding:4px 10px 4px 8px;border-radius:6px;font-size:12px;font-weight:500;color:var(--fg);border:1px solid var(--line2);background:var(--card2)}
 .alert::before{content:"";width:3px;height:12px;border-radius:2px;background:var(--bad)}.alert.w::before{background:var(--warn)}
 .tools{display:flex;gap:8px;margin-top:8px}
-button{font:inherit;color:var(--fg);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;
+button{font:inherit;color:var(--fg);background:var(--card2);border:1px solid var(--line);border-radius:var(--rs);padding:10px 12px;
 cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:background .1s,border-color .1s}
 button:active{background:var(--sel)}
-button.sm{padding:6px 12px;font-size:13px}
-a.btn{font-size:13px;color:var(--fg);text-decoration:none;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card2)}
+button.sm,a.btn{padding:6px 12px;font-size:13px}
+a.btn{color:var(--fg);text-decoration:none;border:1px solid var(--line);border-radius:var(--rs);background:var(--card2)}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .modes{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .modes button{padding:11px 2px 9px;font-size:12px;font-weight:500;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:6px}
-.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.modes button.on{background:var(--sel);border-color:var(--fg);color:var(--fg)}
+.modes button.on{background:var(--sel);border-color:var(--selb);color:var(--selfg)}
 .modes button.pend{border-style:dashed;border-color:var(--mute);color:var(--fg)}
+.modes .key{display:none}
 #mInfo{display:block;margin-top:8px}
-.drive{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;position:relative}
-@media(max-width:420px){.drive{grid-template-columns:1fr;justify-items:center}}
-.pad{display:grid;grid-template-columns:repeat(3,68px);grid-template-rows:repeat(3,68px);gap:6px;touch-action:none;transition:opacity .2s}
-.pad button{padding:0;display:flex;align-items:center;justify-content:center;color:var(--fg);touch-action:none}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--rs);overflow:hidden}
+.seg button{padding:4px 10px;border:0;border-radius:0;background:transparent;font-size:12px;color:var(--mute)}
+.seg button.on{background:var(--sel);color:var(--selfg)}
+.drive{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"ctl side";gap:14px;align-items:center}
+@media(max-width:420px){.drive{grid-template-columns:1fr;grid-template-areas:"ctl" "side";justify-items:center}}
+.pad,.stick{grid-area:ctl}.side{grid-area:side}.stopSlot{grid-area:stop;display:none}
+.pad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(3,64px);gap:6px;touch-action:none;transition:opacity .2s}
+.pad button{padding:0;display:flex;align-items:center;justify-content:center;touch-action:none}
 .pad .ic{width:24px;height:24px;stroke-width:1.8}
 .pad button.dg{color:var(--mute)}.pad button.dg .ic{width:20px;height:20px}
-.pad button.on{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.pad button.on{background:var(--padon);border-color:var(--padon);color:var(--padonfg)}
 .pad button.stop{color:var(--mute)}
-.pad.dim{opacity:.4}
+.stick{position:relative;width:180px;height:180px;border-radius:50%;background:var(--card2);border:1px solid var(--line2);touch-action:none;transition:opacity .2s}
+.stick::before,.stick::after{content:"";position:absolute;background:var(--line)}
+.stick::before{left:50%;top:14px;bottom:14px;width:1px}.stick::after{top:50%;left:14px;right:14px;height:1px}
+.knob{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:var(--fg);z-index:1;transition:transform .15s}
+.knob.drag{transition:none}
+.dim{opacity:.4}
+[data-drive=pad] .stick,[data-drive=stick] .pad{display:none}
 .side{display:grid;gap:10px;width:100%}
-.hint{font-size:13px;color:var(--mute)}
-.hint b{color:var(--warn)}
+.hint{font-size:13px;color:var(--mute)}.hint b{color:var(--warn)}
+@media(pointer:coarse){.kbd{display:none}}
 label.sl{display:grid;grid-template-columns:72px 1fr 44px;gap:10px;align-items:center;color:var(--mute);font-size:14px}
 label.sl span{text-align:right;color:var(--fg);font-variant-numeric:tabular-nums}
-input[type=range]{width:100%;accent-color:#c9ccd1;height:28px}
+input[type=range]{width:100%;accent-color:var(--range);height:28px}
 .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
-.stat{background:var(--card2);border-radius:10px;padding:8px 10px}
+.stat{background:var(--card2);border-radius:var(--rs);padding:8px 10px}
 .stat small{display:block;color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.5px}
 .stat b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
-.bar{height:5px;border-radius:3px;background:#2a313b;margin-top:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);width:0}
+.bar{height:4px;border-radius:2px;background:var(--line);margin-top:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);width:0}
+#cSensors{display:none}
+.sens{display:grid;gap:12px}.sens2{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+#sonar{width:100%;max-width:420px;height:auto;display:block;margin:auto}
+.cells{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.cells span{height:22px;border:1px solid var(--line2)}.cells span.on{background:var(--sonar);border-color:var(--sonar)}
+.xbar{position:relative;height:14px;border:1px solid var(--line2)}
+.xbar::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--line2)}
+.xbar i{position:absolute;top:-3px;width:4px;height:18px;margin-left:-2px;background:var(--sonar);left:50%}
+.sens .hd{margin:0 0 6px}
 details.card summary{cursor:pointer;list-style:none;font-size:11px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:1px;display:flex;justify-content:space-between}
 details.card summary::-webkit-details-marker{display:none}
 details.card summary::after{content:"\25BE";transition:transform .2s}
@@ -85,11 +135,93 @@ background:linear-gradient(90deg,#f00,#ff0 16.7%,#0f0 33.3%,#0ff 50%,#00f 66.7%,
 .tune{display:grid;gap:8px}
 .checks{display:flex;gap:14px;flex-wrap:wrap;margin-top:4px}
 .checks label{display:flex;gap:6px;align-items:center;color:var(--mute);font-size:14px}
-.checks input{width:18px;height:18px;accent-color:#c9ccd1}
+.checks input{width:18px;height:18px;accent-color:var(--range)}
 .foot{font-size:12px;color:var(--mute);margin-top:8px}
 #estop{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9;max-width:1076px;margin:auto;
-padding:15px;font-size:15px;font-weight:600;letter-spacing:2px;text-transform:uppercase;background:var(--bad);border-color:var(--bad);color:#fff;border-radius:10px}
-#estop.on{background:var(--bg);border:2px solid var(--bad);color:var(--bad)}
+padding:15px;font-size:15px;font-weight:600;letter-spacing:2px;text-transform:uppercase;background:var(--estop);border:2px solid var(--estop);color:#fff;border-radius:var(--rs)}
+#estop.on{background:var(--bg);border-color:var(--bad);color:var(--bad)}
+
+/* ---------- cockpit: full-bleed video, floating rail, sheet ---------- */
+[data-theme=cockpit] body{padding-bottom:0}
+[data-theme=cockpit] header{position:absolute;left:0;right:0;background:transparent;border:0}
+[data-theme=cockpit] header h1{background:var(--hud);padding:5px 10px;border-radius:10px}
+[data-theme=cockpit] .hdr{background:var(--hud);padding:4px;border-radius:10px}
+[data-theme=cockpit] .pill{border-color:transparent}
+[data-theme=cockpit] main{display:flex;flex-direction:column;align-items:stretch;max-width:none;padding:0;gap:0;position:relative}
+[data-theme=cockpit] .left,[data-theme=cockpit] .right{display:contents}
+[data-theme=cockpit] #cVideo{order:1;padding:0;border:0;border-radius:0;background:#000;position:relative}
+[data-theme=cockpit] .view{aspect-ratio:auto;height:max(62vh,320px);border-radius:0}
+[data-theme=cockpit] .view img,[data-theme=cockpit] .view canvas{object-fit:cover}
+[data-theme=cockpit] .hud.tl,[data-theme=cockpit] .hud.tr{display:none}
+[data-theme=cockpit] .hud.bl,[data-theme=cockpit] .hud.br{bottom:34px;font-size:13px;font-weight:600;padding:5px 9px;border-radius:8px}
+[data-theme=cockpit] #cVideo .alerts{position:absolute;left:72px;top:64px;margin:0;z-index:2;flex-direction:column;align-items:flex-start}
+[data-theme=cockpit] #cVideo .tools{position:absolute;right:12px;top:64px;margin:0;z-index:2;flex-direction:column;align-items:flex-end}
+[data-theme=cockpit] #cVideo .tools .btn,[data-theme=cockpit] #cVideo .tools button{background:var(--hud);border-color:transparent}
+[data-theme=cockpit] #cMode{position:absolute;top:64px;left:12px;z-index:3;padding:6px;border:0;border-radius:14px;background:var(--hud)}
+[data-theme=cockpit] #cMode h2,[data-theme=cockpit] #mInfo,[data-theme=cockpit] .modes .lbl{display:none}
+[data-theme=cockpit] .modes{display:flex;flex-direction:column;gap:6px}
+[data-theme=cockpit] .modes button{width:44px;height:44px;padding:0;border:0;background:transparent;justify-content:center}
+[data-theme=cockpit] .modes button.on{background:var(--sel);color:var(--selfg)}
+[data-theme=cockpit] .modes button.pend{outline:1px dashed var(--sel)}
+[data-theme=cockpit] #cDrive{order:2;position:relative;z-index:2;margin-top:-22px;border-radius:22px 22px 0 0;border-width:1px 0 0;padding:10px 16px 18px}
+[data-theme=cockpit] #cDrive::before{content:"";display:block;width:36px;height:4px;border-radius:2px;background:var(--line2);margin:0 auto 10px}
+[data-theme=cockpit] .drive{grid-template-columns:1fr auto;grid-template-areas:"ctl stop" "side side";justify-items:start}
+[data-theme=cockpit] .stopSlot{display:flex;align-items:center;justify-content:center}
+[data-theme=cockpit] #estop{position:static;width:128px;height:128px;padding:0;border-radius:50%;border:6px solid #3a1416;font-size:15px;letter-spacing:2px}
+[data-theme=cockpit] #estop.on{border-color:var(--bad);font-size:12px;letter-spacing:0}
+[data-theme=cockpit] #cStatus,[data-theme=cockpit] #tuneBox{border-radius:0;border-width:1px 0 0}
+[data-theme=cockpit] #cStatus{order:3}[data-theme=cockpit] #tuneBox{order:6}
+[data-theme=cockpit] .stat b{font-size:20px}
+[data-theme=cockpit] #cDrive>*,[data-theme=cockpit] #cStatus>*,[data-theme=cockpit] #tuneBox>*{max-width:720px;margin-left:auto;margin-right:auto}
+
+/* ---------- swiss: light, editorial ---------- */
+[data-theme=swiss] header{border-bottom:2px solid #111;background:var(--bg)}
+[data-theme=swiss] h1{font-size:20px;font-weight:800;letter-spacing:-.4px}
+[data-theme=swiss] .pill{border:0;padding:3px 4px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;font-size:11px;color:var(--fg)}
+[data-theme=swiss] .pill::before{border-radius:0;width:8px;height:8px;background:transparent;border:1.5px solid #111;box-sizing:border-box}
+[data-theme=swiss] .pill.ok::before{background:#111}
+[data-theme=swiss] .pill.bad::before{background:var(--bad);border-color:var(--bad)}
+[data-theme=swiss] main{padding:0 16px 12px}
+[data-theme=swiss] .card{border:0;border-top:2px solid #111;padding:12px 0}
+[data-theme=swiss] #cVideo{border-top:0}
+[data-theme=swiss] .card h2,[data-theme=swiss] .hd,[data-theme=swiss] details.card summary{color:#111;letter-spacing:.6px}
+[data-theme=swiss] .hud{font-weight:700;border-radius:0}
+[data-theme=swiss] .alert{border-radius:0;border-color:#111;background:transparent}
+[data-theme=swiss] button,[data-theme=swiss] a.btn,[data-theme=swiss] select{border:2px solid #111;background:transparent}
+[data-theme=swiss] .modes{display:flex;justify-content:space-between;border-bottom:1px solid #111}
+[data-theme=swiss] .modes .ic{display:none}
+[data-theme=swiss] .modes button{border:0;border-bottom:4px solid transparent;padding:10px 2px 8px;font-size:14px;font-weight:600;color:var(--mute)}
+[data-theme=swiss] .modes button.on{border-bottom-color:#111;color:#111;font-weight:800}
+[data-theme=swiss] .modes button.pend{border-bottom:4px dashed #111}
+[data-theme=swiss] .seg{border:2px solid #111}
+[data-theme=swiss] .seg button{border:0;color:#111}
+[data-theme=swiss] .seg button.on{background:#111;color:#f4f4f1}
+[data-theme=swiss] .pad .ic{stroke-width:2.2}
+[data-theme=swiss] .pad button.dg{color:#111}
+[data-theme=swiss] .stick{border:2px solid #111}[data-theme=swiss] .knob{background:#111}
+[data-theme=swiss] .stats{gap:0}
+[data-theme=swiss] .stat{border-left:1px solid var(--line2);border-radius:0;padding:2px 12px 8px}
+[data-theme=swiss] .stat small{color:#111;font-weight:600}
+[data-theme=swiss] .stat b{font-size:32px;font-weight:800;letter-spacing:-1.2px;line-height:1.1}
+[data-theme=swiss] #estop{font-weight:800;letter-spacing:3px;border-radius:0}
+
+/* ---------- console: monospace, sensors ---------- */
+[data-theme=console] body{font-size:13px}
+[data-theme=console] h1{font-size:13px;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
+[data-theme=console] h1 span{color:var(--selb)}
+[data-theme=console] .pill{border-radius:0;font-size:11px;text-transform:uppercase}
+[data-theme=console] .pill::before{border-radius:0}
+[data-theme=console] select{border-radius:0}
+[data-theme=console] #cSensors{display:block}
+[data-theme=console] .modes .ic{display:none}
+[data-theme=console] .modes .key{display:block;color:#8a8a8a;font-size:11px}
+[data-theme=console] .modes button{text-transform:uppercase;font-size:11px;gap:2px;padding:9px 2px}
+[data-theme=console] .modes button.on .key{color:var(--selfg)}
+[data-theme=console] .stat{border:1px solid var(--line)}
+[data-theme=console] .alert,[data-theme=console] .hud{border-radius:0}
+[data-theme=console] .stick,[data-theme=console] .knob{border-radius:0}
+[data-theme=console] .knob{background:var(--selb)}
+[data-theme=console] #estop{font-weight:700;border-color:#ff4d4d}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
  <symbol id="i-idle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></symbol>
@@ -103,14 +235,18 @@ padding:15px;font-size:15px;font-weight:600;letter-spacing:2px;text-transform:up
 </svg>
 <header>
   <h1>RoboCar <span>&middot; Group 7</span></h1>
-  <div class="pills"><span id="cLink" class="pill">offline</span><span id="cStm" class="pill">STM32</span><span id="cTgt" class="pill">target</span></div>
+  <div class="hdr">
+    <div class="pills"><span id="cLink" class="pill">offline</span><span id="cStm" class="pill">STM32</span><span id="cTgt" class="pill">target</span></div>
+    <label class="vh" for="theme">Theme</label>
+    <select id="theme"><option value="graphite">Graphite</option><option value="cockpit">Cockpit</option><option value="swiss">Swiss</option><option value="console">Console</option></select>
+  </div>
 </header>
 <main>
 <div class="left">
   <section class="card" id="cVideo">
     <div class="view">
       <img id="cam" alt=""><img id="mask" alt="" hidden>
-      <canvas id="ov" width="160" height="120"></canvas>
+      <canvas id="ov" width="320" height="240"></canvas>
       <div class="nosig" id="nosig">Connecting to camera&hellip;</div>
       <div class="hud tl" id="hMode">--</div>
       <div class="hud tr live" id="hFps">-- fps</div>
@@ -132,9 +268,22 @@ padding:15px;font-size:15px;font-weight:600;letter-spacing:2px;text-transform:up
       <div class="stat"><small>Battery</small><b id="sBatt">--</b><div class="bar"><i id="sBattBar"></i></div></div>
       <div class="stat"><small>Target</small><b id="sTgt">--</b></div>
       <div class="stat"><small>Video / track</small><b id="sFps">--</b></div>
-      <div class="stat"><small>STM32 link</small><b id="sLink">--</b></div>
+      <div class="stat"><small>STM32 frames</small><b id="sLink">--</b></div>
     </div>
     <div class="foot" id="sInfo">--</div>
+  </section>
+
+  <section class="card" id="cSensors">
+    <h2>Sensors</h2>
+    <div class="sens">
+      <div><div class="hd" id="sonarHd">Sonar</div><canvas id="sonar" width="320" height="180" role="img" aria-label="Ultrasonic sweep"></canvas></div>
+      <div class="sens2">
+        <div><div class="hd">Line S1&ndash;S5</div>
+        <div class="cells" id="cells"><span></span><span></span><span></span><span></span><span></span></div></div>
+        <div><div class="hd">Target x</div>
+        <div class="xbar"><i id="xmark"></i></div></div>
+      </div>
+    </div>
   </section>
 </div>
 
@@ -142,22 +291,23 @@ padding:15px;font-size:15px;font-weight:600;letter-spacing:2px;text-transform:up
   <section class="card" id="cMode">
     <h2>Mode</h2>
     <div class="modes" id="modes">
-      <button data-m="1"><svg class="ic"><use href="#i-idle"/></svg>Idle</button>
-      <button data-m="2"><svg class="ic"><use href="#i-manual"/></svg>Manual</button>
-      <button data-m="3"><svg class="ic"><use href="#i-line"/></svg>Line</button>
-      <button data-m="4"><svg class="ic"><use href="#i-avoid"/></svg>Avoid</button>
-      <button data-m="5"><svg class="ic"><use href="#i-follow"/></svg>Follow</button>
+      <button data-m="1" aria-label="Idle"><svg class="ic"><use href="#i-idle"/></svg><span class="key">1</span><span class="lbl">Idle</span></button>
+      <button data-m="2" aria-label="Manual"><svg class="ic"><use href="#i-manual"/></svg><span class="key">2</span><span class="lbl">Manual</span></button>
+      <button data-m="3" aria-label="Line"><svg class="ic"><use href="#i-line"/></svg><span class="key">3</span><span class="lbl">Line</span></button>
+      <button data-m="4" aria-label="Avoid"><svg class="ic"><use href="#i-avoid"/></svg><span class="key">4</span><span class="lbl">Avoid</span></button>
+      <button data-m="5" aria-label="Follow"><svg class="ic"><use href="#i-follow"/></svg><span class="key">5</span><span class="lbl">Follow</span></button>
     </div>
     <small class="hint" id="mInfo">Waiting for the STM32&hellip;</small>
   </section>
 
   <section class="card" id="cDrive">
-    <h2>Drive</h2>
+    <div class="hrow"><h2>Drive</h2>
+      <div class="seg" role="group" aria-label="Drive control"><button id="dPad">Pad</button><button id="dStick">Stick</button></div></div>
     <div class="drive">
       <div class="pad" id="pad">
         <button class="dg" data-t="1" data-s="-0.6" aria-label="Forward left"><svg class="ic" style="transform:rotate(-90deg)"><use href="#i-diag"/></svg></button>
-        <button data-t="1" data-s="0" aria-label="Forward"><svg class="ic" style="transform:rotate(0deg)"><use href="#i-chev"/></svg></button>
-        <button class="dg" data-t="1" data-s="0.6" aria-label="Forward right"><svg class="ic" style="transform:rotate(0deg)"><use href="#i-diag"/></svg></button>
+        <button data-t="1" data-s="0" aria-label="Forward"><svg class="ic"><use href="#i-chev"/></svg></button>
+        <button class="dg" data-t="1" data-s="0.6" aria-label="Forward right"><svg class="ic"><use href="#i-diag"/></svg></button>
         <button data-t="0" data-s="-1" aria-label="Spin left"><svg class="ic" style="transform:rotate(-90deg)"><use href="#i-chev"/></svg></button>
         <button class="stop" data-t="0" data-s="0" aria-label="Stop"><svg class="ic"><use href="#i-stop"/></svg></button>
         <button data-t="0" data-s="1" aria-label="Spin right"><svg class="ic" style="transform:rotate(90deg)"><use href="#i-chev"/></svg></button>
@@ -165,11 +315,13 @@ padding:15px;font-size:15px;font-weight:600;letter-spacing:2px;text-transform:up
         <button data-t="-1" data-s="0" aria-label="Back"><svg class="ic" style="transform:rotate(180deg)"><use href="#i-chev"/></svg></button>
         <button class="dg" data-t="-1" data-s="0.6" aria-label="Back right"><svg class="ic" style="transform:rotate(90deg)"><use href="#i-diag"/></svg></button>
       </div>
+      <div class="stick" id="stick" aria-label="Joystick: drag to drive"><div class="knob" id="knob"></div></div>
       <div class="side">
         <label class="sl">Speed<input id="spd" type="range" min="20" max="100" value="60"><span id="spdV">60%</span></label>
-        <div class="hint" id="padHint">Hold a button to drive. Let go to stop.</div>
-        <div class="hint kbd">Keyboard: W A S D / arrows &middot; 1&ndash;5 modes &middot; Space = stop &middot; M = mask</div>
+        <div class="hint" id="padHint">Hold to drive. Let go to stop.</div>
+        <div class="hint kbd">Keys: W A S D &middot; 1&ndash;5 modes &middot; Space stop &middot; M mask &middot; T theme</div>
       </div>
+      <div class="stopSlot" id="stopSlot"></div>
     </div>
   </section>
 
@@ -183,7 +335,7 @@ padding:15px;font-size:15px;font-weight:600;letter-spacing:2px;text-transform:up
       <button data-h="95,130"><i style="background:#3b82f6"></i>Blue</button>
       <button data-h="140,170"><i style="background:#ec4899"></i>Pink</button>
     </div>
-    <div class="hue" id="hue"><div class="sel" id="hs1"></div><div class="sel" id="hs2" hidden></div></div>
+    <div class="hue"><div class="sel" id="hs1"></div><div class="sel" id="hs2" hidden></div></div>
     <div class="tune" id="tune">
       <label class="sl">Hue min<input data-k="hmin" type="range" min="0" max="179"><span></span></label>
       <label class="sl">Hue max<input data-k="hmax" type="range" min="0" max="179"><span></span></label>
@@ -206,12 +358,33 @@ padding:15px;font-size:15px;font-weight:600;letter-spacing:2px;text-transform:up
 <button id="estop">Emergency stop</button>
 <script>
 const $=id=>document.getElementById(id);
+const root=document.documentElement;
 const NAMES=['--','Idle','Manual','Line','Avoid','Follow'];
-let thr=0,st=0,estop=0,pendMode=0,pendShow=0,pendT=0,showMask=false,last=null,wasOffline=false;
+const THEMES={graphite:{stop:'Emergency stop',drive:'pad',tc:'#0b0c0e'},cockpit:{stop:'Stop',drive:'stick',tc:'#000000'},
+  swiss:{stop:'Stop',drive:'pad',tc:'#f4f4f1'},console:{stop:'■ E-STOP  [space]',drive:'pad',tc:'#0a0a0a'}};
+let thr=0,st=0,estop=0,pendMode=0,pendShow=0,pendT=0,showMask=false,wasOffline=false,camT=0,col={};
+const store=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
+const load=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};
+
+// ---- themes
+function applyTheme(t){
+  if(!THEMES[t])t='graphite';
+  root.dataset.theme=t;store('rc.theme',t);$('theme').value=t;$('tcolor').content=THEMES[t].tc;
+  // cockpit puts the round STOP inside the drive sheet; other themes pin it to the bottom
+  if(t==='cockpit')$('stopSlot').appendChild($('estop'));else document.body.appendChild($('estop'));
+  setDrive(load('rc.drive')||THEMES[t].drive,false);
+  stopLabel();
+  const cs=getComputedStyle(root);['tgt','tline','sonar','line2','mute'].forEach(k=>col[k]=cs.getPropertyValue('--'+k).trim());
+  drawSonar();
+}
+$('theme').onchange=e=>applyTheme(e.target.value);
+function setDrive(d,save){root.dataset.drive=d;$('dPad').classList.toggle('on',d==='pad');$('dStick').classList.toggle('on',d==='stick');
+  if(save)store('rc.drive',d);drive(0,0);}
+$('dPad').onclick=()=>setDrive('pad',true);$('dStick').onclick=()=>setDrive('stick',true);
+function stopLabel(){$('estop').textContent=estop?'Stopped · tap to release':THEMES[root.dataset.theme].stop;}
 
 // ---- video. An <img> MJPEG stream doesn't recover by itself after the board restarts,
-// so reconnect on error and whenever the link comes back online.
-let camT=0;
+// so reconnect on error, when the link comes back online, or when no frame shows for 5 s.
 function camConnect(){camT=Date.now();$('cam').src=`http://${location.hostname}:81/stream?t=${Date.now()}`;}
 $('cam').onerror=()=>{$('nosig').hidden=false;setTimeout(camConnect,1000);};
 $('cam').onload=()=>{$('nosig').hidden=true;};
@@ -220,63 +393,86 @@ camConnect();
 function pill(el,txt,cls){el.textContent=txt;el.className='pill '+(cls||'');}
 function alerts(list){$('alerts').innerHTML=list.map(([t,w])=>`<span class="alert${w?' w':''}">${t}</span>`).join('');}
 
+// ---- sonar: keep the latest distance per servo angle and fade old ones
+const sweep=new Array(181).fill(null);let lastSonar=null;
+function drawSonar(){
+  const c=$('sonar'),g=c.getContext('2d'),W=c.width,H=c.height,cx=W/2,cy=H-14,R=Math.min(cx-10,H-22),FULL=150,now=Date.now();
+  g.clearRect(0,0,W,H);g.lineWidth=1;g.strokeStyle=col.line2||'#333';
+  [1/3,2/3,1].forEach(f=>{g.beginPath();g.arc(cx,cy,R*f,Math.PI,0);g.stroke();});
+  [30,60,90,120,150].forEach(a=>{const r=a*Math.PI/180;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+R*Math.cos(r),cy-R*Math.sin(r));g.stroke();});
+  g.fillStyle=col.mute||'#888';g.font='11px '+getComputedStyle(document.body).fontFamily;g.textAlign='center';
+  g.fillText('50',cx+R/3,cy+4);g.fillText('100',cx+2*R/3,cy+4);g.fillText('150 cm',cx+R-14,cy+4);g.textAlign='start';
+  g.fillStyle=col.sonar||'#3fb950';
+  for(let a=0;a<=180;a++){const p=sweep[a];if(!p)continue;const age=(now-p.t)/4000;if(age>1){sweep[a]=null;continue;}
+    const r=Math.min(p.d,FULL)/FULL*R,ang=a*Math.PI/180;g.globalAlpha=1-age;
+    g.beginPath();g.arc(cx+r*Math.cos(ang),cy-r*Math.sin(ang),p.d>=FULL?2:3.2,0,7);g.fill();}
+  g.globalAlpha=1;
+  if(lastSonar!=null){const ang=lastSonar*Math.PI/180;g.strokeStyle=col.sonar;g.lineWidth=1.5;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+R*Math.cos(ang),cy-R*Math.sin(ang));g.stroke();}
+}
+
+// ---- status render (10 Hz)
 function render(j){
-  last=j;
-  const now=Date.now();
+  const now=Date.now(),theme=root.dataset.theme;
   pill($('cLink'),'online','ok');
   pill($('cStm'),j.stm.v?'STM32':'no STM32',j.stm.v?'ok':'bad');
   pill($('cTgt'),j.tgt.v?'target':'no target',j.tgt.v?'ok':'');
   $('hdRow').style.display=j.cam.hwjpeg?'flex':'none';
-  // video watchdog: hide the placeholder once a frame shows; reconnect if none arrives in 5 s
   const img=$('cam');if(img.naturalWidth>0)$('nosig').hidden=true;
   else if(now-camT>5000){$('nosig').hidden=false;camConnect();}
 
-  // HUD
   const mode=j.stm.v?j.stm.mode:0;
-  $('hMode').textContent=j.stm.v?NAMES[mode]||mode:'no STM32';
-  $('hFps').textContent=j.fps.toFixed(0)+' fps';
-  $('hTgt').textContent=j.tgt.v?`target x ${j.tgt.x>0?'+':''}${j.tgt.x}  size ${j.tgt.sz}`:'no target';
   const dist=j.stm.v&&j.stm.dist<255?j.stm.dist:null;
-  $('hDist').textContent=dist==null?'-- cm':dist+' cm';
-
-  // status
-  $('sMode').textContent=j.stm.v?NAMES[mode]||mode:'--';
-  $('sDist').textContent=dist==null?'--':dist+' cm';
   const v=j.stm.v&&j.stm.batt>0?j.stm.batt:null;
   const pct=v==null?0:Math.max(0,Math.min(100,Math.round((v-6.4)/2*100)));   // 2S Li-ion: 6.4 V empty .. 8.4 V full
+  $('hMode').textContent=j.stm.v?NAMES[mode]||mode:'no STM32';
+  $('hFps').textContent=j.fps.toFixed(0)+' fps';
+  $('hTgt').textContent=j.tgt.v?(theme==='cockpit'?`x ${j.tgt.x>0?'+':''}${j.tgt.x} · ${j.tgt.sz}`:`target x ${j.tgt.x>0?'+':''}${j.tgt.x}  size ${j.tgt.sz}`):'no target';
+  $('hDist').textContent=dist==null?'-- cm':dist+' cm';
+  $('sMode').textContent=j.stm.v?NAMES[mode]||mode:'--';
+  $('sDist').textContent=dist==null?'--':dist+' cm';
   $('sBatt').textContent=v==null?'--':`${v.toFixed(1)} V`;
   $('sBattBar').style.width=pct+'%';$('sBattBar').style.background=pct<20?'var(--bad)':pct<45?'var(--warn)':'var(--ok)';
   $('sTgt').textContent=j.tgt.v?`x ${j.tgt.x}`:'none';
   $('sFps').textContent=`${j.fps.toFixed(0)} / ${j.tfps.toFixed(0)}`;
-  $('sLink').textContent=j.stm.v?`${j.stm.ok} ok`:'--';
+  $('sLink').textContent=j.stm.v?String(j.stm.ok):'--';
   $('sInfo').textContent=`Camera ${j.cam.name} · tracked px ${j.tgt.px} · frames to STM32 ${j.tx} · bad from STM32 ${j.stm.bad}`+
     (j.wifi.sta?` · home WiFi ${j.wifi.sta}`:'')+` · free RAM ${Math.round(j.heap/1024)} KB`;
 
-  // alerts (STM32 flags: bit0 obstacle stop, bit1 line lost, bit2 low battery; see docs/protocol.md)
+  // sensors (console theme shows them; data comes from STM32 telemetry, see docs/protocol.md)
+  if(j.stm.v&&dist!=null){const a=j.stm.servo<=180?j.stm.servo:90;sweep[a]={d:dist,t:now};lastSonar=a;}
+  $('sonarHd').textContent='Sonar'+(dist!=null?' · '+dist+' cm':'');
+  [...$('cells').children].forEach((c,i)=>c.classList.toggle('on',j.stm.v&&!!(j.stm.line&(1<<i))));
+  $('xmark').style.left=(j.tgt.v?50+j.tgt.x/2:50)+'%';$('xmark').style.opacity=j.tgt.v?1:.25;
+  if(theme==='console')drawSonar();
+
+  // alerts (STM32 flags: bit0 obstacle stop, bit1 line lost, bit2 low battery)
   const a=[];
   if(estop)a.push(['E-STOP active',0]);
   if(!j.stm.v)a.push(['STM32 not responding',1]);
-  if(j.stm.v&&(j.stm.flags&1))a.push(['Obstacle - stopped',0]);
+  if(j.stm.v&&(j.stm.flags&1))a.push(['Obstacle — stopped',0]);
   if(j.stm.v&&(j.stm.flags&2))a.push(['Line lost',1]);
   if(j.stm.v&&((j.stm.flags&4)||(v!=null&&v<6.8)))a.push(['Battery low',0]);
   if(mode===5&&!j.tgt.v)a.push(['Follow: band not in view',1]);
   alerts(a);
 
-  // modes
   if(pendShow&&(mode===pendShow||now-pendT>1500))pendShow=0;
   document.querySelectorAll('#modes button').forEach(b=>{const m=+b.dataset.m;
     b.classList.toggle('on',j.stm.v&&m===mode);b.classList.toggle('pend',m===pendShow&&m!==mode);});
   $('mInfo').textContent=!j.stm.v?'STM32 not connected: mode buttons and driving need it.':
-    {1:'Idle: motors off.',2:'Manual: drive with the pad below.',3:'Line: following the line.',4:'Avoid: driving around obstacles.',5:'Follow: following the coloured band.'}[mode]||'';
-  const manual=j.stm.v&&mode===2;
-  $('pad').classList.toggle('dim',j.stm.v&&!manual);
-  $('padHint').innerHTML=!j.stm.v||manual?'Hold a button to drive. Let go to stop.':'<b>Switch to Manual</b> to drive.';
+    {1:'Idle: motors off.',2:'Manual: drive with the controls below.',3:'Line: following the line.',4:'Avoid: driving around obstacles.',5:'Follow: following the coloured band.'}[mode]||'';
+  const dimCtl=j.stm.v&&mode!==2;
+  $('pad').classList.toggle('dim',dimCtl);$('stick').classList.toggle('dim',dimCtl);
+  $('padHint').innerHTML=dimCtl?'<b>Switch to Manual</b> to drive.':'Hold to drive. Let go to stop.';
 
-  // overlay: bbox + target line + centre mark
-  const c=$('ov').getContext('2d');c.clearRect(0,0,160,120);
-  c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=.5;c.beginPath();c.moveTo(80,54);c.lineTo(80,66);c.moveTo(74,60);c.lineTo(86,60);c.stroke();
-  if(j.tgt.v){const[b0,b1,b2,b3]=j.tgt.b;c.strokeStyle='#22c55e';c.lineWidth=1.2;c.strokeRect(b0+.5,b1+.5,b2-b0,b3-b1);
-    const cx=80+j.tgt.x*0.8;c.beginPath();c.moveTo(cx,0);c.lineTo(cx,120);c.strokeStyle='#f59e0b';c.lineWidth=1;c.stroke();}
+  // overlay, in 320x240 to match the video (canvas and image crop the same way in cockpit)
+  const c=$('ov').getContext('2d');c.clearRect(0,0,320,240);
+  c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=1;c.beginPath();c.moveTo(160,110);c.lineTo(160,130);c.moveTo(150,120);c.lineTo(170,120);c.stroke();
+  if(j.tgt.v){const[b0,b1,b2,b3]=j.tgt.b.map(n=>n*2),cx=160+j.tgt.x*1.6;
+    c.strokeStyle=col.tline||'#d4a72c';c.lineWidth=1.5;c.beginPath();c.moveTo(cx,0);c.lineTo(cx,240);c.stroke();
+    c.strokeStyle=col.tgt||'#3fb950';c.lineWidth=2.5;
+    if(theme==='cockpit'){const L=Math.max(8,Math.min(18,(b2-b0)/3));c.beginPath();
+      [[b0,b1,1,1],[b2,b1,-1,1],[b0,b3,1,-1],[b2,b3,-1,-1]].forEach(([x,y,sx,sy])=>{c.moveTo(x+sx*L,y);c.lineTo(x,y);c.lineTo(x,y+sy*L);});c.stroke();}
+    else c.strokeRect(b0,b1,b2-b0,b3-b1);}
   if(!tuneInit){tuneInit=true;fillTune(j.cfg);}
 }
 async function tick(){
@@ -288,13 +484,12 @@ async function tick(){
   }catch(e){pill($('cLink'),'offline','bad');wasOffline=true;}
   setTimeout(tick,100);
 }
-tick();
 
 // ---- modes
 const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(15);}catch(e){}};
 function setMode(m){pendMode=m;pendShow=m;pendT=Date.now();buzz();}
 document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>setMode(+b.dataset.m));
-// ---- drive pad
+// ---- driving: pad, joystick, keyboard
 const spd=()=>+$('spd').value;
 $('spd').oninput=()=>$('spdV').textContent=spd()+'%';
 function drive(t,s){thr=Math.round(t*spd());st=Math.round(s*spd());}
@@ -304,24 +499,35 @@ document.querySelectorAll('#pad button').forEach(b=>{
   b.addEventListener('pointerdown',go);['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,stop));
   b.addEventListener('contextmenu',e=>e.preventDefault());
 });
+(()=>{const s=$('stick'),k=$('knob');let id=null;
+  const move=e=>{const r=s.getBoundingClientRect(),R=r.width/2-24;let dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;
+    const d=Math.hypot(dx,dy);if(d>R){dx*=R/d;dy*=R/d;}
+    k.style.transform=`translate(${dx}px,${dy}px)`;
+    const t=-dy/R,sv=dx/R;drive(Math.abs(t)<.08?0:t,Math.abs(sv)<.08?0:sv);};
+  const end=()=>{id=null;k.classList.remove('drag');k.style.transform='';drive(0,0);};
+  s.addEventListener('pointerdown',e=>{e.preventDefault();id=e.pointerId;try{s.setPointerCapture(id);}catch(x){}k.classList.add('drag');move(e);buzz();});
+  s.addEventListener('pointermove',e=>{if(e.pointerId===id)move(e);});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>s.addEventListener(ev,e=>{if(e.pointerId===id)end();}));
+  s.addEventListener('contextmenu',e=>e.preventDefault());})();
 const keys={};const km={w:[1,0],arrowup:[1,0],s:[-1,0],arrowdown:[-1,0],a:[0,-1],arrowleft:[0,-1],d:[0,1],arrowright:[0,1]};
 function keyDrive(){let t=0,s=0;for(const k in keys)if(keys[k]&&km[k]){t+=km[k][0];s+=km[k][1];}drive(Math.sign(t),Math.sign(s)*(t?0.6:1));}
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;const k=e.key.toLowerCase();
   if(km[k]){keys[k]=1;keyDrive();e.preventDefault();}
   else if(k===' '){toggleStop();e.preventDefault();}
   else if(k>='1'&&k<='5')setMode(+k);
-  else if(k==='m')toggleMask();});
+  else if(k==='m')toggleMask();
+  else if(k==='t'){const n=Object.keys(THEMES);applyTheme(n[(n.indexOf(root.dataset.theme)+1)%n.length]);}});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0;keyDrive();});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0;drive(0,0);});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)drive(0,0);});
-function toggleStop(){estop^=1;$('estop').classList.toggle('on',!!estop);$('estop').textContent=estop?'Stopped · tap to release':'Emergency stop';buzz();}
+function toggleStop(){estop^=1;$('estop').classList.toggle('on',!!estop);stopLabel();buzz();}
 $('estop').onclick=toggleStop;
 // ---- mask view
 function toggleMask(){showMask=!showMask;$('mask').hidden=!showMask;
   ['bMask','bMask2'].forEach(id=>$(id).textContent=showMask?'Show camera':'Show mask');if(showMask)maskLoop();}
 $('bMask').onclick=toggleMask;$('bMask2').onclick=toggleMask;
 function maskLoop(){if(!showMask)return;const m=$('mask');m.onload=m.onerror=()=>setTimeout(maskLoop,250);m.src='/mask.bmp?'+Date.now();}
-// ---- tuning
+// ---- colour tuning
 let tuneInit=false,tuneTimer=0;
 const tin=k=>document.querySelector(`#tune input[data-k=${k}]`);
 function hueBar(){const a=+tin('hmin').value,b=+tin('hmax').value,p=h=>h/180*100,s1=$('hs1'),s2=$('hs2');
@@ -337,4 +543,7 @@ document.querySelectorAll('#presets button').forEach(b=>b.onclick=()=>{const[a,c
   tin('hmin').value=a;tin('hmax').value=c;tin('hmin').nextElementSibling.textContent=a;tin('hmax').nextElementSibling.textContent=c;
   hueBar();sendTune();buzz();});
 $('bSave').onclick=async()=>{await fetch('/config?'+tuneQuery()+'&save=1');$('bSave').textContent='Saved ✓';setTimeout(()=>$('bSave').textContent='Save settings',1400);};
+
+applyTheme(root.dataset.theme);
+tick();
 </script></body></html>)HTML";

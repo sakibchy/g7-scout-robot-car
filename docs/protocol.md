@@ -25,7 +25,7 @@ The ESP keeps sending `mode_req` for up to 1 s, or until the STM32 telemetry rep
 - In Manual, `app alive = 0` or `E-STOP = 1` → stop.
 - In Follow, `target valid = 0` for more than about 0.5 s → stop and wait.
 
-## STM32 → ESP32, 8 bytes, ~10 Hz (optional but shown in the app)
+## STM32 → ESP32, 10 bytes, ~10 Hz (optional but shown in the app)
 
 | Byte | Field |
 |---|---|
@@ -35,7 +35,9 @@ The ESP keeps sending `mode_req` for up to 1 s, or until the STM32 telemetry rep
 | 4 | flags: bit0 obstacle stop active · bit1 line lost · bit2 battery low (the phone page shows these as alerts) |
 | 5 | ultrasonic distance cm (255 = none) |
 | 6 | battery, 0.1 V units (e.g. 74 = 7.4 V) |
-| 7 | crc8 over bytes 2–6 |
+| 7 | servo angle of that ultrasonic reading, degrees: 0 right · 90 straight ahead · 180 left; 255 = not sweeping (the page's sonar view plots distance at this angle) |
+| 8 | line sensor: bit0 = S1 (leftmost) … bit4 = S5; 1 = that sensor sees the line |
+| 9 | crc8 over bytes 2–8 |
 
 ## Follow-me control idea (on the STM32)
 

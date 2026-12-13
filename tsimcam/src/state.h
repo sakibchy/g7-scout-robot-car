@@ -25,6 +25,8 @@ struct AppCmd {
 struct Telemetry {         // from the STM32
   bool     valid = false;
   uint8_t  mode = 0, flags = 0, dist_cm = 255, batt_dv = 0;
+  uint8_t  servo_deg = 255;  // angle of the ultrasonic reading, 0 right .. 90 ahead .. 180 left; 255 = not sweeping
+  uint8_t  line = 0;         // line sensor, bit0 = S1 (leftmost) .. bit4 = S5, 1 = sees the line
   uint32_t t_ms = 0;
   uint32_t rx_ok = 0, rx_bad = 0;
 };

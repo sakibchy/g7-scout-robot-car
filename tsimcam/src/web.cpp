@@ -50,7 +50,7 @@ static esp_err_t sendStatus(httpd_req_t *req) {
     "{\"fps\":%.1f,\"tfps\":%.1f,"
     "\"tgt\":{\"v\":%d,\"x\":%d,\"sz\":%u,\"px\":%u,\"b\":[%u,%u,%u,%u]},"
     "\"app\":{\"alive\":%d,\"t\":%d,\"s\":%d,\"e\":%d,\"m\":%u},"
-    "\"stm\":{\"v\":%d,\"mode\":%u,\"flags\":%u,\"dist\":%u,\"batt\":%.1f,\"ok\":%lu,\"bad\":%lu},"
+    "\"stm\":{\"v\":%d,\"mode\":%u,\"flags\":%u,\"dist\":%u,\"batt\":%.1f,\"servo\":%u,\"line\":%u,\"ok\":%lu,\"bad\":%lu},"
     "\"tx\":%lu,"
     "\"cfg\":{\"hmin\":%u,\"hmax\":%u,\"smin\":%u,\"vmin\":%u,\"minpx\":%u,\"ir\":%d,\"vflip\":%d,\"hmirror\":%d,\"hd\":%d},"
     "\"cam\":{\"name\":\"%s\",\"hwjpeg\":%d},"
@@ -58,7 +58,7 @@ static esp_err_t sendStatus(httpd_req_t *req) {
     s.fps, s.track_fps,
     tgt, s.target.x, s.target.size, s.target.pixels, s.target.bx0, s.target.by0, s.target.bx1, s.target.by1,
     alive, s.cmd.throttle, s.cmd.steer, s.cmd.estop, s.cmd.mode_req,
-    s.tele.valid, s.tele.mode, s.tele.flags, s.tele.dist_cm, s.tele.batt_dv / 10.0f,
+    s.tele.valid, s.tele.mode, s.tele.flags, s.tele.dist_cm, s.tele.batt_dv / 10.0f, s.tele.servo_deg, s.tele.line,
     (unsigned long)s.tele.rx_ok, (unsigned long)s.tele.rx_bad,
     (unsigned long)s.tx_frames,
     s.set.hmin, s.set.hmax, s.set.smin, s.set.vmin, s.set.min_px, s.set.ir, s.set.vflip, s.set.hmirror, s.set.hd,

@@ -2,8 +2,8 @@
 //
 // ESP32 -> STM32, 10 bytes @ 20 Hz:
 //   AA 55 seq flags mode_req target_x target_size throttle steer crc8
-// STM32 -> ESP32, 8 bytes (any rate, ~10 Hz suggested):
-//   AA 56 seq mode flags dist_cm batt_dv crc8
+// STM32 -> ESP32, 10 bytes (any rate, ~10 Hz suggested):
+//   AA 56 seq mode flags dist_cm batt_dv servo_deg line crc8
 // crc8: poly 0x07, init 0x00, over the bytes between the 2 sync bytes and the crc.
 
 #include "link.h"
@@ -55,7 +55,7 @@ static void sendFrame(uint8_t seq) {
 
 // Byte-wise parser for STM32 -> ESP32 telemetry.
 static void pollRx() {
-  static uint8_t buf[8];
+  static uint8_t buf[10];
   static uint8_t pos = 0;
   while (LinkSerial.available()) {
     uint8_t b = LinkSerial.read();
@@ -64,7 +64,7 @@ static void pollRx() {
     buf[pos++] = b;
     if (pos < sizeof buf) continue;
     pos = 0;
-    bool ok = crc8(buf + 2, 5) == buf[7];
+    bool ok = crc8(buf + 2, 7) == buf[9];
     lock();
     if (ok) {
       g.tele.valid = true;
@@ -72,6 +72,8 @@ static void pollRx() {
       g.tele.flags = buf[4];
       g.tele.dist_cm = buf[5];
       g.tele.batt_dv = buf[6];
+      g.tele.servo_deg = buf[7];
+      g.tele.line = buf[8];
       g.tele.t_ms = millis();
       g.tele.rx_ok++;
     } else {

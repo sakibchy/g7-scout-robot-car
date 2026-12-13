@@ -51,6 +51,14 @@ To also join a home network, set `STA_SSID`/`STA_PASS` in `src/config.h`. It mus
 | `/capture.jpg` | single frame |
 | `/mask.bmp` | what the tracker sees (white = matches band colour) |
 
+### Page themes
+
+The control page has four looks, switched live from the menu in its header (or the **T** key) and remembered per phone/laptop:
+**Graphite** (default, dark cards), **Cockpit** (full-screen video, floating mode rail, joystick, round STOP),
+**Swiss** (light, big numbers) and **Console** (monospace, plus a sonar sweep and line-sensor panel fed by STM32 telemetry).
+Drive control is a 3x3 pad or a joystick (**Pad / Stick** in the Drive card). All themes use fonts already on the device,
+because the car's WiFi has no internet.
+
 ## First test checklist (no STM32 needed)
 
 1. **Camera:** the video shows on the page and the serial log shows `fps` of about 15–25.
