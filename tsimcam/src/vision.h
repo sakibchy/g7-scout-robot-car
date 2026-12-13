@@ -5,6 +5,7 @@ bool   visionInit();          // camera + buffers
 void   visionStep();          // grab one frame and publish the JPEG
 void   visionStartTracker();  // start the tracker task
 void   visionApplySensor();   // push flip/mirror/IR settings to hardware
+void   visionStop();          // stop the camera for good (OTA update); restart to resume
 bool        visionHwJpeg();     // false for raw sensors (GC2145): 320x240 only, no HD
 const char *visionSensorName(); // e.g. "OV2640", "GC2145"; "none" before init
 

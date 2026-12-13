@@ -32,6 +32,7 @@ static volatile uint32_t s_frameNo = 0;      // bumps on every published JPEG
 static volatile uint16_t s_frameW = 640;
 
 static bool        s_hwJpeg = true;          // sensor makes JPEG itself
+static volatile bool s_stopped = false;      // set by visionStop() (OTA)
 static const char *s_sensorName = "none";
 
 // Raw path: loop() lends camera frame buffers straight to the encoder tasks (no copy).
@@ -102,8 +103,7 @@ bool visionInit() {
   s_rgb     = (uint8_t *)ps_malloc(DET_W * DET_H * 3);
   s_mask    = (uint8_t *)ps_malloc(DET_W * DET_H);
   s_maskPub = (uint8_t *)ps_malloc(DET_W * DET_H);
-  s_queue   = (uint16_t *)heap_caps_malloc(DET_W * DET_H * 2, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);   // hot loop: keep it in SRAM
-  if (!s_queue) s_queue = (uint16_t *)ps_malloc(DET_W * DET_H * 2);
+  s_queue   = (uint16_t *)ps_malloc(DET_W * DET_H * 2);   // PSRAM: 38 KB of SRAM is too precious (WiFi), and masks are sparse
   s_jpgMtx  = xSemaphoreCreateMutex();
   if (!s_rgb || !s_mask || !s_maskPub || !s_queue || !s_jpgMtx) {
     Serial.println("[cam] buffer alloc failed (PSRAM?)");
@@ -299,6 +299,7 @@ static void updateRates(uint32_t now) {
 }
 
 void visionStep() {
+  if (s_stopped) { delay(20); return; }
   camera_fb_t *fb = esp_camera_fb_get();
   if (!fb) { delay(5); return; }
   uint32_t now = millis();
@@ -388,6 +389,22 @@ static void encoderTask(void *arg) {
     e->fb = nullptr;
     e->busy = false;
   }
+}
+
+// Stop the camera before an OTA update. While the update runs, loop() is busy inside
+// ArduinoOTA.handle() and nobody collects frames; the driver's cam_task then overflows its
+// stack on the buffer-full path and the board panics. Wait for encoders to hand their
+// borrowed frames back, then shut the driver down. Called from loop() (OTA onStart).
+void visionStop() {
+  if (s_stopped) return;
+  s_stopped = true;
+  for (int k = 0; k < 50; k++) {                 // up to 0.5 s
+    bool busy = false;
+    for (auto &e : s_enc) busy |= e.busy;
+    if (!busy) break;
+    delay(10);
+  }
+  esp_camera_deinit();
 }
 
 void visionStartTracker() {

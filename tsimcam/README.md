@@ -46,7 +46,9 @@ pio run -e ota -t upload --upload-port 192.168.0.200    # board's IP on the home
 ```
 
 The laptop must be on the same network as the board, and its firewall must let the board connect back
-(espota opens a temporary TCP port). Password: `OTA_PASS` in `src/config.h` (defaults to the AP password),
+to TCP port **38866** (fixed in `platformio.ini`). With ufw, once:
+`sudo ufw allow from 192.168.0.0/24 to any port 38866 proto tcp` (and the same for `192.168.4.0/24`).
+Without it espota fails with "No response from device" right after "Authenticating...OK". Password: `OTA_PASS` in `src/config.h` (defaults to the AP password),
 matching `upload_flags` in `platformio.ini`. During an update the camera pauses and the car stops following.
 
 ## Use it

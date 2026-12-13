@@ -98,13 +98,13 @@ static void otaInit() {
   ArduinoOTA.setPassword(OTA_PASS);
   ArduinoOTA.setMdnsEnabled(false);              // wifiInit already started mDNS
   ArduinoOTA
-    .onStart([]() { Serial.println("[ota] update starting"); })
+    .onStart([]() { Serial.println("[ota] update starting, camera off"); visionStop(); })
     .onProgress([](unsigned done, unsigned total) {
       static int last = -1; int pct = total ? done * 100 / total : 0;
       if (pct / 10 != last) { last = pct / 10; Serial.printf("[ota] %d%%\n", pct); }
     })
     .onEnd([]() { Serial.println("[ota] done, rebooting"); })
-    .onError([](ota_error_t e) { Serial.printf("[ota] failed: error %u\n", e); });
+    .onError([](ota_error_t e) { Serial.printf("[ota] failed: error %u, restarting\n", e); delay(200); ESP.restart(); });
   ArduinoOTA.begin();
   MDNS.enableArduino(3232, true);                // lets the IDE/espota find it as robocar.local
   Serial.println("[ota] ready on UDP 3232");
