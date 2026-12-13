@@ -11,7 +11,7 @@
 //   encoder tasks (one per core): only while someone is watching the video, compress
 //           frames to JPEG in software (esp_new_jpeg) and publish them for the stream.
 //
-// Tracking: HSV threshold -> centroid / size / bbox, the same for both sensors.
+// Tracking: HSV threshold -> largest connected blob -> centroid / size / bbox, the same for both sensors.
 
 #include "vision.h"
 #include "config.h"
@@ -22,7 +22,8 @@
 
 static uint8_t *s_rgb  = nullptr;            // DET_W*DET_H*3 frame the tracker works on
 static uint8_t *s_mask = nullptr;            // DET_W*DET_H working mask
-static uint8_t *s_maskPub = nullptr;         // copy for /mask.bmp
+static uint8_t *s_maskPub = nullptr;         // copy for /mask.bmp (255 = tracked blob, 90 = other matches)
+static uint16_t *s_queue = nullptr;          // flood-fill queue, DET_W*DET_H entries
 
 static SemaphoreHandle_t s_jpgMtx;
 static uint8_t  *s_jpg = nullptr;            // latest JPEG for streaming
@@ -101,8 +102,10 @@ bool visionInit() {
   s_rgb     = (uint8_t *)ps_malloc(DET_W * DET_H * 3);
   s_mask    = (uint8_t *)ps_malloc(DET_W * DET_H);
   s_maskPub = (uint8_t *)ps_malloc(DET_W * DET_H);
+  s_queue   = (uint16_t *)heap_caps_malloc(DET_W * DET_H * 2, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);   // hot loop: keep it in SRAM
+  if (!s_queue) s_queue = (uint16_t *)ps_malloc(DET_W * DET_H * 2);
   s_jpgMtx  = xSemaphoreCreateMutex();
-  if (!s_rgb || !s_mask || !s_maskPub || !s_jpgMtx) {
+  if (!s_rgb || !s_mask || !s_maskPub || !s_queue || !s_jpgMtx) {
     Serial.println("[cam] buffer alloc failed (PSRAM?)");
     return false;
   }
@@ -217,34 +220,60 @@ static inline bool hsvMatch(uint8_t r, uint8_t g_, uint8_t b, const Settings &t)
                             : (h >= t.hmin || h <= t.hmax);   // wraps (red)
 }
 
-static void track(uint32_t now) {
-  lock(); Settings st = g.set; unlock();
+// One connected region of matching pixels (8-connected).
+struct Blob { uint32_t n = 0, sx = 0, sy = 0; int x0 = DET_W, y0 = DET_H, x1 = -1, y1 = -1; };
 
-  uint32_t n = 0, sx = 0, sy = 0;
-  int x0 = DET_W, y0 = DET_H, x1 = -1, y1 = -1;
-  const uint8_t *p = s_rgb;
-  uint8_t *m = s_mask;
-  for (int y = 0; y < DET_H; y++) {
-    for (int x = 0; x < DET_W; x++, p += 3, m++) {
-      if (hsvMatch(p[0], p[1], p[2], st)) {
-        *m = 255; n++; sx += x; sy += y;
-        if (x < x0) x0 = x; if (x > x1) x1 = x;
-        if (y < y0) y0 = y; if (y > y1) y1 = y;
-      } else {
-        *m = 0;
+// Flood-fill from `seed`, turning every connected pixel with value `from` into `to`.
+static Blob flood(uint8_t *m, int seed, uint8_t from, uint8_t to) {
+  Blob b;
+  int head = 0, tail = 0;
+  s_queue[tail++] = seed; m[seed] = to;
+  while (head < tail) {
+    int i = s_queue[head++], x = i % DET_W, y = i / DET_W;
+    b.n++; b.sx += x; b.sy += y;
+    if (x < b.x0) b.x0 = x; if (x > b.x1) b.x1 = x;
+    if (y < b.y0) b.y0 = y; if (y > b.y1) b.y1 = y;
+    for (int dy = -1; dy <= 1; dy++) {
+      int ny = y + dy;
+      if (ny < 0 || ny >= DET_H) continue;
+      for (int dx = -1; dx <= 1; dx++) {
+        int nx = x + dx;
+        if (nx < 0 || nx >= DET_W) continue;
+        int j = ny * DET_W + nx;
+        if (m[j] == from) { m[j] = to; s_queue[tail++] = j; }   // each pixel is queued once
       }
     }
   }
+  return b;
+}
+
+// Threshold the frame, then follow only the LARGEST connected blob of band colour.
+// Scattered background pixels of a similar hue no longer drag the target position.
+static void track(uint32_t now) {
+  lock(); Settings st = g.set; unlock();
+
+  const uint8_t *p = s_rgb;
+  uint8_t *m = s_mask;
+  for (int i = 0; i < DET_W * DET_H; i++, p += 3) m[i] = hsvMatch(p[0], p[1], p[2], st) ? 1 : 0;
+
+  Blob best; int bestSeed = -1;
+  for (int i = 0; i < DET_W * DET_H; i++) {
+    if (m[i] != 1) continue;
+    Blob b = flood(m, i, 1, 2);
+    if (b.n > best.n) { best = b; bestSeed = i; }
+  }
+  if (bestSeed >= 0) flood(m, bestSeed, 2, 255);          // mark the winner for the mask view
+  for (int i = 0; i < DET_W * DET_H; i++) if (m[i] == 2) m[i] = 90;   // other matches: grey
 
   Target t;
   t.t_ms = now;
-  t.pixels = n > 65535 ? 65535 : n;
-  t.valid = n >= st.min_px;
+  t.pixels = best.n > 65535 ? 65535 : best.n;
+  t.valid = best.n >= st.min_px;
   if (t.valid) {
-    int cx = sx / n;
+    int cx = best.sx / best.n;
     t.x = constrain((cx - DET_W / 2) * 100 / (DET_W / 2), -100, 100);
-    t.size = (uint8_t)min(255.0f, sqrtf((float)n / (DET_W * DET_H)) * 255.0f);
-    t.bx0 = x0; t.by0 = y0; t.bx1 = x1; t.by1 = y1;
+    t.size = (uint8_t)min(255.0f, sqrtf((float)best.n / (DET_W * DET_H)) * 255.0f);
+    t.bx0 = best.x0; t.by0 = best.y0; t.bx1 = best.x1; t.by1 = best.y1;
   }
   lock(); g.target = t; unlock();
 

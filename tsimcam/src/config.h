@@ -22,6 +22,14 @@
 #endif
 #define HOSTNAME  "robocar"           // http://robocar.local/ when on STA
 
+// ---------------- Over-the-air firmware updates ----------------
+// After one USB flash with OTA in it, flash over WiFi:  pio run -e ota -t upload
+// (the laptop must be on the same network: the car's AP or the home WiFi).
+// The password must match upload_flags in platformio.ini; override both via secrets.h if you like.
+#ifndef OTA_PASS
+#define OTA_PASS  AP_PASS
+#endif
+
 // ---------------- Board pins: T-SIMCam V1.3 ----------------
 // Verified in ~/Development/personal/GodCalc/NOTES.md (schematic + live probe).
 #define PWR_ON_PIN     1    // must be HIGH before using peripherals

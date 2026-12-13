@@ -32,6 +32,22 @@ picocom -b 115200 /dev/serial/by-id/usb-Espressif*   # logs (Ctrl-A Ctrl-X to qu
 - **After uploading, press RESET.** The automatic reset over USB does not reliably start the new firmware.
 - Use the `/dev/serial/by-id/...` path, because the port can move from `ttyACM0` to `ttyACM1` after a reset.
 - Boot log ends with `[boot] ready`, then prints a `[stat] ...` line every 2 s.
+- **USB cables:** many only charge. A data-less cable shows `error -71` / "device not accepting address"
+  in `journalctl -k` and no serial port, while the board still runs (WiFi and video work). The USB-C to USB-C cable works.
+
+### Wireless (OTA) updates
+
+Once a firmware with OTA is on the board (from 2026-12-14 on), no cable is needed:
+
+```bash
+pio run -e ota -t upload                                # finds the board as robocar.local
+pio run -e ota -t upload --upload-port 192.168.4.1      # laptop joined to the car's own AP
+pio run -e ota -t upload --upload-port 192.168.0.200    # board's IP on the home WiFi
+```
+
+The laptop must be on the same network as the board, and its firewall must let the board connect back
+(espota opens a temporary TCP port). Password: `OTA_PASS` in `src/config.h` (defaults to the AP password),
+matching `upload_flags` in `platformio.ini`. During an update the camera pauses and the car stops following.
 
 ## Use it
 

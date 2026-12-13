@@ -53,7 +53,7 @@ h1{font-size:15px;margin:0;font-weight:600;letter-spacing:.3px;white-space:nowra
 select{font:inherit;font-size:12px;color:var(--fg);background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:3px 6px;height:26px}
 main{max-width:1100px;margin:auto;padding:12px;display:grid;gap:12px}
 @media(min-width:900px){main{grid-template-columns:1.25fr 1fr;align-items:start}.left,.right{display:grid;gap:12px}}
-@media(max-width:899px){.left,.right{display:contents}#cVideo{order:1}#cMode{order:2}#cDrive{order:3}#cStatus{order:4}#cSensors{order:5}#tuneBox{order:6}}
+@media(max-width:899px){.left,.right{display:contents}#cVideo{order:1}#cMode{order:2}#cDrive{order:3}#cStatus{order:4}#cSensors{order:5}#cSys{order:6}#tuneBox{order:7}}
 @media(max-width:480px){h1 span{display:none}.pill{padding:3px 7px}}
 @media(max-width:400px){#cTgt{display:none}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px}
@@ -113,6 +113,18 @@ input[type=range]{width:100%;accent-color:var(--range);height:28px}
 .stat small{display:block;color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.5px}
 .stat b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
 .bar{height:4px;border-radius:2px;background:var(--line);margin-top:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);width:0}
+.meters{display:grid;gap:10px}
+.meter{display:grid;grid-template-columns:92px 1fr auto;gap:10px;align-items:center;font-size:13px}
+.meter span:first-child{color:var(--mute)}
+.meter span:last-child{font-variant-numeric:tabular-nums;min-width:104px;text-align:right}
+.mbar{position:relative;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.mbar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+.mbar b{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--fg);opacity:.55;left:0}
+.sysinfo{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:12px;color:var(--mute)}
+.sysinfo b{color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}
+[data-theme=swiss] .mbar,[data-theme=console] .mbar{border-radius:0}
+[data-theme=swiss] .mbar{height:10px;background:var(--line2)}
+[data-theme=console] .meter{grid-template-columns:118px 1fr auto}
 #cSensors{display:none}
 .sens{display:grid;gap:12px}.sens2{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
 #sonar{width:100%;max-width:420px;height:auto;display:block;margin:auto}
@@ -169,10 +181,10 @@ padding:15px;font-size:15px;font-weight:600;letter-spacing:2px;text-transform:up
 [data-theme=cockpit] .stopSlot{display:flex;align-items:center;justify-content:center}
 [data-theme=cockpit] #estop{position:static;width:128px;height:128px;padding:0;border-radius:50%;border:6px solid #3a1416;font-size:15px;letter-spacing:2px}
 [data-theme=cockpit] #estop.on{border-color:var(--bad);font-size:12px;letter-spacing:0}
-[data-theme=cockpit] #cStatus,[data-theme=cockpit] #tuneBox{border-radius:0;border-width:1px 0 0}
-[data-theme=cockpit] #cStatus{order:3}[data-theme=cockpit] #tuneBox{order:6}
+[data-theme=cockpit] #cStatus,[data-theme=cockpit] #cSys,[data-theme=cockpit] #tuneBox{border-radius:0;border-width:1px 0 0}
+[data-theme=cockpit] #cStatus{order:3}[data-theme=cockpit] #cSys{order:4}[data-theme=cockpit] #tuneBox{order:6}
 [data-theme=cockpit] .stat b{font-size:20px}
-[data-theme=cockpit] #cDrive>*,[data-theme=cockpit] #cStatus>*,[data-theme=cockpit] #tuneBox>*{max-width:720px;margin-left:auto;margin-right:auto}
+[data-theme=cockpit] #cDrive>*,[data-theme=cockpit] #cStatus>*,[data-theme=cockpit] #cSys>*,[data-theme=cockpit] #tuneBox>*{max-width:720px;margin-left:auto;margin-right:auto}
 
 /* ---------- swiss: light, editorial ---------- */
 [data-theme=swiss] header{border-bottom:2px solid #111;background:var(--bg)}
@@ -273,6 +285,19 @@ padding:15px;font-size:15px;font-weight:600;letter-spacing:2px;text-transform:up
     <div class="foot" id="sInfo">--</div>
   </section>
 
+  <section class="card" id="cSys">
+    <h2>System</h2>
+    <div class="meters">
+      <div class="meter"><span>Internal RAM</span><div class="mbar" title="bar: in use now; tick: peak since boot"><i id="mHeap"></i><b id="mHeapPk"></b></div><span id="vHeap">--</span></div>
+      <div class="meter"><span>PSRAM</span><div class="mbar"><i id="mPs"></i></div><span id="vPs">--</span></div>
+      <div class="meter"><span>App flash</span><div class="mbar"><i id="mApp"></i></div><span id="vApp">--</span></div>
+    </div>
+    <div class="sysinfo">
+      <span>Lowest free RAM <b id="iMin">--</b></span><span>Uptime <b id="iUp">--</b></span>
+      <span>Chip <b id="iTemp">--</b></span><span>WiFi <b id="iRssi">--</b></span><span>Phones on AP <b id="iCli">--</b></span>
+    </div>
+  </section>
+
   <section class="card" id="cSensors">
     <h2>Sensors</h2>
     <div class="sens">
@@ -350,7 +375,7 @@ padding:15px;font-size:15px;font-weight:600;letter-spacing:2px;text-transform:up
       </div>
     </div>
     <div class="tools"><button class="sm" id="bSave">Save settings</button><button class="sm" id="bMask2">Show mask</button></div>
-    <div class="foot">Pick a preset, turn on the mask, then adjust until only the band is white. Raise Sat min if background
+    <div class="foot">Pick a preset and turn on the mask: white is the blob being followed, grey is other matching colour that is ignored. Adjust until the band is one solid white blob. Raise Sat min if background
     colours leak in; lower Bright min in dim light. Save keeps the settings after a restart.</div>
   </details>
 </div>
@@ -436,7 +461,8 @@ function render(j){
   $('sFps').textContent=`${j.fps.toFixed(0)} / ${j.tfps.toFixed(0)}`;
   $('sLink').textContent=j.stm.v?String(j.stm.ok):'--';
   $('sInfo').textContent=`Camera ${j.cam.name} · tracked px ${j.tgt.px} · frames to STM32 ${j.tx} · bad from STM32 ${j.stm.bad}`+
-    (j.wifi.sta?` · home WiFi ${j.wifi.sta}`:'')+` · free RAM ${Math.round(j.heap/1024)} KB`;
+    (j.wifi.sta?` · home WiFi ${j.wifi.sta}`:'');
+  sysCard(j);
 
   // sensors (console theme shows them; data comes from STM32 telemetry, see docs/protocol.md)
   if(j.stm.v&&dist!=null){const a=j.stm.servo<=180?j.stm.servo:90;sweep[a]={d:dist,t:now};lastSonar=a;}
@@ -475,6 +501,19 @@ function render(j){
     else c.strokeRect(b0,b1,b2-b0,b3-b1);}
   if(!tuneInit){tuneInit=true;fillTune(j.cfg);}
 }
+// ---- System card: bars turn amber at 70 % and red at 85 %
+const KB=b=>Math.round(b/1024)+' KB',MB=b=>(b/1048576).toFixed(1)+' MB';
+function meter(bar,val,used,total,fmt){const p=total?Math.min(100,used/total*100):0;const e=$(bar);
+  e.style.width=p+'%';e.style.background=p>85?'var(--bad)':p>70?'var(--warn)':'var(--ok)';
+  $(val).textContent=total?`${fmt(used)} / ${fmt(total)}`:'--';return p;}
+function sysCard(j){const r=j.res;if(!r)return;
+  meter('mHeap','vHeap',r.heapT-r.heap,r.heapT,KB);
+  $('mHeapPk').style.left=(r.heapT?(r.heapT-r.heapMin)/r.heapT*100:0)+'%';
+  meter('mPs','vPs',r.psT-r.ps,r.psT,MB);meter('mApp','vApp',r.app,r.appT,MB);
+  const u=r.up,h=Math.floor(u/3600),m=Math.floor(u%3600/60),sec=u%60;
+  $('iMin').textContent=KB(r.heapMin);$('iUp').textContent=`${h}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+  $('iTemp').textContent=r.temp>-50?r.temp.toFixed(0)+' °C':'--';
+  $('iRssi').textContent=j.wifi.sta?j.wifi.rssi+' dBm':'AP only';$('iCli').textContent=j.wifi.clients;}
 async function tick(){
   try{
     let q=`/cmd?t=${thr}&s=${st}&e=${estop}`;

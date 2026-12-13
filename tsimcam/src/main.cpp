@@ -5,6 +5,7 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <ESPmDNS.h>
+#include <ArduinoOTA.h>
 #include <Preferences.h>
 #include "config.h"
 #include "state.h"
@@ -89,6 +90,26 @@ static void wifiInit() {
   if (MDNS.begin(HOSTNAME)) MDNS.addService("http", "tcp", 80);
 }
 
+// Firmware updates over WiFi (espota, UDP 3232). handle() runs in loop(); while an update
+// is being written, loop() is busy inside it, so vision pauses and the link task keeps the
+// STM32 heartbeat going (target goes invalid, so the car stops following).
+static void otaInit() {
+  ArduinoOTA.setHostname(HOSTNAME);
+  ArduinoOTA.setPassword(OTA_PASS);
+  ArduinoOTA.setMdnsEnabled(false);              // wifiInit already started mDNS
+  ArduinoOTA
+    .onStart([]() { Serial.println("[ota] update starting"); })
+    .onProgress([](unsigned done, unsigned total) {
+      static int last = -1; int pct = total ? done * 100 / total : 0;
+      if (pct / 10 != last) { last = pct / 10; Serial.printf("[ota] %d%%\n", pct); }
+    })
+    .onEnd([]() { Serial.println("[ota] done, rebooting"); })
+    .onError([](ota_error_t e) { Serial.printf("[ota] failed: error %u\n", e); });
+  ArduinoOTA.begin();
+  MDNS.enableArduino(3232, true);                // lets the IDE/espota find it as robocar.local
+  Serial.println("[ota] ready on UDP 3232");
+}
+
 void setup() {
   pinMode(PWR_ON_PIN, OUTPUT);
   digitalWrite(PWR_ON_PIN, HIGH);   // board peripherals on
@@ -105,11 +126,13 @@ void setup() {
   else Serial.println("[boot] camera FAILED - check ribbon cable; continuing without vision");
 
   wifiInit();
+  otaInit();
   webInit();
   Serial.println("[boot] ready");
 }
 
 void loop() {
+  ArduinoOTA.handle();
   static bool camOk = esp_camera_sensor_get() != nullptr;
   if (camOk) visionStep(); else delay(100);
 

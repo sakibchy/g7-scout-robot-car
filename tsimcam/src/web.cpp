@@ -40,12 +40,20 @@ static esp_err_t sendJson(httpd_req_t *req, const char *json) {
   return httpd_resp_sendstr(req, json);
 }
 
+// System resources for the page's System card. Slow values are cached.
+static uint32_t s_appSize = 0, s_appPart = 0;     // filled once in webInit (getSketchSize hashes the image)
+static float chipTempC() {                        // the S3 sensor is reconfigured on each read: sample every 5 s
+  static float t = -100; static uint32_t at = 0;
+  if (!at || millis() - at > 5000) { float v = temperatureRead(); t = isnan(v) ? -100 : v; at = millis(); }
+  return t;
+}
+
 static esp_err_t sendStatus(httpd_req_t *req) {
   uint32_t now = millis();
   lock(); Shared s = g; unlock();
   bool tgt = s.target.valid && now - s.target.t_ms < TARGET_TIMEOUT_MS;
   bool alive = s.cmd.t_ms && now - s.cmd.t_ms < APP_TIMEOUT_MS;
-  char j[800];
+  char j[1024];
   snprintf(j, sizeof j,
     "{\"fps\":%.1f,\"tfps\":%.1f,"
     "\"tgt\":{\"v\":%d,\"x\":%d,\"sz\":%u,\"px\":%u,\"b\":[%u,%u,%u,%u]},"
@@ -54,7 +62,8 @@ static esp_err_t sendStatus(httpd_req_t *req) {
     "\"tx\":%lu,"
     "\"cfg\":{\"hmin\":%u,\"hmax\":%u,\"smin\":%u,\"vmin\":%u,\"minpx\":%u,\"ir\":%d,\"vflip\":%d,\"hmirror\":%d,\"hd\":%d},"
     "\"cam\":{\"name\":\"%s\",\"hwjpeg\":%d},"
-    "\"wifi\":{\"clients\":%d,\"sta\":\"%s\"},\"heap\":%u,\"psram\":%u}",
+    "\"wifi\":{\"clients\":%d,\"sta\":\"%s\",\"rssi\":%d},"
+    "\"res\":{\"heap\":%u,\"heapT\":%u,\"heapMin\":%u,\"ps\":%u,\"psT\":%u,\"app\":%u,\"appT\":%u,\"up\":%lu,\"temp\":%.1f}}",
     s.fps, s.track_fps,
     tgt, s.target.x, s.target.size, s.target.pixels, s.target.bx0, s.target.by0, s.target.bx1, s.target.by1,
     alive, s.cmd.throttle, s.cmd.steer, s.cmd.estop, s.cmd.mode_req,
@@ -65,7 +74,9 @@ static esp_err_t sendStatus(httpd_req_t *req) {
     visionSensorName(), visionHwJpeg(),
     WiFi.softAPgetStationNum(),
     WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString().c_str() : "",
-    ESP.getFreeHeap(), ESP.getFreePsram());
+    WiFi.status() == WL_CONNECTED ? (int)WiFi.RSSI() : 0,
+    ESP.getFreeHeap(), ESP.getHeapSize(), ESP.getMinFreeHeap(), ESP.getFreePsram(), ESP.getPsramSize(),
+    s_appSize, s_appPart, (unsigned long)(now / 1000), chipTempC());
   return sendJson(req, j);
 }
 
@@ -240,6 +251,9 @@ static void streamServerTask(void *) {
 // ---------------------------------------------------------------- init
 
 void webInit() {
+  s_appSize = ESP.getSketchSize();
+  s_appPart = ESP.getFreeSketchSpace();   // size of the OTA slot = app partition size
+
   httpd_config_t c = HTTPD_DEFAULT_CONFIG();
   c.server_port = 80;
   c.ctrl_port = 32768;
