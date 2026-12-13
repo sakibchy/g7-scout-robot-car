@@ -10,7 +10,7 @@ CRC-8: polynomial 0x07, init 0x00, computed over the bytes **between** the two s
 |---|---|---|
 | 0–1 | `AA 55` | sync |
 | 2 | seq | increments every frame |
-| 3 | flags | bit0 target valid · bit1 app alive (a /cmd arrived in the last 500 ms) · bit2 app E-STOP |
+| 3 | flags | bit0 target valid · bit1 app alive (a /cmd arrived in the last 500 ms) · bit2 app E-STOP · bit3 guard armed: keep the servo still (no radar sweep) so the mic hears the room |
 | 4 | mode_req | 0 none, 1 Idle, 2 Manual, 3 Line, 4 Obstacle, 5 Follow |
 | 5 | target_x | int8, −100 (left) … +100 (right); 0 if no target |
 | 6 | target_size | uint8, 0…255; grows as the person gets closer |
@@ -24,6 +24,7 @@ The ESP keeps sending `mode_req` for up to 1 s, or until the STM32 telemetry rep
 - No valid frame for 200 ms → stop the motors. This is the "app/camera disconnected" stop.
 - In Manual, `app alive = 0` or `E-STOP = 1` → stop.
 - In Follow, `target valid = 0` for more than about 0.5 s → stop and wait.
+- Guard (bit3) only matters in Idle: park the servo at 90° instead of sweeping.
 
 ## STM32 → ESP32, 10 bytes, ~10 Hz (optional but shown in the app)
 

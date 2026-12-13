@@ -12,6 +12,7 @@
 #include "vision.h"
 #include "link.h"
 #include "web.h"
+#include "sound.h"
 #include "mem.h"
 #include "esp_camera.h"
 
@@ -131,6 +132,8 @@ void setup() {
   if (camOk) visionStartTracker();
   else Serial.println("[boot] camera FAILED - check ribbon cable; continuing without vision");
   memMark("encoder/tracker tasks");
+  soundInit();
+  memMark("sound (mic)");
 
   wifiInit();
   memMark("WiFi AP+STA, mDNS");

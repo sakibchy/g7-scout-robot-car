@@ -8,8 +8,9 @@
 //             /agent?t=&s=&ms=&m=  timed drive pulse for a remote agent (capped; see config.h)
 //             /agent?stop=1        cancel the pulse
 //             /mem         memory diagnostics
-//             /mic?ms=     microphone test: records ms (50..3000) and reports levels. Blocks the
-//                          server meanwhile, so the app heartbeat lapses: test only, not while driving
+//             /mic         sound level history: last 3 s in 50 ms blocks (dBFS)
+//             /guard?arm=0|1&th=dB&clear=1   guard mode settings + event list
+//             /guard.jpg?id=N               photo taken at guard event N
 //   port 81:  /stream      MJPEG, up to STREAM_MAX_CLIENTS viewers at once (own small server, see below)
 
 #include <Arduino.h>
@@ -22,7 +23,7 @@
 #include "web.h"
 #include "page.h"
 #include "mem.h"
-#include "mic.h"
+#include "sound.h"
 
 static httpd_handle_t s_main = nullptr;
 
@@ -60,8 +61,8 @@ static esp_err_t sendStatus(httpd_req_t *req) {
   lock(); Shared s = g; unlock();
   bool tgt = s.target.valid && now - s.target.t_ms < TARGET_TIMEOUT_MS;
   bool alive = s.cmd.t_ms && now - s.cmd.t_ms < APP_TIMEOUT_MS;
-  char j[1024];
-  snprintf(j, sizeof j,
+  char j[1280];
+  int len = snprintf(j, sizeof j,
     "{\"fps\":%.1f,\"tfps\":%.1f,"
     "\"tgt\":{\"v\":%d,\"x\":%d,\"sz\":%u,\"px\":%u,\"b\":[%u,%u,%u,%u]},"
     "\"app\":{\"alive\":%d,\"t\":%d,\"s\":%d,\"e\":%d,\"m\":%u,\"agent\":%ld},"
@@ -85,6 +86,12 @@ static esp_err_t sendStatus(httpd_req_t *req) {
     WiFi.status() == WL_CONNECTED ? (int)WiFi.RSSI() : 0,
     ESP.getFreeHeap(), ESP.getHeapSize(), ESP.getMinFreeHeap(), ESP.getFreePsram(), ESP.getPsramSize(),
     s_appSize, s_appPart, (unsigned long)(now / 1000), chipTempC());
+  if (len > 0 && len < (int)sizeof j - 2) {          // append ,"snd":{...} before the closing brace
+    len--;
+    len += snprintf(j + len, sizeof j - len, ",");
+    len += soundStatusJson(j + len, sizeof j - len);
+    snprintf(j + len, sizeof j - len, "}");
+  }
   return sendJson(req, j);
 }
 
@@ -116,13 +123,31 @@ static esp_err_t hCmd(httpd_req_t *req) {
 static esp_err_t hStatus(httpd_req_t *req) { return sendStatus(req); }
 
 static esp_err_t hMic(httpd_req_t *req) {
+  char j[512];
+  soundHistoryJson(j, sizeof j);
+  return sendJson(req, j);
+}
+
+static esp_err_t hGuard(httpd_req_t *req) {
+  char q[64]; getQuery(req, q, sizeof q);
+  int arm = -1, th = -1, clr = 0;
+  qInt(q, "arm", &arm); qInt(q, "th", &th); qInt(q, "clear", &clr);
+  if (arm >= 0 || th >= 0 || clr) soundGuardSet(arm, th, clr != 0);
+  char j[768];
+  soundGuardJson(j, sizeof j);
+  return sendJson(req, j);
+}
+
+static esp_err_t hGuardJpg(httpd_req_t *req) {
   char q[32]; getQuery(req, q, sizeof q);
-  int ms = 500; qInt(q, "ms", &ms);
-  char *j = (char *)ps_malloc(2048);
-  if (!j) return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "oom");
-  micReportJson(j, 2048, ms);
-  esp_err_t r = sendJson(req, j);
-  free(j);
+  int id = 0; qInt(q, "id", &id);
+  uint8_t *buf = nullptr;
+  size_t len = id > 0 ? soundGuardPhoto((uint32_t)id, &buf) : 0;
+  if (!len) { httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "no photo"); return ESP_FAIL; }
+  httpd_resp_set_type(req, "image/jpeg");
+  httpd_resp_set_hdr(req, "Cache-Control", "max-age=3600");   // a given id's photo never changes
+  esp_err_t r = httpd_resp_send(req, (const char *)buf, len);
+  free(buf);
   return r;
 }
 
@@ -332,6 +357,8 @@ void webInit() {
       {"/agent", HTTP_GET, hAgent, nullptr},
       {"/mem", HTTP_GET, hMem, nullptr},
       {"/mic", HTTP_GET, hMic, nullptr},
+      {"/guard", HTTP_GET, hGuard, nullptr},
+      {"/guard.jpg", HTTP_GET, hGuardJpg, nullptr},
     };
     for (auto &u : uris) httpd_register_uri_handler(s_main, &u);
   }

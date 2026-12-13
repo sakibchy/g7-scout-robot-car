@@ -89,6 +89,20 @@ Safety is enforced on the board, not in the script:
 
 Priority sent to the STM32: E-STOP > human > agent pulse > stop. Keep someone at the page with E-STOP while an agent drives.
 
+### Sound meter and guard mode
+
+The onboard microphone (I2S, left slot) is measured every 50 ms. It only counts while the car is **parked**:
+no drive command from the page/agent, and the STM32 reports Idle (or no STM32 is connected). The motors drown
+everything out, so while they run the meter shows "paused". After they stop, it waits 2 s, then relearns the
+room's background level.
+
+**Guard:** arm it on the Sound card. While parked, a sound more than *Trigger* dB (default 20) above the
+background, and louder than −60 dBFS, takes a photo and logs an event (5 s cooldown; the last 6 are kept in
+PSRAM, lost on restart). The page shows an alert, buzzes the phone and lists the photos. While guard is armed,
+the ESP sets flag bit3 so the STM32 keeps the servo still (no radar sweep noise).
+
+Endpoints: `/mic` (last 3 s of levels), `/guard?arm=0|1&th=dB&clear=1`, `/guard.jpg?id=N`; the level is also in `/status` as `snd`.
+
 ## First test checklist (no STM32 needed)
 
 1. **Camera:** the video shows on the page and the serial log shows `fps` of about 15–25.
@@ -124,6 +138,7 @@ See [`../docs/protocol.md`](../docs/protocol.md).
 | `src/config.h` | WiFi names, pins, timing |
 | `src/vision.cpp` | camera (OV2640 or GC2145), JPEG decode / software encode, HSV tracker |
 | `src/link.cpp` | STM32 UART protocol |
+| `src/sound.cpp` | microphone: sound meter, guard mode |
 | `src/web.cpp`, `src/page.h` | HTTP server, control page |
 | `src/main.cpp` | setup, WiFi, settings |
 | `vendor/esp_new_jpeg/` | Espressif SIMD JPEG encoder (prebuilt), used for GC2145 video |

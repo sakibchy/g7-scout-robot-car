@@ -53,7 +53,7 @@ h1{font-size:15px;margin:0;font-weight:600;letter-spacing:.3px;white-space:nowra
 select{font:inherit;font-size:12px;color:var(--fg);background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:3px 6px;height:26px}
 main{max-width:1100px;margin:auto;padding:12px;display:grid;gap:12px}
 @media(min-width:900px){main{grid-template-columns:1.25fr 1fr;align-items:start}.left,.right{display:grid;gap:12px}}
-@media(max-width:899px){.left,.right{display:contents}#cVideo{order:1}#cMode{order:2}#cDrive{order:3}#cStatus{order:4}#cSensors{order:5}#cSys{order:6}#tuneBox{order:7}}
+@media(max-width:899px){.left,.right{display:contents}#cVideo{order:1}#cMode{order:2}#cDrive{order:3}#cStatus{order:4}#cSound{order:5}#cSensors{order:5}#cSys{order:6}#tuneBox{order:7}}
 @media(max-width:480px){h1 span{display:none}.pill{padding:3px 7px}}
 @media(max-width:400px){#cTgt{display:none}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px}
@@ -132,6 +132,13 @@ input[type=range]{width:100%;accent-color:var(--range);height:28px}
 .cells span{height:22px;border:1px solid var(--line2)}.cells span.on{background:var(--sonar);border-color:var(--sonar)}
 .xbar{position:relative;height:14px;border:1px solid var(--line2)}
 .xbar::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--line2)}
+.mbar b.th{background:var(--bad);opacity:.85}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:10px}.gal:empty{display:none}
+.gal a{display:block;color:var(--mute);font-size:11px;text-decoration:none;font-variant-numeric:tabular-nums}
+.gal img,.gal i{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--rs);background:#000;border:1px solid var(--line);margin-bottom:3px}
+.gal a.new img{border-color:var(--bad)}
+button.armed{background:var(--bad);border-color:var(--bad);color:#fff}
+#cSound .sl{margin-top:8px}#cSound .hint{margin-top:8px}
 .xbar i{position:absolute;top:-3px;width:4px;height:18px;margin-left:-2px;background:var(--sonar);left:50%}
 .sens .hd{margin:0 0 6px}
 details.card summary{cursor:pointer;list-style:none;font-size:11px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:1px;display:flex;justify-content:space-between}
@@ -298,6 +305,19 @@ padding:15px;font-size:15px;font-weight:600;letter-spacing:2px;text-transform:up
     </div>
   </section>
 
+  <section class="card" id="cSound">
+    <div class="hrow"><h2>Sound</h2><span class="pill" id="sndPill">--</span></div>
+    <div class="meters">
+      <div class="meter"><span>Level</span><div class="mbar" title="bar: loudness now; light mark: room background; red mark: guard trigger level"><i id="sndBar"></i><b id="sndBg"></b><b id="sndTh" class="th"></b></div><span id="sndV">--</span></div>
+    </div>
+    <div class="hint" id="sndInfo">--</div>
+    <div class="hrow" style="margin:14px 0 0"><h2>Guard</h2><button class="sm" id="bGuard">Arm</button></div>
+    <label class="sl">Trigger<input id="gTh" type="range" min="6" max="40" value="20"><span id="gThV">+20</span></label>
+    <div class="hint">While the car is parked, a sound this many dB above the room background takes a photo.</div>
+    <div class="gal" id="gal"></div>
+    <div class="tools" id="gTools" hidden><button class="sm" id="bGSeen">Dismiss alert</button><button class="sm" id="bGClear">Clear events</button></div>
+  </section>
+
   <section class="card" id="cSensors">
     <h2>Sensors</h2>
     <div class="sens">
@@ -462,7 +482,7 @@ function render(j){
   $('sLink').textContent=j.stm.v?String(j.stm.ok):'--';
   $('sInfo').textContent=`Camera ${j.cam.name} · tracked px ${j.tgt.px} · frames to STM32 ${j.tx} · bad from STM32 ${j.stm.bad}`+
     (j.wifi.sta?` · home WiFi ${j.wifi.sta}`:'');
-  sysCard(j);
+  sysCard(j);sndCard(j.snd);
 
   // sensors (console theme shows them; data comes from STM32 telemetry, see docs/protocol.md)
   if(j.stm.v&&dist!=null){const a=j.stm.servo<=180?j.stm.servo:90;sweep[a]={d:dist,t:now};lastSonar=a;}
@@ -480,6 +500,10 @@ function render(j){
   if(j.stm.v&&(j.stm.flags&2))a.push(['Line lost',1]);
   if(j.stm.v&&((j.stm.flags&4)||(v!=null&&v<6.8)))a.push(['Battery low',0]);
   if(mode===5&&!j.tgt.v)a.push(['Follow: band not in view',1]);
+  const sn=j.snd;
+  if(sn&&sn.ok){if(sn.ev<gSeen)gSeen=0;                       // board restarted: event ids start again
+    if(sn.ev>gSeen&&sn.evAge>=0)a.push([`Guard: sound detected ${ago(sn.evAge)} \u2014 see Sound`,0]);
+    else if(sn.guard)a.push([sn.lis?'Guard armed':'Guard armed \u2014 waits for the car to be parked',1]);}
   alerts(a);
 
   if(pendShow&&(mode===pendShow||now-pendT>1500))pendShow=0;
@@ -515,6 +539,36 @@ function sysCard(j){const r=j.res;if(!r)return;
   $('iMin').textContent=KB(r.heapMin);$('iUp').textContent=`${h}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
   $('iTemp').textContent=r.temp>-50?r.temp.toFixed(0)+' °C':'--';
   $('iRssi').textContent=j.wifi.sta?j.wifi.rssi+' dBm':'AP only';$('iCli').textContent=j.wifi.clients;}
+// ---- Sound card + guard mode. Bar range: -90 dBFS (silence) .. -20 dBFS (very loud)
+let gEv=-1,gSeen=+load('rc.gseen')||0,gThTimer=0,gThBusy=0;
+const ago=s=>s<60?s+' s ago':s<3600?Math.floor(s/60)+' min ago':Math.floor(s/3600)+' h ago';
+const dbP=d=>Math.max(0,Math.min(100,(d+90)/70*100));
+function sndCard(s){
+  if(!s||!s.ok){$('sndInfo').textContent='Microphone not available.';pill($('sndPill'),'no mic','bad');return;}
+  const lis=!!s.lis,bar=$('sndBar');
+  bar.style.width=dbP(s.db)+'%';bar.style.background=lis?'var(--ok)':'var(--mute)';
+  $('sndV').textContent=s.db.toFixed(0)+' dB';
+  $('sndBg').style.display=lis?'':'none';$('sndBg').style.left=dbP(s.bg)+'%';
+  $('sndTh').style.display=lis&&s.guard?'':'none';$('sndTh').style.left=dbP(Math.max(s.bg+s.th,-60))+'%';
+  pill($('sndPill'),!s.parked?'paused':lis?'listening':'settling',lis?'ok':'');
+  $('sndInfo').textContent=!s.parked?'Paused while the motors run: they drown out everything.':
+    !lis?'Car just stopped: waiting 2 s for it to settle.':
+    `Room background ${s.bg.toFixed(0)} dB`+(s.guard?` \u00b7 guard triggers at ${Math.max(s.bg+s.th,-60).toFixed(0)} dB`:'');
+  $('bGuard').textContent=s.guard?'Disarm':'Arm';$('bGuard').classList.toggle('armed',!!s.guard);
+  if(!gThBusy){$('gTh').value=s.th;$('gThV').textContent='+'+s.th;}
+  if(s.ev!==gEv){const fresh=gEv>=0&&s.ev>gEv;gEv=s.ev;loadGuard();
+    if(fresh)try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}}
+}
+async function loadGuard(){try{const g=await (await fetch('/guard',{cache:'no-store'})).json();const now=Date.now();
+  $('gal').innerHTML=g.events.map(e=>{const t=new Date(now-e.age*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    return `<a href="/guard.jpg?id=${e.id}" target="_blank" class="${e.id>gSeen?'new':''}">${e.photo?`<img src="/guard.jpg?id=${e.id}" alt="Guard photo ${e.id}">`:'<i></i>'}${t} \u00b7 ${e.db} dB</a>`;}).join('');
+  $('gTools').hidden=!g.events.length;}catch(e){}}
+$('bGuard').onclick=()=>{fetch('/guard?arm='+($('bGuard').classList.contains('armed')?0:1));buzz();};
+$('gTh').oninput=()=>{gThBusy=1;$('gThV').textContent='+'+$('gTh').value;clearTimeout(gThTimer);
+  gThTimer=setTimeout(async()=>{await fetch('/guard?th='+$('gTh').value);gThBusy=0;},200);};
+$('bGSeen').onclick=()=>{gSeen=Math.max(gEv,0);store('rc.gseen',gSeen);loadGuard();};
+$('bGClear').onclick=async()=>{await fetch('/guard?clear=1');gSeen=Math.max(gEv,0);store('rc.gseen',gSeen);loadGuard();};
+
 async function tick(){
   try{
     let q=`/cmd?t=${thr}&s=${st}&e=${estop}`;
