@@ -19,7 +19,7 @@ The STM32 makes every driving decision. The camera board only reports where the 
 | Folder | What | Status |
 |---|---|---|
 | [`tsimcam/`](tsimcam/) | ESP32-S3 firmware: vision, WiFi, control page | working on the board (GC2145 camera); STM32 link untested |
-| `stm32/` | Blue Pill firmware: motors, sensors, modes | not started |
+| [`stm32/`](stm32/) | Blue Pill (STM32F103C6) firmware: motors, sensors, modes | toolchain + blink working; flashing via ST-LINK |
 | `app/` | mobile app | not started |
 | [`docs/`](docs/) | proposal, [build guide](docs/build-guide.md), [UART protocol](docs/protocol.md), report | |
 | [`hardware/`](hardware/) | [pin map](hardware/pinmap.md), [parts list](hardware/bom.md), wiring, photos | |
