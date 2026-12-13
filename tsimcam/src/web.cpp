@@ -18,6 +18,7 @@
 #include "vision.h"
 #include "web.h"
 #include "page.h"
+#include "mem.h"
 
 static httpd_handle_t s_main = nullptr;
 
@@ -109,6 +110,15 @@ static esp_err_t hCmd(httpd_req_t *req) {
 }
 
 static esp_err_t hStatus(httpd_req_t *req) { return sendStatus(req); }
+
+static esp_err_t hMem(httpd_req_t *req) {               // memory diagnostics (see mem.h)
+  char *j = (char *)ps_malloc(6144);
+  if (!j) return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "oom");
+  memReportJson(j, 6144);
+  esp_err_t r = sendJson(req, j);
+  free(j);
+  return r;
+}
 
 // Timed drive pulse for a remote agent. Refused while the app's E-STOP is on or a human
 // is driving; values capped to AGENT_MAX_PCT, duration to AGENT_MAX_MS. The link task
@@ -304,10 +314,13 @@ void webInit() {
       {"/capture.jpg", HTTP_GET, hCapture, nullptr},
       {"/mask.bmp", HTTP_GET, hMask, nullptr},
       {"/agent", HTTP_GET, hAgent, nullptr},
+      {"/mem", HTTP_GET, hMem, nullptr},
     };
     for (auto &u : uris) httpd_register_uri_handler(s_main, &u);
   }
 
-  xTaskCreate(streamServerTask, "streamsrv", 3072, nullptr, 5, nullptr);
+  TaskHandle_t th = nullptr;
+  xTaskCreate(streamServerTask, "streamsrv", 3072, nullptr, 5, &th);
+  memTask("video accept loop", th, 3072);
   Serial.println("[web] http :80 (control), :81/stream (video)");
 }

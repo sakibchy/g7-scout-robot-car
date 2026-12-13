@@ -9,6 +9,7 @@
 #include "link.h"
 #include "config.h"
 #include "state.h"
+#include "mem.h"
 
 static HardwareSerial &LinkSerial = Serial1;
 
@@ -102,5 +103,7 @@ void linkInit() {
   LinkSerial.begin(LINK_BAUD, SERIAL_8N1, LINK_RX_PIN, LINK_TX_PIN);
   // Core 0, above the Arduino loop: frames keep flowing even if vision stalls,
   // so the STM32 can rely on them as a heartbeat.
-  xTaskCreatePinnedToCore(linkTask, "link", 4096, nullptr, 5, nullptr, 0);
+  TaskHandle_t th = nullptr;
+  xTaskCreatePinnedToCore(linkTask, "link", 4096, nullptr, 5, &th, 0);
+  memTask("STM32 link", th, 4096);
 }

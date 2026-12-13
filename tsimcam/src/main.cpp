@@ -12,6 +12,7 @@
 #include "vision.h"
 #include "link.h"
 #include "web.h"
+#include "mem.h"
 #include "esp_camera.h"
 
 Shared g;
@@ -119,15 +120,24 @@ void setup() {
   Serial.println("\n[boot] G7 RoboCar - T-SIMCam vision/WiFi co-processor");
   Serial.printf("[boot] PSRAM %u KB free\n", ESP.getFreePsram() / 1024);
 
+  memMark("boot");
+  memTask("loop (vision+OTA)", xTaskGetCurrentTaskHandle(), 8192);
   settingsLoad();
-  linkInit();                       // start heartbeat to STM32 early (target invalid, app dead)
+  linkInit();
+  memMark("STM32 link");                       // start heartbeat to STM32 early (target invalid, app dead)
 
-  if (visionInit()) visionStartTracker();
+  bool camOk = visionInit();
+  memMark("camera");
+  if (camOk) visionStartTracker();
   else Serial.println("[boot] camera FAILED - check ribbon cable; continuing without vision");
+  memMark("encoder/tracker tasks");
 
   wifiInit();
+  memMark("WiFi AP+STA, mDNS");
   otaInit();
+  memMark("OTA");
   webInit();
+  memMark("web + video servers");
   Serial.println("[boot] ready");
 }
 

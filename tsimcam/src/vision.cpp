@@ -19,6 +19,7 @@
 #include "esp_camera.h"
 #include "esp_jpg_decode.h"
 #include "esp_jpeg_enc.h"           // vendor/esp_new_jpeg
+#include "mem.h"
 
 static uint8_t *s_rgb  = nullptr;            // DET_W*DET_H*3 frame the tracker works on
 static uint8_t *s_mask = nullptr;            // DET_W*DET_H working mask
@@ -372,6 +373,7 @@ static void encoderTask(void *arg) {
       c.quality = RAW_JPEG_QUALITY;
       int r = jpeg_enc_open(&c, &h);
       if (r != JPEG_ERR_OK) { Serial.printf("[cam] jpeg_enc_open failed: %d\n", r); h = nullptr; }
+      else memMark(e == &s_enc[0] ? "JPEG encoder 0 (first viewer)" : "JPEG encoder 1 (first viewer)");
       hw = fb->width; hh = fb->height;
     }
     const uint8_t *src = fb->buf;
@@ -410,7 +412,9 @@ void visionStop() {
 void visionStartTracker() {
   if (s_hwJpeg) {
     // Core 1 (WiFi lives on core 0), same priority as loop(); loop mostly sleeps in fb_get.
-    xTaskCreatePinnedToCore(trackerTask, "tracker", 8192, nullptr, 1, nullptr, 1);
+    TaskHandle_t th = nullptr;
+    xTaskCreatePinnedToCore(trackerTask, "tracker", 8192, nullptr, 1, &th, 1);
+    memTask("tracker", th, 8192);
   } else {
     // Tracking is inline in loop() on core 1. One encoder per core at priority 1:
     // below WiFi on core 0, and below loop() on core 1, which we raise to 2 here
@@ -420,6 +424,7 @@ void visionStartTracker() {
     for (int i = 0; i < RAW_ENCODERS; i++)
       xTaskCreatePinnedToCore(encoderTask, i ? "jpegenc1" : "jpegenc0", 12288, &s_enc[i], 1,
                               &s_enc[i].task, i % 2);
+    for (int i = 0; i < RAW_ENCODERS; i++) memTask(i ? "jpeg encoder 1" : "jpeg encoder 0", s_enc[i].task, 12288);
   }
 }
 
