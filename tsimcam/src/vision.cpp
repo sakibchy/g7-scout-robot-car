@@ -1,68 +1,99 @@
-// Camera capture + coloured-band tracker.
+// Camera capture + coloured-band tracker. Works with two kinds of sensor,
+// picked automatically at boot:
 //
-// loop(): grab a VGA/QVGA JPEG -> publish it for the MJPEG stream.
-// tracker task: decode the newest frame at 1/4 or 1/2 scale (always 160x120 RGB888) -> HSV threshold -> centroid / size / bbox.
+// Hardware-JPEG sensor (OV2640/OV5640):
+//   loop(): grab a VGA/QVGA JPEG -> publish it for the MJPEG stream.
+//   tracker task: decode the newest JPEG at 1/4 or 1/2 scale (160x120 RGB888) -> track.
+//
+// Raw sensor (GC2145, no JPEG engine; see hardware/tsimcam-gc2145.md):
+//   loop(): grab a 320x240 RGB565 frame -> shrink to 160x120 RGB888 -> track, all inline
+//           (no decode, so tracking runs at camera speed).
+//   encoder task (core 0): only while someone is watching the video, compress the
+//           newest frame to JPEG in software and publish it for the stream.
+//
+// Tracking: HSV threshold -> centroid / size / bbox, the same for both sensors.
 
 #include "vision.h"
 #include "config.h"
 #include "state.h"
 #include "esp_camera.h"
 #include "esp_jpg_decode.h"
+#include "img_converters.h"
 
-static uint8_t *s_rgb  = nullptr;            // DET_W*DET_H*3 decoded frame
+static uint8_t *s_rgb  = nullptr;            // DET_W*DET_H*3 frame the tracker works on
 static uint8_t *s_mask = nullptr;            // DET_W*DET_H working mask
 static uint8_t *s_maskPub = nullptr;         // copy for /mask.bmp
 
 static SemaphoreHandle_t s_jpgMtx;
 static uint8_t  *s_jpg = nullptr;            // latest JPEG for streaming
 static size_t    s_jpgLen = 0, s_jpgCap = 0;
-static volatile uint32_t s_frameNo = 0;
+static volatile uint32_t s_frameNo = 0;      // bumps on every published JPEG
 static volatile uint16_t s_frameW = 640;
 
-static uint32_t s_fpsT0 = 0, s_fpsN = 0;
+static bool        s_hwJpeg = true;          // sensor makes JPEG itself
+static const char *s_sensorName = "none";
+
+// raw path: hand-off of one RGB565 frame from loop() to the encoder task
+static TaskHandle_t      s_encTask = nullptr;
+static uint8_t          *s_raw = nullptr;
+static size_t            s_rawLen = 0;
+static uint16_t          s_rawW = 0, s_rawH = 0;
+static volatile bool     s_rawFull = false;  // set by loop, cleared by encoder when done
+static volatile uint32_t s_wantJpegMs = 0;   // last time anyone asked for a JPEG
+#define RAW_JPEG_QUALITY  50                 // fmt2jpg: 1..100, higher = better (12 was very blocky)
+#define RAW_JPEG_IDLE_MS  2000               // stop encoding this long after the last viewer
+#define RAW_JPEG_CAP      (96 * 1024)        // encoder output buffer; QVGA q12 is ~3-20 KB
+
+static uint32_t s_rateT0 = 0, s_pubSeen = 0, s_trkN = 0;
 
 // ---------------------------------------------------------------- camera
 
-bool visionInit() {
+static camera_config_t camConfig(pixformat_t pf, framesize_t fs) {
   camera_config_t c = {};
   c.pin_pwdn = CAM_PWDN_PIN;   c.pin_reset = CAM_RESET_PIN;
   c.pin_xclk = CAM_XCLK_PIN;   c.pin_sccb_sda = CAM_SIOD_PIN; c.pin_sccb_scl = CAM_SIOC_PIN;
   c.pin_d7 = CAM_Y9_PIN; c.pin_d6 = CAM_Y8_PIN; c.pin_d5 = CAM_Y7_PIN; c.pin_d4 = CAM_Y6_PIN;
   c.pin_d3 = CAM_Y5_PIN; c.pin_d2 = CAM_Y4_PIN; c.pin_d1 = CAM_Y3_PIN; c.pin_d0 = CAM_Y2_PIN;
   c.pin_vsync = CAM_VSYNC_PIN; c.pin_href = CAM_HREF_PIN; c.pin_pclk = CAM_PCLK_PIN;
-  c.xclk_freq_hz = 20000000;
+  c.xclk_freq_hz = 20000000;         // GC2145: 34.5 fps at QVGA; 10 MHz halves it
   c.ledc_timer = LEDC_TIMER_0;  c.ledc_channel = LEDC_CHANNEL_0;
-  c.pixel_format = PIXFORMAT_JPEG;
-  c.frame_size = FRAMESIZE_VGA;      // init at the largest size we use so buffers fit; see visionApplySensor
-  c.jpeg_quality = 8;               // lower = better; 8 gave a crisp image in RoomMonitor
+  c.pixel_format = pf;
+  c.frame_size = fs;
+  c.jpeg_quality = 8;                // hardware JPEG only: lower = better
   c.fb_count = 2;
   c.fb_location = CAMERA_FB_IN_PSRAM;
   c.grab_mode = CAMERA_GRAB_LATEST;  // always newest frame, low latency
+  return c;
+}
 
+static void encoderTask(void *);
+
+bool visionInit() {
+  // Try hardware JPEG first, at the largest size we use so buffers fit (see visionApplySensor).
+  camera_config_t c = camConfig(PIXFORMAT_JPEG, FRAMESIZE_VGA);
   esp_err_t err = esp_camera_init(&c);
+  if (err == ESP_ERR_NOT_SUPPORTED) {
+    // Sensor answered but has no JPEG engine (GC2145): run it raw at 320x240.
+    s_hwJpeg = false;
+    c = camConfig(PIXFORMAT_RGB565, FRAMESIZE_QVGA);
+    err = esp_camera_init(&c);
+  }
   if (err != ESP_OK) {
     Serial.printf("[cam] init failed: 0x%x\n", err);
-    if (err == ESP_ERR_NOT_SUPPORTED) {        // sensor found but no hardware JPEG: identify it
-      c.pixel_format = PIXFORMAT_RGB565;
-      c.frame_size = FRAMESIZE_QVGA;
-      if (esp_camera_init(&c) == ESP_OK) {
-        sensor_t *s = esp_camera_sensor_get();
-        camera_sensor_info_t *info = esp_camera_sensor_get_info(&s->id);
-        Serial.printf("[cam] sensor is %s (PID 0x%02x), no JPEG - this firmware needs an OV2640/OV5640\n",
-                      info ? info->name : "unknown", s->id.PID);
-        esp_camera_deinit();
-      }
-    }
     return false;
   }
   sensor_t *s = esp_camera_sensor_get();
-  Serial.printf("[cam] sensor PID 0x%02x\n", s->id.PID);
+  camera_sensor_info_t *info = esp_camera_sensor_get_info(&s->id);
+  if (info) s_sensorName = info->name;
+  Serial.printf("[cam] sensor %s (PID 0x%02x), %s\n", s_sensorName, s->id.PID,
+                s_hwJpeg ? "hardware JPEG" : "raw RGB565 320x240 + software JPEG for video");
 
   s_rgb     = (uint8_t *)ps_malloc(DET_W * DET_H * 3);
   s_mask    = (uint8_t *)ps_malloc(DET_W * DET_H);
   s_maskPub = (uint8_t *)ps_malloc(DET_W * DET_H);
   s_jpgMtx  = xSemaphoreCreateMutex();
-  if (!s_rgb || !s_mask || !s_maskPub || !s_jpgMtx) {
+  if (!s_hwJpeg) s_raw = (uint8_t *)ps_malloc(320 * 240 * 2);
+  if (!s_rgb || !s_mask || !s_maskPub || !s_jpgMtx || (!s_hwJpeg && !s_raw)) {
     Serial.println("[cam] buffer alloc failed (PSRAM?)");
     return false;
   }
@@ -71,20 +102,39 @@ bool visionInit() {
   return true;
 }
 
+bool        visionHwJpeg()     { return s_hwJpeg; }
+const char *visionSensorName() { return s_sensorName; }
+
 void visionApplySensor() {
   lock(); Settings st = g.set; unlock();
   sensor_t *s = esp_camera_sensor_get();
   if (s) {
     s->set_vflip(s, st.vflip);
     s->set_hmirror(s, st.hmirror);
-    framesize_t fs = st.hd ? FRAMESIZE_VGA : FRAMESIZE_QVGA;
-    if (s->status.framesize != fs) s->set_framesize(s, fs);
+    if (s_hwJpeg) {                  // raw sensors stay at 320x240: VGA software JPEG is < 4 fps
+      framesize_t fs = st.hd ? FRAMESIZE_VGA : FRAMESIZE_QVGA;
+      if (s->status.framesize != fs) s->set_framesize(s, fs);
+    }
   }
   pinMode(CAM_IR_PIN, OUTPUT);
   digitalWrite(CAM_IR_PIN, st.ir ? HIGH : LOW);
 }
 
-// ---------------------------------------------------------------- JPEG decode
+// ---------------------------------------------------------------- JPEG publish
+
+static void publishJpeg(const uint8_t *data, size_t len) {
+  if (xSemaphoreTake(s_jpgMtx, pdMS_TO_TICKS(20)) != pdTRUE) return;
+  if (len > s_jpgCap) {
+    free(s_jpg);
+    s_jpgCap = len + 8192;
+    s_jpg = (uint8_t *)ps_malloc(s_jpgCap);
+    if (!s_jpg) s_jpgCap = 0;
+  }
+  if (s_jpg) { memcpy(s_jpg, data, len); s_jpgLen = len; s_frameNo++; }
+  xSemaphoreGive(s_jpgMtx);
+}
+
+// ---------------------------------------------------------------- JPEG decode (hardware-JPEG path)
 
 struct DecCtx { const uint8_t *src; size_t len; bool sizeOk; };
 
@@ -107,6 +157,33 @@ static bool decWrite(void *arg, uint16_t x, uint16_t y, uint16_t w, uint16_t h, 
     if (yy >= DET_H) break;
     int cw = (x + w > DET_W) ? DET_W - x : w;
     if (cw > 0) memcpy(s_rgb + (yy * DET_W + x) * 3, data + r * w * 3, cw * 3);
+  }
+  return true;
+}
+
+// ---------------------------------------------------------------- RGB565 shrink (raw path)
+
+// Big-endian RGB565 frame (as the driver delivers it) -> DET_W x DET_H RGB888 in s_rgb.
+// Each output pixel is the average of a 2x2 patch, which also cuts sensor noise.
+static bool shrinkRgb565(const camera_fb_t *fb) {
+  const int f = fb->width / DET_W;
+  if (f < 2 || fb->height / DET_H != f) return false;
+  const int stride = fb->width * 2;
+  uint8_t *o = s_rgb;
+  for (int y = 0; y < DET_H; y++) {
+    const uint8_t *r0 = fb->buf + (y * f) * stride;
+    const uint8_t *r1 = r0 + stride;
+    for (int x = 0; x < DET_W; x++) {
+      const int i = x * f * 2;
+      uint16_t a = (r0[i] << 8) | r0[i + 1], b = (r0[i + 2] << 8) | r0[i + 3];
+      uint16_t c = (r1[i] << 8) | r1[i + 1], d = (r1[i + 2] << 8) | r1[i + 3];
+      uint16_t R = (a >> 11) + (b >> 11) + (c >> 11) + (d >> 11);                       // 4 x 0..31
+      uint16_t G = ((a >> 5) & 63) + ((b >> 5) & 63) + ((c >> 5) & 63) + ((d >> 5) & 63); // 4 x 0..63
+      uint16_t B = (a & 31) + (b & 31) + (c & 31) + (d & 31);
+      *o++ = (R * 255) / 124;
+      *o++ = (G * 255) / 252;
+      *o++ = (B * 255) / 124;
+    }
   }
   return true;
 }
@@ -159,41 +236,49 @@ static void track(uint32_t now) {
     t.bx0 = x0; t.by0 = y0; t.bx1 = x1; t.by1 = y1;
   }
   lock(); g.target = t; unlock();
+
+  memcpy(s_maskPub, s_mask, DET_W * DET_H);   // debug view only; tearing is fine
+  s_trkN++;
 }
 
 // ---------------------------------------------------------------- main step
+
+// Stream fps = JPEGs published per second; track fps = frames tracked per second.
+static void updateRates(uint32_t now) {
+  if (now - s_rateT0 < 1000) return;
+  uint32_t pub = s_frameNo, dt = now - s_rateT0;
+  float fps = (pub - s_pubSeen) * 1000.0f / dt;
+  float tfps = s_trkN * 1000.0f / dt;
+  lock(); g.fps = fps; if (!s_hwJpeg) g.track_fps = tfps; unlock();
+  s_pubSeen = pub; s_trkN = 0; s_rateT0 = now;
+}
 
 void visionStep() {
   camera_fb_t *fb = esp_camera_fb_get();
   if (!fb) { delay(5); return; }
   uint32_t now = millis();
-
-  // 1. publish JPEG for the stream
-  if (xSemaphoreTake(s_jpgMtx, pdMS_TO_TICKS(20)) == pdTRUE) {
-    if (fb->len > s_jpgCap) {
-      free(s_jpg);
-      s_jpgCap = fb->len + 8192;
-      s_jpg = (uint8_t *)ps_malloc(s_jpgCap);
-      if (!s_jpg) s_jpgCap = 0;
-    }
-    if (s_jpg) { memcpy(s_jpg, fb->buf, fb->len); s_jpgLen = fb->len; s_frameNo++; }
-    xSemaphoreGive(s_jpgMtx);
-  }
-
   s_frameW = fb->width;
-  esp_camera_fb_return(fb);   // hand the buffer straight back: video runs at camera speed
 
-  // 2. fps
-  s_fpsN++;
-  if (now - s_fpsT0 >= 1000) {
-    float fps = s_fpsN * 1000.0f / (now - s_fpsT0);
-    lock(); g.fps = fps; unlock();
-    s_fpsN = 0; s_fpsT0 = now;
+  if (s_hwJpeg) {
+    publishJpeg(fb->buf, fb->len);   // tracker task decodes it
+  } else {
+    if (shrinkRgb565(fb)) track(now);
+    // Pass the frame to the encoder if a viewer wants video and the encoder is free.
+    // Signed: the viewer task may stamp s_wantJpegMs a moment *after* our `now`.
+    if (s_encTask && !s_rawFull && (int32_t)(now - s_wantJpegMs) < RAW_JPEG_IDLE_MS &&
+        fb->len <= 320 * 240 * 2) {
+      memcpy(s_raw, fb->buf, fb->len);
+      s_rawLen = fb->len; s_rawW = fb->width; s_rawH = fb->height;
+      s_rawFull = true;
+      xTaskNotifyGive(s_encTask);
+    }
   }
+  esp_camera_fb_return(fb);          // hand the buffer straight back
+  updateRates(now);
 }
 
-// Tracker runs in its own task on the newest published frame, so slow decoding
-// never holds up the camera or the video stream (it just skips frames).
+// Hardware-JPEG path: the tracker runs in its own task on the newest published frame,
+// so slow decoding never holds up the camera or the video stream (it just skips frames).
 static void trackerTask(void *) {
   uint8_t *buf = nullptr; size_t cap = 0; uint32_t seen = 0;
   uint32_t n = 0, t0 = millis();
@@ -205,7 +290,6 @@ static void trackerTask(void *) {
     jpg_scale_t scale = s_frameW >= DET_W * 4 ? JPG_SCALE_4X : JPG_SCALE_2X;
     if (esp_jpg_decode(len, scale, decRead, decWrite, &ctx) == ESP_OK && ctx.sizeOk) {
       track(now);
-      memcpy(s_maskPub, s_mask, DET_W * DET_H);   // debug view only; tearing is fine
       n++;
     }
     if (now - t0 >= 1000) {
@@ -216,14 +300,46 @@ static void trackerTask(void *) {
   }
 }
 
+// Raw path: software JPEG for the video stream (~66 ms per 320x240 frame).
+struct EncOut { uint8_t *buf; size_t len; bool overflow; };
+
+static size_t encWrite(void *arg, size_t index, const void *data, size_t len) {
+  EncOut *o = (EncOut *)arg;
+  if (index + len > RAW_JPEG_CAP) { o->overflow = true; return 0; }
+  memcpy(o->buf + index, data, len);
+  o->len = index + len;
+  return len;
+}
+
+static void encoderTask(void *) {
+  uint8_t *out = (uint8_t *)ps_malloc(RAW_JPEG_CAP);
+  for (;;) {
+    ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+    if (!s_rawFull) continue;
+    EncOut o{out, 0, false};
+    if (out && fmt2jpg_cb(s_raw, s_rawLen, s_rawW, s_rawH, PIXFORMAT_RGB565, RAW_JPEG_QUALITY, encWrite, &o)
+        && !o.overflow && o.len) {
+      publishJpeg(out, o.len);
+    }
+    s_rawFull = false;
+  }
+}
+
 void visionStartTracker() {
-  // Core 1 (WiFi lives on core 0), same priority as loop(); loop mostly sleeps in fb_get.
-  xTaskCreatePinnedToCore(trackerTask, "tracker", 8192, nullptr, 1, nullptr, 1);
+  if (s_hwJpeg) {
+    // Core 1 (WiFi lives on core 0), same priority as loop(); loop mostly sleeps in fb_get.
+    xTaskCreatePinnedToCore(trackerTask, "tracker", 8192, nullptr, 1, nullptr, 1);
+  } else {
+    // Tracking is inline in loop() on core 1; JPEG encoding gets core 0 below WiFi's priority.
+    xTaskCreatePinnedToCore(encoderTask, "jpegenc", 12288, nullptr, 1, &s_encTask, 0);
+  }
 }
 
 size_t visionCopyJpeg(uint8_t **buf, size_t *cap, uint32_t *seen, uint32_t timeout_ms) {
   uint32_t t0 = millis();
+  s_wantJpegMs = t0;                 // keeps the raw-path encoder running while someone watches
   while (s_frameNo == *seen) {
+    s_wantJpegMs = millis();
     if (millis() - t0 > timeout_ms) return 0;
     delay(5);
   }

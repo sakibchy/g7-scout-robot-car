@@ -1,6 +1,15 @@
 # T-SIMCam firmware — vision + WiFi co-processor
 
-Runs on the LilyGO T-SIMCam V1.3 (ESP32-S3 + OV2640). It:
+Runs on the LilyGO T-SIMCam V1.3 (ESP32-S3) with either camera, picked automatically at boot:
+
+| Camera | Tracking | Video | HD (640x480) |
+|---|---|---|---|
+| OV2640 (hardware JPEG) | ~16 fps | ~16.6 fps | yes |
+| GC2145 (raw, fitted since 2026-12-13) | 34.5 fps | ~9 fps, software JPEG | no |
+
+The OV2640-only firmware is archived as git tag `ov2640-firmware`. GC2145 measurements: `hardware/tsimcam-gc2145.md`.
+
+It:
 
 - streams video and serves the phone control page over WiFi
 - tracks the coloured band (HSV threshold → centroid, size, bounding box)
@@ -75,7 +84,7 @@ See [`../docs/protocol.md`](../docs/protocol.md).
 | File | |
 |---|---|
 | `src/config.h` | WiFi names, pins, timing |
-| `src/vision.cpp` | camera, JPEG decode, HSV tracker |
+| `src/vision.cpp` | camera (OV2640 or GC2145), JPEG decode / software encode, HSV tracker |
 | `src/link.cpp` | STM32 UART protocol |
 | `src/web.cpp`, `src/page.h` | HTTP server, control page |
 | `src/main.cpp` | setup, WiFi, settings |

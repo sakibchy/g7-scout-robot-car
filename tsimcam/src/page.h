@@ -67,7 +67,7 @@ small{color:var(--mute)}
   <div class="row"><label style="display:flex"><input data-k="ir" type="checkbox">IR-cut</label>
   <label style="display:flex"><input data-k="vflip" type="checkbox">V-flip</label>
   <label style="display:flex"><input data-k="hmirror" type="checkbox">Mirror</label>
-  <label style="display:flex"><input data-k="hd" type="checkbox">HD video (640x480)</label></div>
+  <label id="hdRow" style="display:flex"><input data-k="hd" type="checkbox">HD video (640x480)</label></div>
   <small>Hue is 0-179 (red ~0/179, yellow ~30, green ~60, blue ~110, pink ~165). Hue min &gt; max wraps around (for red). If colours look pink/washed out, toggle IR-cut.</small>
 </div>
 </main>
@@ -82,7 +82,8 @@ function render(j){
   chip($('cLink'),'online','ok');
   chip($('cStm'),j.stm.v?'STM32 ok':'STM32 --',j.stm.v?'ok':'bad');
   chip($('cTgt'),j.tgt.v?'target':'no target',j.tgt.v?'ok':'');
-  chip($('cFps'),j.fps.toFixed(1)+' fps · track '+j.tfps.toFixed(1));
+  chip($('cFps'),j.cam.name+' · '+j.fps.toFixed(1)+' fps · track '+j.tfps.toFixed(1));
+  $('hdRow').style.display=j.cam.hwjpeg?'flex':'none';
   $('tInfo').textContent=j.tgt.v?`x ${j.tgt.x}  size ${j.tgt.sz}  px ${j.tgt.px}`:`px ${j.tgt.px}`;
   const names=['-','Idle','Manual','Line','Obstacle','Follow'];
   $('mInfo').textContent='STM32 mode: '+(j.stm.v?(names[j.stm.mode]||j.stm.mode)+(j.stm.dist<255?` · dist ${j.stm.dist} cm`:''):'no telemetry');

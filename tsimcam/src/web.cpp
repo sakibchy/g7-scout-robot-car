@@ -44,7 +44,7 @@ static esp_err_t sendStatus(httpd_req_t *req) {
   lock(); Shared s = g; unlock();
   bool tgt = s.target.valid && now - s.target.t_ms < TARGET_TIMEOUT_MS;
   bool alive = s.cmd.t_ms && now - s.cmd.t_ms < APP_TIMEOUT_MS;
-  char j[700];
+  char j[800];
   snprintf(j, sizeof j,
     "{\"fps\":%.1f,\"tfps\":%.1f,"
     "\"tgt\":{\"v\":%d,\"x\":%d,\"sz\":%u,\"px\":%u,\"b\":[%u,%u,%u,%u]},"
@@ -52,6 +52,7 @@ static esp_err_t sendStatus(httpd_req_t *req) {
     "\"stm\":{\"v\":%d,\"mode\":%u,\"flags\":%u,\"dist\":%u,\"batt\":%.1f,\"ok\":%lu,\"bad\":%lu},"
     "\"tx\":%lu,"
     "\"cfg\":{\"hmin\":%u,\"hmax\":%u,\"smin\":%u,\"vmin\":%u,\"minpx\":%u,\"ir\":%d,\"vflip\":%d,\"hmirror\":%d,\"hd\":%d},"
+    "\"cam\":{\"name\":\"%s\",\"hwjpeg\":%d},"
     "\"wifi\":{\"clients\":%d,\"sta\":\"%s\"},\"heap\":%u,\"psram\":%u}",
     s.fps, s.track_fps,
     tgt, s.target.x, s.target.size, s.target.pixels, s.target.bx0, s.target.by0, s.target.bx1, s.target.by1,
@@ -60,6 +61,7 @@ static esp_err_t sendStatus(httpd_req_t *req) {
     (unsigned long)s.tele.rx_ok, (unsigned long)s.tele.rx_bad,
     (unsigned long)s.tx_frames,
     s.set.hmin, s.set.hmax, s.set.smin, s.set.vmin, s.set.min_px, s.set.ir, s.set.vflip, s.set.hmirror, s.set.hd,
+    visionSensorName(), visionHwJpeg(),
     WiFi.softAPgetStationNum(),
     WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString().c_str() : "",
     ESP.getFreeHeap(), ESP.getFreePsram());

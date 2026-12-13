@@ -6,7 +6,8 @@
 |---|---|---|
 | Microcontroller | STM32 Blue Pill (STM32F103C8T6?) | check chip with `st-info --probe` |
 | Programmer | ST-LINK V2 | |
-| Camera board | LilyGO T-SIMCam V1.3 (ESP32-S3) | firmware running; **OV2640 camera broken (2026-12-10)** |
+| Camera board | LilyGO T-SIMCam V1.3 (ESP32-S3) | firmware running. OV2640 broke 2026-12-10; now fitted with a **GC2145** (2026-12-13), working: see `tsimcam-gc2145.md` |
+| Spare board | ESP32-CAM (RoboticsBD RBD-1407, 1,140) | sold "with OV2640" but shipped a GC2145 (now on the T-SIMCam). No programmer included |
 | Display | OLED (size/driver?) | |
 | Keypad | 4x4 matrix | |
 | Distance sensor | Ultrasonic (HC-SR04?) | 5 V echo → needs a 5 V-tolerant STM32 pin |
@@ -19,7 +20,7 @@
 ### Must have
 | Part | Pick | Qty | Where seen | Price (BDT) | Notes |
 |---|---|---|---|---|---|
-| Camera | OV2640 24-pin FPC, 67° (RBD-1976) | 2 | RoboticsBD | 480 ea | 1 to replace the broken one, 1 spare. Check ribbon length vs the old one (short ~21 mm vs ~75 mm) |
+| Camera | OV2640 24-pin FPC, 67° (RBD-1976) | 2 | RoboticsBD | 480 ea | Optional now (GC2145 works). Better video (16 fps + HD) and colour. Ask RoboticsBD to swap the GC2145 from RBD-1407. Check ribbon length vs the old one (short ~21 mm vs ~75 mm) |
 | Motor driver | TB6612FNG module | 1 | | | 2WD TT motors. For 4WD (2 motors per channel), get 2× TB6612 or an L298N |
 | Line sensor | 5-channel IR array (TCRT5000) | 1 | | | digital outputs are simplest |
 | Batteries | 2× 18650 Li-ion, genuine (Samsung/LG/Sony) | 2 | | | avoid "9900 mAh" fakes |

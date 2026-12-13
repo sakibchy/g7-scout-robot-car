@@ -5,6 +5,8 @@ bool   visionInit();          // camera + buffers
 void   visionStep();          // grab one frame and publish the JPEG
 void   visionStartTracker();  // start the tracker task
 void   visionApplySensor();   // push flip/mirror/IR settings to hardware
+bool        visionHwJpeg();     // false for raw sensors (GC2145): 320x240 only, no HD
+const char *visionSensorName(); // e.g. "OV2640", "GC2145"; "none" before init
 
 // Copy the newest JPEG into *buf (grown as needed, PSRAM). Returns length, 0 if none.
 // `seen` is the caller's last frame number; blocks up to timeout_ms for a newer one.
