@@ -22,7 +22,7 @@ static Preferences prefs;
 
 void settingsLoad() {
   Settings s;  // defaults
-  prefs.begin("robocar", true);
+  prefs.begin("robocar", true);              // NVS namespace: keep the old name, or saved settings are lost
   s.hmin    = prefs.getUChar("hmin", s.hmin);
   s.hmax    = prefs.getUChar("hmax", s.hmax);
   s.smin    = prefs.getUChar("smin", s.smin);
@@ -108,7 +108,7 @@ static void otaInit() {
     .onEnd([]() { Serial.println("[ota] done, rebooting"); })
     .onError([](ota_error_t e) { Serial.printf("[ota] failed: error %u, restarting\n", e); delay(200); ESP.restart(); });
   ArduinoOTA.begin();
-  MDNS.enableArduino(3232, true);                // lets the IDE/espota find it as robocar.local
+  MDNS.enableArduino(3232, true);                // lets the IDE/espota find it as g7-scout.local
   Serial.println("[ota] ready on UDP 3232");
 }
 
@@ -118,7 +118,7 @@ void setup() {
 
   Serial.begin(115200);
   delay(1500);                      // give USB CDC a moment to enumerate
-  Serial.println("\n[boot] G7 RoboCar - T-SIMCam vision/WiFi co-processor");
+  Serial.println("\n[boot] G7 Scout - T-SIMCam vision/WiFi co-processor");
   Serial.printf("[boot] PSRAM %u KB free\n", ESP.getFreePsram() / 1024);
 
   memMark("boot");

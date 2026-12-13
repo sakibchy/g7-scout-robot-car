@@ -13,7 +13,7 @@ static const char PAGE_HTML[] = R"HTML(<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0c0e" id="tcolor">
-<title>RoboCar</title>
+<title>G7 Scout</title>
 <script>/* apply the saved theme before first paint, so there is no flash */
 try{document.documentElement.dataset.theme=localStorage.getItem('rc.theme')||'graphite';}catch(e){document.documentElement.dataset.theme='graphite';}
 </script>
@@ -253,7 +253,7 @@ padding:15px;font-size:15px;font-weight:600;letter-spacing:2px;text-transform:up
  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5"/></symbol>
 </svg>
 <header>
-  <h1>RoboCar <span>&middot; Group 7</span></h1>
+  <h1>G7 Scout <span>&middot; CSE331 Group 7</span></h1>
   <div class="hdr">
     <div class="pills"><span id="cLink" class="pill">offline</span><span id="cStm" class="pill">STM32</span><span id="cTgt" class="pill">target</span></div>
     <label class="vh" for="theme">Theme</label>

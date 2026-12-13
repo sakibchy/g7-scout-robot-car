@@ -1,8 +1,10 @@
-# Multi-Mode Smart Robot Car with Vision-Based Follow-Me
+# G7 Scout
+
+Multi-mode smart robot car with vision-based follow-me.
 
 CSE331L (Microprocessor Interfacing & Embedded Systems Lab), Section 4, Group 7. Proposal: [`docs/proposal.pdf`](docs/proposal.pdf).
 
-The car follows a line, avoids obstacles, shows a radar view on an OLED, and follows a person wearing a coloured band. It can also be driven from a phone: the T-SIMCam serves the control page itself (no separate app), at `http://192.168.4.1/` on its own WiFi `G7-RoboCar`.
+The car follows a line, avoids obstacles, shows a radar view on an OLED, and follows a person wearing a coloured band. It can also be driven from a phone: the T-SIMCam serves the control page itself (no separate app), at `http://192.168.4.1/` on its own WiFi `G7-Scout`.
 
 ## How it fits together
 

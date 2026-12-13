@@ -4,7 +4,7 @@
 // ---------------- WiFi ----------------
 // The board always runs its own access point so the car works anywhere.
 // Phone/laptop: join this network, then open http://192.168.4.1/
-#define AP_SSID   "G7-RoboCar"
+#define AP_SSID   "G7-Scout"
 #define AP_PASS   "cse331g7"          // >= 8 chars
 
 // Optional: also join an existing 2.4 GHz network (ESP32-S3 has no 5 GHz).
@@ -20,7 +20,7 @@
 #ifndef STA_PASS
 #define STA_PASS  ""
 #endif
-#define HOSTNAME  "robocar"           // http://robocar.local/ when on STA
+#define HOSTNAME  "g7-scout"          // http://g7-scout.local/ when on STA
 
 // ---------------- Over-the-air firmware updates ----------------
 // After one USB flash with OTA in it, flash over WiFi:  pio run -e ota -t upload

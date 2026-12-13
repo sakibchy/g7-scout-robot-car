@@ -40,7 +40,7 @@ picocom -b 115200 /dev/serial/by-id/usb-Espressif*   # logs (Ctrl-A Ctrl-X to qu
 Once a firmware with OTA is on the board (from 2026-12-14 on), no cable is needed:
 
 ```bash
-pio run -e ota -t upload                                # finds the board as robocar.local
+pio run -e ota -t upload                                # finds the board as g7-scout.local
 pio run -e ota -t upload --upload-port 192.168.4.1      # laptop joined to the car's own AP
 pio run -e ota -t upload --upload-port 192.168.0.200    # board's IP on the home WiFi
 ```
@@ -53,11 +53,11 @@ matching `upload_flags` in `platformio.ini`. During an update the camera pauses 
 
 ## Use it
 
-1. Join WiFi **`G7-RoboCar`** (password `cse331g7`).
+1. Join WiFi **`G7-Scout`** (password `cse331g7`).
 2. Open **http://192.168.4.1/**.
 3. You get the live video, mode buttons, a drive pad (or W/A/S/D, space = E-STOP), and colour tuning sliders.
 
-To also join a home network, set `STA_SSID`/`STA_PASS` in `src/config.h`. It must be a 2.4 GHz network. The page is then at `http://robocar.local/` or the IP printed on serial.
+To also join a home network, set `STA_SSID`/`STA_PASS` in `src/config.h`. It must be a 2.4 GHz network. The page is then at `http://g7-scout.local/` or the IP printed on serial.
 
 | Endpoint | What |
 |---|---|
