@@ -2,14 +2,14 @@
 # Full identification sweep of the T-SIMCam (ESP32-S3) over USB, plus its runtime view over WiFi.
 # Read-only: chip/flash/eFuse info and the partition table; the board resets into download
 # mode for the USB part and is hard-reset back into the app afterwards.
-# Needs esptool >= 4.8 with espefuse:  python3 -m venv ~/.cache/robocar-tools-venv &&
-#   ~/.cache/robocar-tools-venv/bin/pip install esptool
+# Needs esptool >= 4.8 with espefuse:  python3 -m venv ~/.cache/g7scout-tools-venv &&
+#   ~/.cache/g7scout-tools-venv/bin/pip install esptool
 # Usage: tsimcam/tools/probe.sh [host-ip] [outfile]
 set -u
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 HOST=${1:-192.168.0.200}
 OUT=${2:-$ROOT/hardware/probes/tsimcam-$(date +%Y%m%d-%H%M).txt}
-PY=${PY:-$HOME/.cache/robocar-tools-venv/bin/python}
+PY=${PY:-$HOME/.cache/g7scout-tools-venv/bin/python}
 PORT=$(ls /dev/serial/by-id/usb-Espressif* 2>/dev/null | head -1)
 GEN=$(find ~/.platformio/packages/framework-arduinoespressif32/tools -name gen_esp32part.py | head -1)
 mkdir -p "$(dirname "$OUT")"

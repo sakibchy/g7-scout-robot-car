@@ -249,7 +249,7 @@ static esp_err_t hMask(httpd_req_t *req) {
 // blocks every other viewer. Instead: a tiny accept loop, one task per viewer.
 // Send timeouts drop clients that vanished without closing (phone locked, WiFi lost).
 
-#define BOUNDARY            "g7robocarframe"
+#define BOUNDARY            "g7scoutframe"
 #define STREAM_PORT         81
 #define STREAM_MAX_CLIENTS  3
 #define STREAM_SEND_TIMEOUT 3        // s; a stuck viewer is dropped after this

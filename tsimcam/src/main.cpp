@@ -22,7 +22,7 @@ static Preferences prefs;
 
 void settingsLoad() {
   Settings s;  // defaults
-  prefs.begin("robocar", true);              // NVS namespace: keep the old name, or saved settings are lost
+  prefs.begin("g7scout", true);
   s.hmin    = prefs.getUChar("hmin", s.hmin);
   s.hmax    = prefs.getUChar("hmax", s.hmax);
   s.smin    = prefs.getUChar("smin", s.smin);
@@ -38,7 +38,7 @@ void settingsLoad() {
 
 void settingsSave() {
   lock(); Settings s = g.set; unlock();
-  prefs.begin("robocar", false);
+  prefs.begin("g7scout", false);
   prefs.putUChar("hmin", s.hmin);
   prefs.putUChar("hmax", s.hmax);
   prefs.putUChar("smin", s.smin);
