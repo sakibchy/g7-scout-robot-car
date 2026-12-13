@@ -4,9 +4,9 @@
 
 | Part | Model | Notes |
 |---|---|---|
-| Microcontroller | STM32 Blue Pill board with an **STM32F103C6** (ARM Cortex-M3, 32 KB flash, 10 KB RAM) | identified with the ST-LINK 2026-12-14 (chip ID 0x412). Not the usual C8: no TIM4/USART3 |
+| Microcontroller | STM32 Blue Pill board with an **STM32F103C6** (ARM Cortex-M3, 32 KB flash, 10 KB RAM) | identified with the ST-LINK 2026-12-14 (chip ID 0x412). Not the usual C8: no TIM4/USART3. Full probe: `stm32-blue-pill.md` |
 | Programmer | ST-LINK V2 | |
-| Camera board | LilyGO T-SIMCam V1.3 (ESP32-S3) | firmware running. OV2640 broke 2026-12-10; now fitted with a **GC2145** (2026-12-13), working: see `tsimcam-gc2145.md`. Power input is **USB-C only** (no 5 V pin) |
+| Camera board | LilyGO T-SIMCam V1.3 (ESP32-S3) | firmware running. OV2640 broke 2026-12-10; now fitted with a **GC2145** (2026-12-13), working: see `tsimcam-gc2145.md`. Power input is **USB-C only** (no 5 V pin). Full probe: `tsimcam-board.md` |
 | Spare board | ESP32-CAM (RoboticsBD RBD-1407, 1,140) | sold "with OV2640" but shipped a GC2145 (now on the T-SIMCam). No programmer included |
 | Motor driver | L298N module | dual H-bridge. Drops ~2 V, so 2S Li-ion (7.4 V) gives the motors ~5–6 V. Logic inputs accept 3.3 V |
 | Display | OLED (size/driver?) | most are SSD1306 I2C |

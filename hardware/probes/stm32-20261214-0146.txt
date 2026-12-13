@@ -1,0 +1,85 @@
+# STM32 probe 2026-12-14T01:46:23+06:00
+
+## ST-LINK (st-info)
+v1.9.0
+2026-12-14T01:46:23 INFO common_legacy.c: NRST is not connected --> using software reset via AIRCR
+
+
+
+
+2026-12-14T01:46:23 INFO common_legacy.c: STM32F1xx_LD: 10 KiB SRAM, 32 KiB flash in at least 1 KiB pages.
+Found 1 stlink programmers
+  version:    V2J37S7
+  serial:     B55B5A1A000000009F19F001
+  flash:      32768 (pagesize: 1024)
+  sram:       10240
+  chipid:     0x412
+
+
+
+
+  dev-type:   STM32F1xx_LD
+  voltage:    3186 mV
+
+## Registers (openocd, core halted)
+Info : auto-selecting first available session transport "hla_swd". To override use 'transport select <transport>'.
+Info : The selected transport took over low-level target control. The results might differ compared to plain JTAG/SWD
+Info : clock speed 1000 kHz
+Info : STLINK V2J37S7 (API v2) VID:PID 0483:3748
+Info : Target voltage: 3.186476
+Info : [stm32f1x.cpu] Cortex-M3 r1p1 processor detected
+Info : [stm32f1x.cpu] target has 6 breakpoints, 4 watchpoints
+Warn : target was in unknown state when halt was requested
+[stm32f1x.cpu] halted due to debug-request, current mode: Thread 
+xPSR: 0x81000000 pc: 0x080001d8 msp: 0x200027a8
+--- SCB CPUID (0xE000ED00)
+0xe000ed00: 411fc231 
+
+--- DBGMCU_IDCODE (0xE0042000)
+0xe0042000: 10006412 
+
+--- DBGMCU_CR (0xE0042004)
+0xe0042004: 00000307 
+
+--- Flash size reg, KB (0x1FFFF7E0)
+0x1ffff7e0: 0020 
+
+--- Unique ID 96-bit (0x1FFFF7E8)
+0x1ffff7e8: 05d4ff38 374e3230 43136937 
+
+--- Option bytes (0x1FFFF800)
+0x1ffff800: ffff5aa5 ffffffff ffffffff ffffffff 
+
+--- FLASH_OBR (0x4002201C)
+0x4002201c: 03fffffc 
+
+--- FLASH_WRPR (0x40022020)
+0x40022020: ffffffff 
+
+--- ROM table PID4..7,PID0..3,CID0..3 (0xE00FFFD0)
+0xe00fffd0: 00000000 00000000 00000000 00000000 00000010 00000004 0000000a 00000000 
+0xe00ffff0: 0000000d 00000010 00000005 000000b1 
+
+--- RCC_CR, RCC_CFGR (0x40021000)
+0x40021000: 03036283 001d040a 
+
+--- System memory bootloader start (0x1FFFF000)
+0x1ffff000: 200001fc 1ffff021 1ffff765 1ffff767 
+
+--- Vector table of flashed app (0x08000000)
+0x08000000: 20002800 08000a95 
+
+--- Flash above 32 KB readable? (0x08008000)
+bus error: no flash here
+--- Flash above 64 KB readable? (0x08010000)
+bus error: no flash here
+--- RAM test above 10 KB (0x20002800): save, write A5A5A5A5, read, restore
+Error: read_memory: read at 0x20002800 with width=32 and count=1 failed
+bus error: no RAM here
+--- RAM test at end of 20 KB (0x20004FFC)
+Error: read_memory: read at 0x20004ffc with width=32 and count=1 failed
+bus error: no RAM here
+shutdown command invoked
+
+## Flash image checksum (first 32 KB)
+ec6dc1fea64c17747d1b8397df26dde4bc63f94b2099984c6a4ab83d45ced959
