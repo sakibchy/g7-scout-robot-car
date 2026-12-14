@@ -35,8 +35,8 @@ PA15, PB3 and PB4 are JTAG pins by default: the firmware must disable JTAG (keep
 | L298N IN1 / IN2 (left dir) | PB12 / PB13 | GPIO out | no | **tested** 2026-12-14 |
 | L298N IN3 / IN4 (right dir) | PB14 / PB15 | GPIO out | no | **tested** 2026-12-14 |
 | Servo signal | PA6 | TIM3_CH1 PWM 50 Hz | no | planned |
-| Ultrasonic ECHO | PA8 | TIM1_CH1 input capture | **yes** (PA8 is tolerant) | planned |
-| Ultrasonic TRIG | PA11 | GPIO out (10 µs pulse) | no | planned |
+| Ultrasonic ECHO | PA8 | TIM1_CH1 input capture (PWM-input mode, 1 µs) | **yes** (PA8 is tolerant) | **tested** 2026-12-15 |
+| Ultrasonic TRIG | PA11 | GPIO out (10 µs pulse) | no | **tested** 2026-12-15 |
 | Line sensor S1–S5 (left→right) | PA15, PB3, PB4, PB5, **PB8** | GPIO in | **yes** if the array runs on 5 V (all tolerant) | planned |
 | IR sensor | **PB9** | GPIO in | **yes** (tolerant) | planned |
 | Keypad rows R1–R4 | **PA2, PA3, PA12, PB10** | GPIO out | no (keypad is passive) | planned |

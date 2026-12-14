@@ -115,7 +115,22 @@ On the T-SIMCam, `http://192.168.0.200/status` → `"stm":{"v":1,...,"ok":<risin
 
 ---
 
-## 5. Bench power (until the battery arrives)
+## 5. HC-SR04 ultrasonic (front): tested 2026-12-15
+
+| HC-SR04 (front, left to right: VCC, Trig, Echo, GND) | Connect to |
+|---|---|
+| **VCC** | **5 V**: the ST-LINK's 5V pin on the bench, the buck's 5 V rail on the car |
+| **Trig** | **A11** (3.3 V is enough to trigger it) |
+| **Echo** | **A8** (5 V pulse: A8 is 5 V tolerant. **Never** use A0–A7, B0 or B1) |
+| **GND** | **G** |
+
+- Result: 205 cm read steady to ±1 cm, about 16 readings/s, 0 timeouts. Read it with `stm32/tools/sonar.sh` (`-w` to watch).
+  It also goes to the phone in the telemetry (distance byte).
+- **Gotcha:** on 3.3 V (or a loose VCC wire) the sensor locks up with **Echo stuck high**: one 52 ms "reading", then only
+  timeouts. Fix: VCC on 5 V, then power-cycle the sensor.
+- Replugging the 5 V wire on the bench can dip the ST-LINK supply and reset the STM32 (counters start from 0). Harmless.
+
+## 6. Bench power (until the battery arrives)
 
 | Board | Powered from |
 |---|---|
@@ -135,3 +150,4 @@ Planned battery wiring (2S 18650 → BMS → switch → splitters → L298N and 
 - [ ] All grounds common: battery −, L298N, buck, Blue Pill, T-SIMCam
 - [ ] On battery: ST-LINK 3.3V **unplugged**
 - [ ] `stm32/tools/link.sh` shows frames rising with 0 errors
+- [ ] HC-SR04 VCC on **5 V**, Echo → A8, Trig → A11; `stm32/tools/sonar.sh` shows a steady distance

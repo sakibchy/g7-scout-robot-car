@@ -6,6 +6,7 @@
 #include "stm32f1xx_hal.h"
 #include "motor.h"
 #include "link.h"
+#include "sonar.h"
 
 static void clockInit(void);
 
@@ -103,12 +104,14 @@ int main(void) {
   LED_OFF();
 
   linkInit();
+  sonarInit();
 
   g_drive.mode = MODE_IDLE;
   uint32_t seenCmd = g_cmd.seq, seenFrames = 0;
   uint32_t lastTx = 0, lastStep = HAL_GetTick();
   for (;;) {
     uint32_t now = HAL_GetTick();
+    sonarStep();
 
     // Mode requests from the phone (only acted on once per new frame).
     if (g_link.frames != seenFrames) {
@@ -145,7 +148,7 @@ int main(void) {
 
     if (now - lastTx >= 100) {         // telemetry, 10 Hz (sensors not wired yet: placeholders)
       lastTx = now;
-      LinkTelemetry t = {.mode = (uint8_t)g_drive.mode, .flags = 0, .distCm = 255, .batt01V = 0,
+      LinkTelemetry t = {.mode = (uint8_t)g_drive.mode, .flags = 0, .distCm = sonarDistCm(), .batt01V = 0,
                          .servoDeg = 255, .lineBits = 0};
       linkSendTelemetry(&t);
     }
