@@ -1,0 +1,38 @@
+// UART link to the T-SIMCam (ESP32-S3), protocol in docs/protocol.md.
+//   USART1 115200 8N1: PA9 TX -> T-SIMCam IO46, PA10 RX <- T-SIMCam IO45, common GND.
+#pragma once
+#include <stdint.h>
+
+typedef struct {        // ESP32 -> STM32 frame, decoded
+  uint8_t seq, flags, modeReq;
+  int8_t  targetX;
+  uint8_t targetSize;
+  int8_t  throttle, steer;
+  uint8_t detClass;
+  int8_t  detX;
+  uint8_t detSize;
+} LinkFrame;
+
+#define LINK_TARGET_VALID 0x01
+#define LINK_APP_ALIVE    0x02
+#define LINK_ESTOP        0x04
+#define LINK_GUARD        0x08
+
+typedef struct {        // telemetry STM32 -> ESP32
+  uint8_t mode, flags, distCm, batt01V, servoDeg, lineBits;
+} LinkTelemetry;
+
+void linkInit(void);
+int  linkFresh(uint32_t maxAgeMs);           // 1 if a valid frame arrived within maxAgeMs
+const LinkFrame *linkLast(void);             // latest valid frame
+void linkSendTelemetry(const LinkTelemetry *t);
+
+// Counters, readable over the ST-LINK (tools/link.sh).
+typedef struct {
+  volatile uint32_t bytes, frames, crcErrors, lastFrameMs;
+  LinkFrame last;
+  uint8_t _pad[2];
+  volatile uint32_t framingErrors, noiseErrors, overruns, rawPos;
+  volatile uint8_t raw[32];     // last 32 bytes received, ring buffer (debugging)
+} LinkStats;
+extern LinkStats g_link;

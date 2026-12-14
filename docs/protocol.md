@@ -1,6 +1,6 @@
 # ESP32 ↔ STM32 UART protocol
 
-115200 8N1. Implemented on the ESP32 side in `tsimcam/src/link.cpp`; the STM32 side lives in `stm32/` (todo).
+115200 8N1. Implemented on the ESP32 side in `tsimcam/src/link.cpp`; the STM32 side is `stm32/src/link.c` (watch it live with `stm32/tools/link.sh -w`).
 
 CRC-8: polynomial 0x07, init 0x00, computed over the bytes **between** the two sync bytes and the CRC.
 

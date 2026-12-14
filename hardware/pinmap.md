@@ -8,8 +8,8 @@ Nearly every GPIO is wired to something on the board. The only ones we use exter
 
 | Pin | Use | Status |
 |---|---|---|
-| P1 TX (GPIO43) | UART → STM32 PA10 (RX) | planned |
-| P1 RX (GPIO44) | UART ← STM32 PA9 (TX) | planned |
+| IO45 (6-pin header) | UART TX → STM32 PA10 (RX) | **tested** 2026-12-15 (P1 43/44 is a JST socket; Mini PCIe slot empty) |
+| IO46 (6-pin header) | UART RX ← STM32 PA9 (TX) | **tested** 2026-12-15 |
 | GND | common ground with STM32 | planned |
 | USB-C | 5 V from the buck (no 5 V pin on this board) | planned |
 
@@ -26,8 +26,8 @@ PA15, PB3 and PB4 are JTAG pins by default: the firmware must disable JTAG (keep
 
 | Function | Pin(s) | Peripheral | 5 V signal? | Status |
 |---|---|---|---|---|
-| UART TX → T-SIMCam GPIO44 | PA9 | USART1 TX | no (3.3 V both sides) | planned |
-| UART RX ← T-SIMCam GPIO43 | PA10 | USART1 RX | no | planned |
+| UART TX → T-SIMCam IO46 | PA9 | USART1 TX | no (3.3 V both sides) | **tested** 2026-12-15 |
+| UART RX ← T-SIMCam IO45 | PA10 | USART1 RX | no | **tested** 2026-12-15 |
 | OLED SCL / SDA | PB6 / PB7 | I2C1 | pull-ups may be 5 V if OLED is on 5 V; PB6/PB7 are tolerant | planned |
 | L298N ENA (left speed) | **PA0** | **TIM2_CH1** PWM ~1 kHz | no (output) | planned |
 | L298N ENB (right speed) | **PA1** | **TIM2_CH2** PWM | no (output) | planned |

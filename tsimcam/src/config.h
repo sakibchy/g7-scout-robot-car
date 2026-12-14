@@ -52,11 +52,12 @@
 #define CAM_PCLK_PIN   13
 
 // ---------------- Link to STM32 ----------------
-// 2-pin header P1 (U0TXD/U0RXD). With USB-CDC-on-boot the console is on USB,
-// so these pins are free; the ROM still prints a boot banner on TX at reset,
-// which the STM32 parser ignores (sync bytes + CRC).
-#define LINK_TX_PIN    43   // -> STM32 USART RX
-#define LINK_RX_PIN    44   // <- STM32 USART TX
+// 6-pin header pins IO45/IO46 (the Mini PCIe modem UART; slot is empty on our board).
+// The P1 header (43/44) is a small JST socket that jumpers don't fit.
+// IO45 is a strapping pin (VDD_SPI): it must only go to the STM32 RX (an input),
+// never to a pin that drives it high at boot. IO46 only matters in download mode.
+#define LINK_TX_PIN    45   // -> STM32 PA10 (USART1 RX)
+#define LINK_RX_PIN    46   // <- STM32 PA9  (USART1 TX)
 #define LINK_BAUD      115200
 #define LINK_PERIOD_MS 50   // 20 Hz frames to the STM32
 

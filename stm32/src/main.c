@@ -1,9 +1,11 @@
 // Robot car main controller — STM32F103C6 on a "Blue Pill" board (ARM Cortex-M3, 32 KB flash, 10 KB RAM).
-// Step 2b: manual motor control from the laptop over the ST-LINK (no UART needed).
+// Step 2b: manual motor control from the laptop over the ST-LINK.
+// Step 3: UART link to the T-SIMCam (link.c): frames received in g_link, telemetry sent at 10 Hz.
 // The laptop writes g_cmd in RAM through SWD (tools/motor.sh); the firmware runs that command for
 // g_cmd.ms milliseconds (max 3 s) and then stops by itself. Motors are stopped at boot.
 #include "stm32f1xx_hal.h"
 #include "motor.h"
+#include "link.h"
 
 static void clockInit(void);
 
@@ -40,8 +42,16 @@ int main(void) {
   HAL_GPIO_Init(GPIOC, &g);
   LED_OFF();
 
+  linkInit();
+
   uint32_t seen = g_cmd.seq;
+  uint32_t lastTx = 0;
   for (;;) {
+    if (HAL_GetTick() - lastTx >= 100) { // telemetry, 10 Hz (sensors not wired yet: placeholders)
+      lastTx = HAL_GetTick();
+      LinkTelemetry t = {.mode = 1 /* Idle */, .flags = 0, .distCm = 255, .batt01V = 0, .servoDeg = 255, .lineBits = 0};
+      linkSendTelemetry(&t);
+    }
     if (g_cmd.seq == seen) { // idle: slow heartbeat blink
       if ((HAL_GetTick() / 1000) % 2) LED_ON(); else LED_OFF();
       continue;
