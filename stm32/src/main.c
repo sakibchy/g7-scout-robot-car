@@ -7,6 +7,7 @@
 #include "motor.h"
 #include "link.h"
 #include "sonar.h"
+#include "line.h"
 
 static void clockInit(void);
 
@@ -120,6 +121,7 @@ int main(void) {
 
   linkInit();
   sonarInit();
+  lineInit();
 
   g_drive.mode = MODE_IDLE;
   uint32_t seenCmd = g_cmd.seq, seenFrames = 0;
@@ -127,6 +129,7 @@ int main(void) {
   for (;;) {
     uint32_t now = HAL_GetTick();
     sonarStep();
+    lineRead();
 
     // Mode requests from the phone (only acted on once per new frame).
     if (g_link.frames != seenFrames) {
@@ -165,7 +168,7 @@ int main(void) {
       lastTx = now;
       LinkTelemetry t = {.mode = (uint8_t)g_drive.mode, .flags = g_drive.obstacle ? 0x01 : 0, /* bit0 obstacle */
                          .distCm = sonarDistCm(), .batt01V = 0,
-                         .servoDeg = 255, .lineBits = 0};
+                         .servoDeg = 255, .lineBits = (uint8_t)g_line.bits};
       linkSendTelemetry(&t);
     }
   }

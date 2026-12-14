@@ -18,7 +18,7 @@ Pin plan: [`../hardware/pinmap.md`](../hardware/pinmap.md).
 | 6 | STM32 ↔ OLED (I2C, B6/B7) | screen on the car | ⬜ | test: needs the OLED size/pins |
 | 7 | STM32 ↔ 4×4 keypad | mode select on the car | ⬜ | after the OLED |
 | 8 | STM32 ↔ HC-SR04 + servo (A11/A8, A6) | obstacle avoidance, radar sweep | 🟡 HC-SR04 ✅ 2026-12-15 (TIM1 input capture, ±1 cm) | servo next (needs 5 V) for the radar sweep |
-| 9 | STM32 ↔ 5-channel line sensor | Line mode | ⬜ | |
+| 9 | STM32 ↔ 5-channel line sensor (A15, B3, B4, B5, B8) | Line mode | 🟡 wired, all 5 channels read, polarity confirmed (2026-12-15) | mount 3–6 mm above floor, black tape track, calibrate; then the black/white test |
 | 10 | Battery → A4 (20k/10k divider) | battery level on the phone | ⬜ | needs the battery |
 
 **Critical path:** 3 + 4 + 5 (power and motors), all waiting on the RoboticsBD order.
@@ -47,4 +47,4 @@ Pin plan: [`../hardware/pinmap.md`](../hardware/pinmap.md).
 
 ## Log
 - **2026-12-14:** STM32 identified (F103C6), blink and clock verified. L298N bench test; STM32 drives IN1–IN4. 9 V battery too weak → power parts put in the cart.
-- **2026-12-15:** UART link working on IO45/IO46. Manual mode written; all three safety stops tested. `wiring-tested.md` written. Link probe: 20.0 / 10.0 frames/s with 0 errors while contact held (`hardware/probes/uart-link-2026-12-15.md`). HC-SR04 working on A11/A8 (needs 5 V: on 3.3 V Echo sticks high).
+- **2026-12-15:** UART link working on IO45/IO46. Manual mode written; all three safety stops tested. `wiring-tested.md` written. Link probe: 20.0 / 10.0 frames/s with 0 errors while contact held (`hardware/probes/uart-link-2026-12-15.md`). HC-SR04 working on A11/A8 (needs 5 V: on 3.3 V Echo sticks high). Obstacle rule in Manual tested. Line sensor wired and probed: outputs push-pull 5 V, white = 0, very short range (`hardware/probes/line-sensor-2026-12-15.md`).
