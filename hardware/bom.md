@@ -38,18 +38,18 @@
 ### Must have
 | Part | Pick | Qty | Price (BDT) | Notes |
 |---|---|---|---|---|
-| Batteries | [RBD-2254 Doublepow 18650 2500 mAh, button top, true capacity](https://store.roboticsbd.com/battery-charger/2254-18650-doublepow-37v-2500mah-li-ion-battery-button-top-robotics-bangladesh.html) | 2 | 580 each | **in the RoboticsBD cart 2026-12-14** (with the holder: 1,210 + 55 shipping = 1,265), not ordered yet. Only 2 were in stock. Out of stock that day: Sunford 3000 mAh (RBD-3246), 2200 mAh (RBD-2635); RBD-1776 is now a 1000 mAh "Sanford" cell, skip. Avoid generic/recycled cells and the Wasing "2000 mAh" (its page says 960–1500 mAh). **Blocking:** the 9 V PP3 used for the L298N test can't turn both motors |
+| Batteries | [RBD-2254 Doublepow 18650 2500 mAh, button top, true capacity](https://store.roboticsbd.com/battery-charger/2254-18650-doublepow-37v-2500mah-li-ion-battery-button-top-robotics-bangladesh.html) | 2 | 580 each | **in the RoboticsBD cart 2026-12-14** (whole power order: 1,475 + 55 shipping = 1,530), not ordered yet. Only 2 were in stock. Out of stock that day: Sunford 3000 mAh (RBD-3246), 2200 mAh (RBD-2635); RBD-1776 is now a 1000 mAh "Sanford" cell, skip. Avoid generic/recycled cells and the Wasing "2000 mAh" (its page says 960–1500 mAh). **Blocking:** the 9 V PP3 used for the L298N test can't turn both motors |
 | Battery holder | [RBD-1605 2S 18650 holder](https://store.roboticsbd.com/battery-charger/1605-battery-holder-2s-for-18650-battery-robotics-bangladesh.html) | 1 | 50 | in the cart too. The rocker switch goes in its + lead. The group may already have a multi-cell holder (unidentified, 2026-12-14): a 3× 18650 one works too with 3 cells and a ~55 % PWM cap in `motor.c` |
-| T-SIMCam power lead | USB-A-to-USB-C cable to cut open, **or** a USB-C male breakout board | 1 | | feeds 5 V from the buck into the T-SIMCam's USB-C (it has no 5 V pin) |
+| T-SIMCam power lead | [RBD-4284 USB-C male plug with red/black open leads](https://store.roboticsbd.com/power-module-adapter/4284-usb-type-c-male-power-connector-cable-with-open-wire-leads-2-pin-usb-c-pd-trigger-free-power-cable-robotics-bangladesh.html) | 1 | 95 | **in the cart**. Red → 5 V rail, black → GND. Feeds the T-SIMCam from the buck (it has no 5 V pin) |
+| Battery protection | [RBD-1536 2S 20A BMS](https://store.roboticsbd.com/battery-charger/1536-2s-20a-74v-84v-18650-lithium-battery-protection-boardbms-board-standard-robotics-bangladesh.html) | 1 | 125 | **in the cart**. The Doublepow cells are unprotected: cuts off at ~2.5 V per cell (car left on) and on a short. Needs a wire to the holder's middle junction (B−, BM, B+) |
+| Power wire | [RBD-0904 red/black motor power cable pair](https://store.roboticsbd.com/cables-wire/904-solderable-cable-red-and-black-pair-robotics-bangladesh.html) | 3 | 15 each | **in the cart**. Battery → switch → splitters → L298N/buck runs (jumpers are too thin for motor current) |
 | Coloured band | bright neon green/orange fabric band | 1–2 | any shop | the follow-me target. The tracker is set to green by default |
 
 ### Nice to have
 | Part | Why |
 |---|---|
-| [2S 20A BMS board](https://store.roboticsbd.com/battery-charger/1536-2s-20a-74v-84v-18650-lithium-battery-protection-boardbms-board-standard-robotics-bangladesh.html) | short-circuit and over-discharge protection for the 2S pack, if the cells aren't protected |
 | Female DC jack to screw terminal | bench-test the motors from a 12 V DC wall adapter (e.g. a router's) without cutting its cable |
-| 100 nF ceramic capacitors (×4) | across each motor's terminals, to cut electrical noise that can reset boards |
-| 22 AWG wire | battery and motor power runs (jumper wires are thin for motor current) |
+| 100 nF capacitors (×4) | across each motor's terminals, to cut electrical noise that can reset boards. RBD-1878 (ceramic) and RBD-2024 (film) were both out of stock 2026-12-14 |
 | Perfboard ~7×9 cm | permanent version once the breadboard layout works (breadboards come loose on a moving car) |
 | SG90 ultrasonic mount bracket | holds the sensor on the servo for the radar sweep |
 | Standoffs/screws, zip ties, double-sided tape | mounting |
