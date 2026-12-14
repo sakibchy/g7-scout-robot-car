@@ -38,14 +38,16 @@
 ### Must have
 | Part | Pick | Qty | Price (BDT) | Notes |
 |---|---|---|---|---|
-| Batteries | 2× 18650 Li-ion, genuine (Samsung/LG/Sony/Panasonic) | 2 | | skip if the group already has two matched cells. Avoid "9900 mAh" fakes |
-| Battery holder | 2S (2-cell series) 18650 holder | 1 | | the rocker switch goes in its + lead |
+| Batteries | [RBD-1776 3.7 V 18650 2600 mAh "true capacity"](https://store.roboticsbd.com/battery/1776-37v-18650-rechargeable-battery-2600mah-true-capacity-robotics-bangladesh.html) | 2 | ~380 each | buy both together (matched cells in series). Cheaper: [RBD-3246 Sunford 3000 mAh](https://store.roboticsbd.com/battery-charger/3246-18650-sunford-37v-3000mah-li-ion-battery-button-top-robotics-bangladesh.html), ~270 each. Avoid the generic/recycled cells and the Wasing "2000 mAh" (its page says 960–1500 mAh). **Blocking:** the 9 V PP3 used for the L298N test can't turn both motors |
+| Battery holder | [RBD-1605 2S 18650 holder](https://store.roboticsbd.com/battery-charger/1605-battery-holder-2s-for-18650-battery-robotics-bangladesh.html) | 1 | ~50 | the rocker switch goes in its + lead. The group may already have a multi-cell holder (unidentified, 2026-12-14): a 3× 18650 one works too with 3 cells and a ~55 % PWM cap in `motor.c` |
 | T-SIMCam power lead | USB-A-to-USB-C cable to cut open, **or** a USB-C male breakout board | 1 | | feeds 5 V from the buck into the T-SIMCam's USB-C (it has no 5 V pin) |
 | Coloured band | bright neon green/orange fabric band | 1–2 | any shop | the follow-me target. The tracker is set to green by default |
 
 ### Nice to have
 | Part | Why |
 |---|---|
+| [2S 20A BMS board](https://store.roboticsbd.com/battery-charger/1536-2s-20a-74v-84v-18650-lithium-battery-protection-boardbms-board-standard-robotics-bangladesh.html) | short-circuit and over-discharge protection for the 2S pack, if the cells aren't protected |
+| Female DC jack to screw terminal | bench-test the motors from a 12 V DC wall adapter (e.g. a router's) without cutting its cable |
 | 100 nF ceramic capacitors (×4) | across each motor's terminals, to cut electrical noise that can reset boards |
 | 22 AWG wire | battery and motor power runs (jumper wires are thin for motor current) |
 | Perfboard ~7×9 cm | permanent version once the breadboard layout works (breadboards come loose on a moving car) |
