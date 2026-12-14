@@ -1,8 +1,22 @@
 // Robot car main controller — STM32F103C6 on a "Blue Pill" board (ARM Cortex-M3, 32 KB flash, 10 KB RAM).
-// Step 1: clock to 72 MHz from the 8 MHz crystal and blink the onboard LED (PC13).
+// Step 2b: manual motor control from the laptop over the ST-LINK (no UART needed).
+// The laptop writes g_cmd in RAM through SWD (tools/motor.sh); the firmware runs that command for
+// g_cmd.ms milliseconds (max 3 s) and then stops by itself. Motors are stopped at boot.
 #include "stm32f1xx_hal.h"
+#include "motor.h"
 
 static void clockInit(void);
+
+typedef struct {
+  volatile uint32_t seq;   // laptop bumps this to start a new command
+  volatile int32_t left;   // -1000..1000
+  volatile int32_t right;  // -1000..1000
+  volatile uint32_t ms;    // run time, capped at 3000
+} MotorCmd;
+MotorCmd g_cmd __attribute__((used));
+
+#define LED_ON()  HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_RESET)
+#define LED_OFF() HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_SET)
 
 // HAL's 1 ms time base (HAL_Delay, HAL_GetTick) runs from SysTick.
 void SysTick_Handler(void) { HAL_IncTick(); }
@@ -16,6 +30,7 @@ void Error_Handler(void) {
 int main(void) {
   HAL_Init();
   clockInit();
+  motorInit(); // first, so the motors are stopped as early as possible
 
   __HAL_RCC_GPIOC_CLK_ENABLE();
   GPIO_InitTypeDef g = {0};
@@ -23,13 +38,23 @@ int main(void) {
   g.Mode = GPIO_MODE_OUTPUT_PP;
   g.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOC, &g);
+  LED_OFF();
 
+  uint32_t seen = g_cmd.seq;
   for (;;) {
-    HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
-    HAL_Delay(500);
+    if (g_cmd.seq == seen) { // idle: slow heartbeat blink
+      if ((HAL_GetTick() / 1000) % 2) LED_ON(); else LED_OFF();
+      continue;
+    }
+    seen = g_cmd.seq;
+    uint32_t ms = g_cmd.ms > 3000 ? 3000 : g_cmd.ms;
+    LED_ON();
+    motorSet((int16_t)g_cmd.left, (int16_t)g_cmd.right);
+    uint32_t t0 = HAL_GetTick();
+    while (HAL_GetTick() - t0 < ms && g_cmd.seq == seen) {} // a new command cuts this one short
+    if (g_cmd.seq == seen) { motorBrake(); HAL_Delay(200); motorSet(0, 0); }
   }
 }
-
 // 8 MHz crystal (HSE) x9 PLL = 72 MHz SYSCLK. APB1 is limited to 36 MHz, APB2 runs at 72 MHz.
 // If the crystal doesn't start (some clones), fall back to the internal 8 MHz RC: HSI/2 x16 = 64 MHz.
 static void clockInit(void) {

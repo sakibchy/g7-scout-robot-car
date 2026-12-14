@@ -1,0 +1,74 @@
+#include "motor.h"
+#include "stm32f1xx_hal.h"
+
+#define PWM_TOP 1000 // duty steps; 1 MHz timer tick / 1000 = 1 kHz PWM
+
+static TIM_HandleTypeDef tim2;
+
+// One motor: direction pins + PWM channel. Positive = forward (INa high, INb low).
+// If a wheel turns the wrong way, swap that motor's wires at the L298N (or flip the sign here).
+static void setOne(uint16_t inA, uint16_t inB, uint32_t channel, int16_t speed) {
+  if (speed > PWM_TOP) speed = PWM_TOP;
+  if (speed < -PWM_TOP) speed = -PWM_TOP;
+  if (speed > 0) {
+    HAL_GPIO_WritePin(GPIOB, inB, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(GPIOB, inA, GPIO_PIN_SET);
+  } else if (speed < 0) {
+    HAL_GPIO_WritePin(GPIOB, inA, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(GPIOB, inB, GPIO_PIN_SET);
+    speed = -speed;
+  } else {
+    HAL_GPIO_WritePin(GPIOB, inA | inB, GPIO_PIN_RESET); // coast
+  }
+  __HAL_TIM_SET_COMPARE(&tim2, channel, (uint32_t)speed);
+}
+
+void motorSet(int16_t left, int16_t right) {
+  setOne(GPIO_PIN_12, GPIO_PIN_13, TIM_CHANNEL_1, left);
+  setOne(GPIO_PIN_14, GPIO_PIN_15, TIM_CHANNEL_2, right);
+}
+
+void motorBrake(void) {
+  // L298N brake: both IN pins equal with enable high -> motor terminals shorted together.
+  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_12 | GPIO_PIN_13 | GPIO_PIN_14 | GPIO_PIN_15, GPIO_PIN_SET);
+  __HAL_TIM_SET_COMPARE(&tim2, TIM_CHANNEL_1, PWM_TOP);
+  __HAL_TIM_SET_COMPARE(&tim2, TIM_CHANNEL_2, PWM_TOP);
+}
+
+void motorInit(void) {
+  __HAL_RCC_GPIOA_CLK_ENABLE();
+  __HAL_RCC_GPIOB_CLK_ENABLE();
+  __HAL_RCC_TIM2_CLK_ENABLE();
+
+  // Direction pins: outputs, start low (coast).
+  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_12 | GPIO_PIN_13 | GPIO_PIN_14 | GPIO_PIN_15, GPIO_PIN_RESET);
+  GPIO_InitTypeDef g = {0};
+  g.Pin = GPIO_PIN_12 | GPIO_PIN_13 | GPIO_PIN_14 | GPIO_PIN_15;
+  g.Mode = GPIO_MODE_OUTPUT_PP;
+  g.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(GPIOB, &g);
+
+  // PA0/PA1: TIM2 CH1/CH2 outputs (alternate function push-pull).
+  g.Pin = GPIO_PIN_0 | GPIO_PIN_1;
+  g.Mode = GPIO_MODE_AF_PP;
+  HAL_GPIO_Init(GPIOA, &g);
+
+  // TIM2 runs at 72 MHz (APB1 = 36 MHz, timer clock doubled). /72 -> 1 MHz tick, /1000 -> 1 kHz PWM.
+  tim2.Instance = TIM2;
+  tim2.Init.Prescaler = 72 - 1;
+  tim2.Init.CounterMode = TIM_COUNTERMODE_UP;
+  tim2.Init.Period = PWM_TOP - 1;
+  tim2.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
+  tim2.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_ENABLE;
+  if (HAL_TIM_PWM_Init(&tim2) != HAL_OK) return;
+
+  TIM_OC_InitTypeDef oc = {0};
+  oc.OCMode = TIM_OCMODE_PWM1;
+  oc.Pulse = 0; // 0 % duty: stopped
+  oc.OCPolarity = TIM_OCPOLARITY_HIGH;
+  oc.OCFastMode = TIM_OCFAST_DISABLE;
+  HAL_TIM_PWM_ConfigChannel(&tim2, &oc, TIM_CHANNEL_1);
+  HAL_TIM_PWM_ConfigChannel(&tim2, &oc, TIM_CHANNEL_2);
+  HAL_TIM_PWM_Start(&tim2, TIM_CHANNEL_1);
+  HAL_TIM_PWM_Start(&tim2, TIM_CHANNEL_2);
+}
