@@ -16,6 +16,8 @@ enum { MODE_IDLE = 1, MODE_MANUAL = 2 }; // numbers match docs/protocol.md
 #define LINK_TIMEOUT_MS 200   // no valid frame for this long -> stop (camera/app disconnected)
 #define SLEW_PER_MS     5     // speed change limit: 0 -> full (1000) takes 200 ms, softens current spikes
 #define DEADBAND        5     // joystick |value| below this (of 100) counts as 0
+#define OBSTACLE_STOP_CM 20   // closer than this: no forward driving (reverse and spinning still allowed)
+#define OBSTACLE_SLOW_CM 50   // between STOP and SLOW: forward speed scaled down linearly
 
 // Laptop command over SWD (tools/motor.sh). Only honoured in Idle.
 typedef struct {
@@ -30,7 +32,8 @@ MotorCmd g_cmd __attribute__((used));
 typedef struct {
   volatile uint32_t mode;
   volatile int32_t left, right;   // speeds actually sent to the motors, -1000..1000
-  volatile uint32_t stopReason;   // 0 driving/idle, 1 link lost, 2 app not alive, 3 E-STOP
+  volatile uint32_t stopReason;   // 0 driving/idle, 1 link lost, 2 app not alive, 3 E-STOP, 4 obstacle (forward blocked)
+  volatile uint32_t obstacle;     // 1 while the obstacle rule is limiting forward speed
 } DriveState;
 DriveState g_drive __attribute__((used));
 
@@ -48,8 +51,11 @@ void Error_Handler(void) {
 
 static int32_t clamp(int32_t v, int32_t lo, int32_t hi) { return v < lo ? lo : v > hi ? hi : v; }
 
-// Move cur toward target by at most step.
+// Move cur toward target by at most step when speeding up. Slowing down (toward 0) is immediate,
+// so stops (obstacle, E-STOP) are never delayed by the ramp.
 static int32_t slew(int32_t cur, int32_t target, int32_t step) {
+  int32_t ac = cur < 0 ? -cur : cur, at = target < 0 ? -target : target;
+  if ((cur >= 0) == (target >= 0) && at <= ac) return target;
   if (target > cur + step) return cur + step;
   if (target < cur - step) return cur - step;
   return target;
@@ -79,6 +85,15 @@ static void manualStep(uint32_t dtMs) {
   int32_t t = f->throttle, s = f->steer;
   if (t > -DEADBAND && t < DEADBAND) t = 0;
   if (s > -DEADBAND && s < DEADBAND) s = 0;
+
+  // Obstacle rule (front ultrasonic): slow down from 50 cm, no forward motion under 20 cm.
+  // Reverse and turning on the spot stay allowed so the driver can get away. 255 = nothing in range.
+  uint32_t d = sonarDistCm();
+  g_drive.obstacle = 0;
+  if (t > 0 && d < OBSTACLE_SLOW_CM) {
+    g_drive.obstacle = 1;
+    t = d <= OBSTACLE_STOP_CM ? 0 : t * (int32_t)(d - OBSTACLE_STOP_CM) / (OBSTACLE_SLOW_CM - OBSTACLE_STOP_CM);
+  }
   // Steer right (+) speeds up the left wheel and slows the right one.
   int32_t l = clamp((t + s) * 10, -1000, 1000);
   int32_t r = clamp((t - s) * 10, -1000, 1000);
@@ -86,7 +101,7 @@ static void manualStep(uint32_t dtMs) {
   int32_t step = SLEW_PER_MS * (int32_t)dtMs;
   g_drive.left = slew(g_drive.left, l, step);
   g_drive.right = slew(g_drive.right, r, step);
-  g_drive.stopReason = 0;
+  g_drive.stopReason = (g_drive.obstacle && t == 0) ? 4 : 0;
   motorSet((int16_t)g_drive.left, (int16_t)g_drive.right);
 }
 
@@ -148,7 +163,8 @@ int main(void) {
 
     if (now - lastTx >= 100) {         // telemetry, 10 Hz (sensors not wired yet: placeholders)
       lastTx = now;
-      LinkTelemetry t = {.mode = (uint8_t)g_drive.mode, .flags = 0, .distCm = sonarDistCm(), .batt01V = 0,
+      LinkTelemetry t = {.mode = (uint8_t)g_drive.mode, .flags = g_drive.obstacle ? 0x01 : 0, /* bit0 obstacle */
+                         .distCm = sonarDistCm(), .batt01V = 0,
                          .servoDeg = 255, .lineBits = 0};
       linkSendTelemetry(&t);
     }

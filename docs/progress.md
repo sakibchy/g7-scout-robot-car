@@ -17,7 +17,7 @@ Pin plan: [`../hardware/pinmap.md`](../hardware/pinmap.md).
 | 5 | Buck 5 V → T-SIMCam (USB-C lead) | T-SIMCam on battery | ⏳ lead in the cart | — |
 | 6 | STM32 ↔ OLED (I2C, B6/B7) | screen on the car | ⬜ | test: needs the OLED size/pins |
 | 7 | STM32 ↔ 4×4 keypad | mode select on the car | ⬜ | after the OLED |
-| 8 | STM32 ↔ HC-SR04 + servo (A11/A8, A6) | obstacle avoidance, radar sweep | 🟡 HC-SR04 ✅ 2026-12-15 (TIM1 input capture, ±1 cm) | servo next (needs 5 V); obstacle stop in Manual |
+| 8 | STM32 ↔ HC-SR04 + servo (A11/A8, A6) | obstacle avoidance, radar sweep | 🟡 HC-SR04 ✅ 2026-12-15 (TIM1 input capture, ±1 cm) | servo next (needs 5 V) for the radar sweep |
 | 9 | STM32 ↔ 5-channel line sensor | Line mode | ⬜ | |
 | 10 | Battery → A4 (20k/10k divider) | battery level on the phone | ⬜ | needs the battery |
 
@@ -30,6 +30,7 @@ Pin plan: [`../hardware/pinmap.md`](../hardware/pinmap.md).
 | T-SIMCam firmware (camera, WiFi, phone page, colour tracker, OTA) | ✅ | flash over WiFi: `pio run -e ota -t upload --upload-port 192.168.0.200` |
 | Manual mode (phone joystick drives) | ✅ firmware 2026-12-15 | tested to the motor outputs; real driving needs #2 soldered + #3/#4 |
 | Safety stops: E-STOP, phone closed, link lost (200 ms) | ✅ all three tested 2026-12-15 | |
+| Obstacle rule in Manual (front ultrasonic) | ✅ 2026-12-15 | under 20 cm forward blocked, 20–50 cm slowed; reverse/turning allowed; telemetry flag bit0 |
 | Idle mode + laptop motor pulses (`stm32/tools/motor.sh`) | ✅ | |
 | Mode menu (keypad + OLED) | ⬜ | needs #6, #7 |
 | Obstacle mode | ⬜ | needs #8 |
