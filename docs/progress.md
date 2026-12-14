@@ -18,7 +18,7 @@ Pin plan: [`../hardware/pinmap.md`](../hardware/pinmap.md).
 | 6 | STM32 ↔ OLED (I2C, B6/B7) | screen on the car | ⬜ | test: needs the OLED size/pins |
 | 7 | STM32 ↔ 4×4 keypad | mode select on the car | ⬜ | after the OLED |
 | 8 | STM32 ↔ HC-SR04 + servo (A11/A8, A6) | obstacle avoidance, radar sweep | 🟡 HC-SR04 ✅ 2026-12-15 (TIM1 input capture, ±1 cm) | servo next (needs 5 V) for the radar sweep |
-| 9 | STM32 ↔ 5-channel line sensor (A15, B3, B4, B5, B8) | Line mode | 🟡 wired, all 5 channels read, polarity confirmed (2026-12-15) | mount 3–6 mm above floor, black tape track, calibrate; then the black/white test |
+| 9 | STM32 ↔ 5-channel line sensor (A15, B3, B4, B5, B8) | Line mode | ✅ 2026-12-15: all 5 channels, polarity right, single-channel tape detection | rigid mount ~3 mm above the floor (it rocks otherwise); then Line mode code |
 | 10 | Battery → A4 (20k/10k divider) | battery level on the phone | ⬜ | needs the battery |
 
 **Critical path:** 3 + 4 + 5 (power and motors), all waiting on the RoboticsBD order.

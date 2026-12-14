@@ -41,8 +41,11 @@ Source: https://store.roboticsbd.com/sensors/1207-line-following-sensor-5-array-
    nearly flat did all 5 see white. So in practice the threshold is near the low end of the 0.5–1 cm spec.
 5. **Marker ink:** a black marker line was not seen as black (IR reflects off many inks). Use **black electrical
    tape** or a laser-printed line.
-6. **Black-tape test:** not conclusive yet: at the heights tried, white paper already read "black", so the tape
-   couldn't stand out.
+6. **Black-tape test: passed** (on ~2–3 mm coin shims, tape running front-to-back, paper slid sideways). Single-channel
+   detections seen: `00100` (tape under S3 only) and `00110` (tape between S3 and S4); all white `00000` with the tape away.
+   Earlier attempts failed because the sensor was too high, and because the tape lay along the sensor row.
+   The run also showed a repeating all-black flash (~every 1.5 s): the board rocking or lifting as the paper slid. With a
+   range this short, 1–2 mm of lift reads as black, so **the sensor needs a rigid mount**.
 7. JTAG freed correctly: AFIO_MAPR = 0x02000000 (SWJ_CFG = 010: JTAG off, **SWD still on**; the ST-LINK keeps working).
    Pin config: GPIOA_CRH = 0x488424B4 (PA15 = 0x4 floating input), GPIOB_CRL = 0x44444444 (PB3/4/5 floating inputs),
    GPIOB_CRH = 0x22224444 (PB8 floating input; PB12–15 motor outputs).
