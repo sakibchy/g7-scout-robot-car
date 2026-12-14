@@ -36,6 +36,7 @@ The STM32 makes every driving decision. The camera board only reports where the 
 - Never commit passwords or API keys. Put them in a `secrets.h`, which is gitignored.
 - If you change the UART protocol, update `docs/protocol.md` and both firmwares in the same commit.
 - Update `hardware/pinmap.md` before wiring a pin.
+- Update `docs/progress.md` when a connection or feature changes status.
 
 ## Team
 
@@ -46,4 +47,3 @@ The STM32 makes every driving decision. The camera board only reports where the 
 | Jubayed Ahmed Sahel | 2221173042 |
 | Khadiza Tabassum | 2311797042 |
 | Ayesha Hossain | 2312918042 |
-- Update `docs/progress.md` when a connection or feature changes status.
