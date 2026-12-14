@@ -46,4 +46,4 @@ Pin plan: [`../hardware/pinmap.md`](../hardware/pinmap.md).
 
 ## Log
 - **2026-12-14:** STM32 identified (F103C6), blink and clock verified. L298N bench test; STM32 drives IN1–IN4. 9 V battery too weak → power parts put in the cart.
-- **2026-12-15:** UART link working on IO45/IO46. Manual mode written; all three safety stops tested. `wiring-tested.md` written.
+- **2026-12-15:** UART link working on IO45/IO46. Manual mode written; all three safety stops tested. `wiring-tested.md` written. Link probe: 20.0 / 10.0 frames/s with 0 errors while contact held (`hardware/probes/uart-link-2026-12-15.md`).
