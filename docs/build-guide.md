@@ -69,7 +69,7 @@ The L298N's 5V-EN jumper stays on, and its 5 V terminal stays **unconnected**.
 - [ ] Assemble the chassis: motors, wheels, caster
 - [ ] Solder wires to the motor tabs if they're bare. Optional: a 100 nF cap across each motor's tabs
 - [ ] Plan where everything goes: battery low and central, L298N near the motors, camera at the front, facing forward
-- [ ] Line sensor at the front underneath, about 1 cm above the floor
+- [ ] Line sensor at the front underneath, **3–6 mm** above the floor and level (measured 2026-12-15: its range is short; see `../hardware/probes/line-sensor-2026-12-15.md`)
 
 ### Phase 2: Power (nothing else connected)
 - [ ] Charge both cells. Each should read about 4.2 V when full
@@ -139,7 +139,7 @@ Pins are in [`../hardware/pinmap.md`](../hardware/pinmap.md); that table wins if
 
 - **Caster at the front, drive wheels at the back.** The line sensor then sits well ahead of the wheels (smoother line following).
 - **Lower deck:** battery holder low over the rear wheels, L298N near the motors, buck (display up), power switch at the edge,
-  line sensor underneath at the front, 5–15 mm above the floor.
+  line sensor underneath at the front, 3–6 mm above the floor.
 - **Upper deck** on 30–40 mm M3 standoffs: breadboard with the Blue Pill (ST-LINK reachable), OLED and keypad where you can
   reach them, servo + ultrasonic at the front edge, IR sensor at the front, T-SIMCam on a 10–15 cm mast tilted slightly up.
 - Mount the T-SIMCam on foam tape (less motor noise in the mic). Twist motor wire pairs and keep them away from it.
