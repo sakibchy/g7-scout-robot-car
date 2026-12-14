@@ -1,6 +1,7 @@
 # Pin map
 
 Before wiring anything, update this table. Mark each pin's status as **planned**, **wired** or **tested**.
+What has actually been tested, how we checked it, and the gotchas we hit: [`wiring-tested.md`](wiring-tested.md).
 
 ## T-SIMCam (ESP32-S3, V1.3)
 
@@ -10,7 +11,7 @@ Nearly every GPIO is wired to something on the board. The only ones we use exter
 |---|---|---|
 | IO45 (6-pin header) | UART TX → STM32 PA10 (RX) | **tested** 2026-12-15 (P1 43/44 is a JST socket; Mini PCIe slot empty) |
 | IO46 (6-pin header) | UART RX ← STM32 PA9 (TX) | **tested** 2026-12-15 |
-| GND | common ground with STM32 | planned |
+| GND | common ground with STM32 (G) | **tested** 2026-12-15 (header not soldered yet: solder IO45/IO46/GND) |
 | USB-C | 5 V from the buck (no 5 V pin on this board) | planned |
 
 Internal (fixed by the board): camera GPIO4–17, IR-cut GPIO18, power-enable GPIO1, SD 38–40/47, mic 2/41/42, USB 19/20. For the full verified map, see [`tsimcam-board.md`](tsimcam-board.md).
@@ -31,8 +32,8 @@ PA15, PB3 and PB4 are JTAG pins by default: the firmware must disable JTAG (keep
 | OLED SCL / SDA | PB6 / PB7 | I2C1 | pull-ups may be 5 V if OLED is on 5 V; PB6/PB7 are tolerant | planned |
 | L298N ENA (left speed) | **PA0** | **TIM2_CH1** PWM ~1 kHz | no (output) | planned |
 | L298N ENB (right speed) | **PA1** | **TIM2_CH2** PWM | no (output) | planned |
-| L298N IN1 / IN2 (left dir) | PB12 / PB13 | GPIO out | no | planned |
-| L298N IN3 / IN4 (right dir) | PB14 / PB15 | GPIO out | no | planned |
+| L298N IN1 / IN2 (left dir) | PB12 / PB13 | GPIO out | no | **tested** 2026-12-14 |
+| L298N IN3 / IN4 (right dir) | PB14 / PB15 | GPIO out | no | **tested** 2026-12-14 |
 | Servo signal | PA6 | TIM3_CH1 PWM 50 Hz | no | planned |
 | Ultrasonic ECHO | PA8 | TIM1_CH1 input capture | **yes** (PA8 is tolerant) | planned |
 | Ultrasonic TRIG | PA11 | GPIO out (10 µs pulse) | no | planned |
