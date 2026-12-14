@@ -23,7 +23,7 @@ Source: https://store.roboticsbd.com/sensors/1207-line-following-sensor-5-array-
 | Pins (in order) | VCC, GND, OUT1 … OUT5 |
 | Indicators | a status LED on each sensor ("for the detection of black line") |
 | Size / weight | 100 × 20 × 12 mm, 16 g, 3 mm mounting holes |
-| Sensitivity knobs | **not mentioned on the page.** A 74HC14 design normally has a fixed threshold. Check the actual board for blue trimmers |
+| Sensitivity knobs | **none**: confirmed on our board 2026-12-15. The threshold is fixed by the 74HC14 Schmitt trigger; **height and surface are the only adjustments** |
 | Calibration | only a seller reply to a review: "calibrate the sensor using white and black paper" |
 | Reviews | several say sensing distance is short or channels don't detect: matches what we saw |
 
@@ -52,10 +52,11 @@ Source: https://store.roboticsbd.com/sensors/1207-line-following-sensor-5-array-
   guide assumed. Check it over the real floor and track.
 - Track: black electrical tape at least 15 mm wide (≥ the 15 mm sensor spacing, so the line is always under at least one sensor)
   on a white or light, matte surface. Glossy surfaces and sunlight reduce contrast.
-- Calibrate on the car: every status LED must show "white" over the floor and change over the tape. If the board has
-  trimmers, set each one just past the point where its LED switches on over white.
+- "Calibrating" this board = **choosing the height**: lower it until every channel reads white (0) over the floor,
+  then check each one reads black (1) over the tape. If one channel still won't see white, that sensor sits higher
+  (shim that end) or is weaker. Glossy black tape can look white to IR: matte tape works best.
+- Software side: all five reading 1 = no floor seen (lifted, or off the track). Line mode should treat that as "line lost", not "all black".
 
 ## Still unknown (check on the board)
-- Are there trimmers (blue knobs)? One or five? (The page doesn't mention any; the user reported turning "knobs".)
 - Status LED behaviour: on over white or over black?
 - Supply current (needs a multimeter).
