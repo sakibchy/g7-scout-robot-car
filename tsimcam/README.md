@@ -217,7 +217,7 @@ not follow-me.
    - Work: the tracker would have to convert the colours. About 1 hour, low priority.
 3. **Fit an OV2640 camera** (RoboticsBD RBD-1976, about 480 BDT). It is detected automatically, with no code change.
    It gives hardware JPEG (freeing the CPU), HD video, and the camera the firmware was first tuned on.
-4. **Control over the internet (later).**
+4. **Control over the internet (later, not needed for the demo).** The demo is shown in person, using the car's own WiFi.
    - Simplest and private: Tailscale on an always-on laptop at home, routing to the car's network. No firmware change.
    - Alternatives: Cloudflare Tunnel with a login, or a 4G modem (for example a SIM7600) in the Mini PCIe slot.
    - Never open a port to the car on the home router.
