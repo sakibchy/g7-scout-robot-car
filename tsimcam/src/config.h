@@ -74,6 +74,7 @@
 
 // ---------------- Timing / safety ----------------
 #define APP_TIMEOUT_MS     500   // no /cmd from app for this long -> app_alive = 0
+#define DRIVER_FREE_MS     1000  // driver idle (no stick input) or gone this long -> another page may take over
 #define TARGET_TIMEOUT_MS  300   // detection older than this -> target invalid
 #define DET_TIMEOUT_MS     500   // ML detection older than this -> not sent
 #define MODE_REQ_MS        1000  // how long to keep sending a mode request

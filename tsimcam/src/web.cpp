@@ -56,7 +56,7 @@ static float chipTempC() {                        // the S3 sensor is reconfigur
   return t;
 }
 
-static esp_err_t sendStatus(httpd_req_t *req) {
+static esp_err_t sendStatus(httpd_req_t *req, int drv = 0) {
   uint32_t now = millis();
   lock(); Shared s = g; unlock();
   bool tgt = s.target.valid && now - s.target.t_ms < TARGET_TIMEOUT_MS;
@@ -66,7 +66,7 @@ static esp_err_t sendStatus(httpd_req_t *req) {
     "{\"fps\":%.1f,\"tfps\":%.1f,"
     "\"tgt\":{\"v\":%d,\"x\":%d,\"sz\":%u,\"px\":%u,\"b\":[%u,%u,%u,%u]},"
     "\"det\":{\"v\":%d,\"cls\":%u,\"x\":%d,\"sz\":%u,\"conf\":%u},"
-    "\"app\":{\"alive\":%d,\"t\":%d,\"s\":%d,\"e\":%d,\"m\":%u,\"agent\":%ld},"
+    "\"app\":{\"alive\":%d,\"t\":%d,\"s\":%d,\"e\":%d,\"m\":%u,\"agent\":%ld,\"drv\":%d},"
     "\"stm\":{\"v\":%d,\"mode\":%u,\"flags\":%u,\"dist\":%u,\"batt\":%.1f,\"servo\":%u,\"line\":%u,\"ok\":%lu,\"bad\":%lu},"
     "\"tx\":%lu,"
     "\"cfg\":{\"hmin\":%u,\"hmax\":%u,\"smin\":%u,\"vmin\":%u,\"minpx\":%u,\"ir\":%d,\"vflip\":%d,\"hmirror\":%d,\"hd\":%d},"
@@ -77,7 +77,7 @@ static esp_err_t sendStatus(httpd_req_t *req) {
     tgt, s.target.x, s.target.size, s.target.pixels, s.target.bx0, s.target.by0, s.target.bx1, s.target.by1,
     s.det.valid && now - s.det.t_ms < DET_TIMEOUT_MS, s.det.cls, s.det.x, s.det.size, s.det.conf,
     alive, s.cmd.throttle, s.cmd.steer, s.cmd.estop, s.cmd.mode_req,
-    (long)(s.cmd.agent_until && (int32_t)(s.cmd.agent_until - now) > 0 ? (int32_t)(s.cmd.agent_until - now) : 0),
+    (long)(s.cmd.agent_until && (int32_t)(s.cmd.agent_until - now) > 0 ? (int32_t)(s.cmd.agent_until - now) : 0), drv,
     s.tele.valid, s.tele.mode, s.tele.flags, s.tele.dist_cm, s.tele.batt_dv / 10.0f, s.tele.servo_deg, s.tele.line,
     (unsigned long)s.tele.rx_ok, (unsigned long)s.tele.rx_bad,
     (unsigned long)s.tx_frames,
@@ -105,21 +105,48 @@ static esp_err_t hIndex(httpd_req_t *req) {
   return httpd_resp_send(req, PAGE_HTML, sizeof(PAGE_HTML) - 1);
 }
 
+// /cmd?t=&s=&c=<page id>[&e=1][&r=1][&m=]   t/s -100..100, e=1 press E-STOP, r=1 release it, m = mode request.
+// One page drives at a time: the first page to move the stick gets the drive slot. Another page can take
+// over once the driver has been idle (no stick input) or gone for DRIVER_FREE_MS. Other pages can watch,
+// press E-STOP and release it, but their stick input is ignored while someone else drives.
+// E-STOP is latched: a heartbeat never clears it, only an explicit r=1.
 static esp_err_t hCmd(httpd_req_t *req) {
-  char q[96]; getQuery(req, q, sizeof q);
-  int t = 0, s = 0, e = 0, m = 0;
-  qInt(q, "t", &t); qInt(q, "s", &s); qInt(q, "e", &e);
+  char q[112]; getQuery(req, q, sizeof q);
+  int t = 0, s = 0, e = 0, r = 0, m = 0, c = 0;
+  qInt(q, "t", &t); qInt(q, "s", &s); qInt(q, "e", &e); qInt(q, "r", &r); qInt(q, "c", &c);
   bool hasMode = qInt(q, "m", &m) && m >= MODE_IDLE && m <= MODE_FOLLOW;
+  uint32_t id = c ? (uint32_t)c : 0xFFFFFFFFu;           // pages without an id share one slot
+  t = constrain(t, -100, 100); s = constrain(s, -100, 100);
+  bool wants = t || s;
   uint32_t now = millis();
+  int drv;
   lock();
-  g.cmd.throttle = constrain(t, -100, 100);
-  g.cmd.steer = constrain(s, -100, 100);
-  g.cmd.estop = e != 0;
-  if (g.cmd.estop || t || s) g.cmd.agent_until = 0;   // E-STOP or a human driving cancels any agent pulse
-  if (hasMode) { g.cmd.mode_req = m; g.cmd.mode_t_ms = now; }
-  g.cmd.t_ms = now;
+  AppCmd &k = g.cmd;
+  if (e) { k.estop = true; k.agent_until = 0; }
+  else if (r) k.estop = false;
+  bool gone = !k.driver || now - k.drv_seen > DRIVER_FREE_MS;
+  bool idle = now - k.drv_input > DRIVER_FREE_MS;
+  if (id != k.driver && wants && (gone || idle)) {        // take the free drive slot
+    k.driver = id; k.drv_input = now;
+  }
+  if (id == k.driver) {
+    k.drv_seen = now;
+    if (wants) k.drv_input = now;
+    k.throttle = t; k.steer = s;
+    k.t_ms = now;
+    if (wants) k.agent_until = 0;                          // a human driving cancels any agent pulse
+    if (hasMode) { k.mode_req = m; k.mode_t_ms = now; }
+    drv = 1;
+  } else if (gone) {                                       // nobody drives: keep the app alive, stopped
+    k.driver = 0; k.throttle = 0; k.steer = 0;
+    k.t_ms = now;
+    if (hasMode) { k.mode_req = m; k.mode_t_ms = now; }
+    drv = 0;
+  } else {
+    drv = 2;                                               // someone else drives: watch only
+  }
   unlock();
-  return sendStatus(req);
+  return sendStatus(req, drv);
 }
 
 static esp_err_t hStatus(httpd_req_t *req) { return sendStatus(req); }

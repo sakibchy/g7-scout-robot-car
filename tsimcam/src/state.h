@@ -25,10 +25,13 @@ struct Detection {         // from an on-board ML model (none yet: always invali
 struct AppCmd {
   int8_t   throttle = 0;   // -100..100
   int8_t   steer = 0;      // -100..100
-  bool     estop = false;
+  bool     estop = false;  // latched: set by any page, cleared only by an explicit release
   uint8_t  mode_req = 0;   // MODE_* or 0
   uint32_t mode_t_ms = 0;
-  uint32_t t_ms = 0;       // last /cmd from the app
+  uint32_t t_ms = 0;       // last /cmd from the driving page (or from any page while nobody drives)
+  uint32_t driver = 0;     // client id of the page holding the drive slot (0 = none)
+  uint32_t drv_seen = 0;   // last /cmd from the driver
+  uint32_t drv_input = 0;  // last non-zero stick input from the driver
   int8_t   agent_t = 0, agent_s = 0;   // remote agent pulse (see /agent)
   uint32_t agent_until = 0;            // millis() when the pulse ends; 0 = none
 };

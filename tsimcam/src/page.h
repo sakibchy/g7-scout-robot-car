@@ -407,7 +407,7 @@ const root=document.documentElement;
 const NAMES=['--','Idle','Manual','Line','Avoid','Follow'];
 const THEMES={graphite:{stop:'Emergency stop',drive:'pad',tc:'#0b0c0e'},cockpit:{stop:'Stop',drive:'stick',tc:'#000000'},
   swiss:{stop:'Stop',drive:'pad',tc:'#f4f4f1'},console:{stop:'■ E-STOP  [space]',drive:'pad',tc:'#0a0a0a'}};
-let thr=0,st=0,estop=0,pendMode=0,pendShow=0,pendT=0,showMask=false,wasOffline=false,camT=0,col={};
+let thr=0,st=0,estop=0,estopReq=0,drvState=0,pendMode=0,pendShow=0,pendT=0,showMask=false,wasOffline=false,camT=0,col={};
 const store=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
 const load=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};
 
@@ -456,7 +456,10 @@ function drawSonar(){
 }
 
 // ---- status render (10 Hz)
+const CID=(()=>{try{let v=+sessionStorage.getItem('rc.cid');if(!v){v=(crypto.getRandomValues(new Uint32Array(1))[0]%2000000000)+1;sessionStorage.setItem('rc.cid',v);}return v;}catch(e){return (Date.now()%2000000000)+1;}})();
 function render(j){
+  if(!estopReq&&!!j.app.e!==!!estop){estop=j.app.e?1:0;showStop();}
+  drvState=j.app.drv||0;
   const now=Date.now(),theme=root.dataset.theme;
   pill($('cLink'),'online','ok');
   pill($('cStm'),j.stm.v?'STM32':'no STM32',j.stm.v?'ok':'bad');
@@ -493,7 +496,8 @@ function render(j){
 
   // alerts (STM32 flags: bit0 obstacle stop, bit1 line lost, bit2 low battery)
   const a=[];
-  if(estop)a.push(['E-STOP active',0]);
+  if(estop)a.push(['E-STOP active \u2014 tap the stop button to release',0]);
+  if(drvState===2)a.push([(thr||st)?'Another phone is driving \u2014 wait until it lets go':'Watching \u2014 another phone is driving',1]);
   if(j.app.agent>0)a.push(['Claude driving \u2014 press stop or the pad to take over',1]);
   if(!j.stm.v)a.push(['STM32 not responding',1]);
   if(j.stm.v&&(j.stm.flags&1))a.push(['Obstacle — stopped',0]);
@@ -571,7 +575,8 @@ $('bGClear').onclick=async()=>{await fetch('/guard?clear=1');gSeen=Math.max(gEv,
 
 async function tick(){
   try{
-    let q=`/cmd?t=${thr}&s=${st}&e=${estop}`;
+    let q=`/cmd?t=${thr}&s=${st}&c=${CID}`;
+    if(estopReq===1)q+='&e=1';else if(estopReq===2)q+='&r=1';estopReq=0;
     if(pendMode){q+=`&m=${pendMode}`;pendMode=0;}
     const r=await fetch(q,{cache:'no-store'});render(await r.json());
     if(wasOffline){wasOffline=false;camConnect();}
@@ -614,7 +619,9 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0;keyDrive();});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0;drive(0,0);});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)drive(0,0);});
-function toggleStop(){estop^=1;$('estop').classList.toggle('on',!!estop);stopLabel();buzz();}
+// E-STOP is latched on the car: pressing sets it for every page, only an explicit release clears it.
+function toggleStop(){estopReq=estop?2:1;estop=estop?0:1;showStop();buzz();}
+function showStop(){$('estop').classList.toggle('on',!!estop);stopLabel();}
 $('estop').onclick=toggleStop;
 // ---- mask view
 function toggleMask(){showMask=!showMask;$('mask').hidden=!showMask;

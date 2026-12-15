@@ -96,7 +96,7 @@ so it scans again. To find the car's address, look in the hotspot's list of conn
 | Address | What it is |
 |---|---|
 | `/` | the control page |
-| `/cmd?t=&s=&e=&m=` | drive command and "still connected" signal. t and s go from -100 to 100, e is 0 or 1 (E-STOP), m is a mode from 1 to 5. Returns the status. A phone app should call this about every 100 ms |
+| `/cmd?t=&s=&c=&e=1&r=1&m=` | drive command and "still connected" signal, about every 100 ms. t and s go from -100 to 100; c is the page's own id; e=1 presses E-STOP, r=1 releases it; m is a mode from 1 to 5. Returns the status, with `app.drv`: 0 nobody drives, 1 this page drives, 2 another page drives |
 | `/status` | status as JSON |
 | `/config?hmin=&hmax=&smin=&vmin=&minpx=&ir=&vflip=&hmirror=&save=1` | tracker settings. `save=1` stores them permanently |
 | `:81/stream` | the video stream |
@@ -117,6 +117,18 @@ The control page has four looks. Switch them from the menu at the top (or press 
 Driving uses a 3x3 pad or a joystick (switch with **Pad / Stick** in the Drive card).
 All themes use fonts already on the board, because the car's WiFi has no internet.
 
+
+## Several phones at once
+
+- **One driver at a time.** The first page to move the stick gets the drive slot. Other pages can watch;
+  their stick input is ignored and they see "another phone is driving".
+- **Taking over:** once the driver has let go of the stick, or closed its page, for 1 second (`DRIVER_FREE_MS`),
+  another page can take over by moving its stick.
+- **E-STOP is latched.** Any page can press it, and it stays on for every page until someone presses Release.
+  A page's normal heartbeat never clears it.
+- If the driving page disappears mid-drive, "app alive" drops within 0.5 s and the STM32 stops the car.
+
+Tested 2026-12-15 with two simulated pages.
 
 ## Letting a program drive (for example Claude)
 

@@ -84,6 +84,7 @@ A divider made from 10 kΩ resistors into A4. Needs the battery.
 | T-SIMCam firmware | Done | camera, WiFi, phone page, colour tracker, updates over WiFi |
 | Manual mode (drive from the phone) | Done | tested up to the motor outputs; real driving needs connections 2, 3 and 4 |
 | Safety stops | Done | E-STOP, phone page closed, link lost for 200 ms: all three tested |
+| Several phones at once | Done | one driver at a time, takeover after 1 s idle, E-STOP latched until released (2026-12-15) |
 | Obstacle rule in Manual | Done | no forward driving under 20 cm, slower from 50 cm; reverse still allowed |
 | Idle mode and laptop motor test | Done | `stm32/tools/motor.sh` |
 | Radar view on the phone | Partly done | phone page ready; needs the servo (connection 8) |
@@ -100,7 +101,6 @@ A divider made from 10 kΩ resistors into A4. Needs the battery.
 2. Receive the RoboticsBD order (placed, waiting for delivery).
 3. Find a soldering iron. The BMS needs soldering too.
 4. Buy locally: zip ties and a bright green band.
-5. Later: fix multi-phone control. Right now the last phone to send wins, so one open page can cancel another's E-STOP.
 
 
 ## Log
@@ -117,3 +117,5 @@ A divider made from 10 kΩ resistors into A4. Needs the battery.
 - Obstacle rule added to Manual mode and tested.
 - Line sensor wired and tested. Short range; needs a firm, low mount ([report](../hardware/probes/line-sensor-2026-12-15.md)).
 - Wrote `wiring-tested.md`.
+- Multi-phone fix on the T-SIMCam: one driver at a time, latched E-STOP. Tested with two simulated pages.
+- T-SIMCam can join a phone hotspot (second known network); with no known network it runs its own WiFi only.

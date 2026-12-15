@@ -260,8 +260,6 @@ The motors slow down as the battery drains (the L298N loses about 2 V), so tune 
 **HC-05 Bluetooth (optional):** backup control or a debug console on USART2 (PA2/PA3).
 It needs the keypad rows moved, so it conflicts with the corner-ultrasonic layout.
 
-**Multi-phone control:** right now the last page to send wins, so a second open page can cancel another's E-STOP.
-Planned fix: an E-STOP that stays latched, and one driver at a time.
-Until then, keep **only one** control page open while the car can move.
+**Multi-phone control:** fixed 2026-12-15. One driver at a time, and E-STOP stays latched until someone presses Release.
 
 **Batteries:** decided 2026-12-14. 2 x Doublepow 2500 mAh with a 2S holder and a BMS (in the cart).
