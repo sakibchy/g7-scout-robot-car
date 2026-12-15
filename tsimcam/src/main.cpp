@@ -73,21 +73,40 @@ static void wifiInit() {
       default: break;
     }
   });
-  bool sta = strlen(STA_SSID) > 0;
-  WiFi.mode(sta ? WIFI_AP_STA : WIFI_AP);
+  // Known networks: home WiFi and/or a phone hotspot (secrets.h). Scan once, join the strongest one present.
+  const char *ssids[2] = {STA_SSID, STA2_SSID}, *passes[2] = {STA_PASS, STA2_PASS};
+  bool anyKnown = strlen(STA_SSID) > 0 || strlen(STA2_SSID) > 0;
+  WiFi.mode(anyKnown ? WIFI_AP_STA : WIFI_AP);
   WiFi.softAP(AP_SSID, AP_PASS);
   WiFi.setSleep(false);  // lower latency for video + control
   Serial.printf("[wifi] AP \"%s\" at http://%s/\n", AP_SSID, WiFi.softAPIP().toString().c_str());
 
-  if (sta) {
+  int pick = -1;
+  if (anyKnown) {
+    int n = WiFi.scanNetworks();
+    int best = -1000;
+    for (int i = 0; i < n; i++)
+      for (int k = 0; k < 2; k++)
+        if (strlen(ssids[k]) && WiFi.SSID(i) == ssids[k] && WiFi.RSSI(i) > best) { best = WiFi.RSSI(i); pick = k; }
+    WiFi.scanDelete();
+  }
+  if (pick >= 0) {
     WiFi.setHostname(HOSTNAME);
-    WiFi.begin(STA_SSID, STA_PASS);
-    Serial.printf("[wifi] joining \"%s\"", STA_SSID);
+    WiFi.begin(ssids[pick], passes[pick]);
+    Serial.printf("[wifi] joining \"%s\"", ssids[pick]);
     for (int i = 0; i < 40 && WiFi.status() != WL_CONNECTED; i++) { delay(250); Serial.print('.'); }
-    if (WiFi.status() == WL_CONNECTED)
+    if (WiFi.status() == WL_CONNECTED) {
       Serial.printf(" ok: http://%s/\n", WiFi.localIP().toString().c_str());
-    else
-      Serial.println(" failed (AP still works)");
+    } else {
+      Serial.println(" failed: AP only");
+      WiFi.disconnect(true);
+      WiFi.mode(WIFI_AP);
+      WiFi.softAP(AP_SSID, AP_PASS);
+    }
+  } else if (anyKnown) {
+    Serial.println("[wifi] no known network nearby: AP only (no background scanning)");
+    WiFi.mode(WIFI_AP);
+    WiFi.softAP(AP_SSID, AP_PASS);
   }
   if (MDNS.begin(HOSTNAME)) MDNS.addService("http", "tcp", 80);
 }

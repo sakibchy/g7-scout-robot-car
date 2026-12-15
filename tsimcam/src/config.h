@@ -7,7 +7,9 @@
 #define AP_SSID   "G7-Scout"
 #define AP_PASS   "cse331g7"          // >= 8 chars
 
-// Optional: also join an existing 2.4 GHz network (ESP32-S3 has no 5 GHz).
+// Optional: also join an existing 2.4 GHz network (ESP32-S3 has no 5 GHz). At startup the board scans once and
+// joins whichever known network is present (strongest first). If none is found it runs its own AP only and
+// stops trying, so phones on G7-Scout aren't disturbed by background scanning.
 // Put real credentials in src/secrets.h (gitignored), e.g.
 //   #define STA_SSID "MyWifi"
 //   #define STA_PASS "hunter22"
@@ -19,6 +21,15 @@
 #endif
 #ifndef STA_PASS
 #define STA_PASS  ""
+#endif
+// Optional second network, e.g. a phone hotspot for the demo (set it to 2.4 GHz on the phone).
+//   #define STA2_SSID "MyPhone"
+//   #define STA2_PASS "hotspotpass"
+#ifndef STA2_SSID
+#define STA2_SSID ""
+#endif
+#ifndef STA2_PASS
+#define STA2_PASS ""
 #endif
 #define HOSTNAME  "g7-scout"          // http://g7-scout.local/ when on STA
 

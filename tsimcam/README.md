@@ -73,8 +73,23 @@ During an update the camera pauses and the car stops following.
 3. You get the live video, mode buttons, a drive pad and colour tuning sliders.
    On a keyboard: W, A, S, D to drive, and space for E-STOP.
 
-**Joining a home network too:** set `STA_SSID` and `STA_PASS` in `src/config.h`. It must be a 2.4 GHz network.
-The page is then also at `http://g7-scout.local/`, or at the address printed in the log.
+**Joining another network too** (optional): the car's own WiFi `G7-Scout` always works by itself.
+It can also join up to two known 2.4 GHz networks, set in `src/secrets.h` (git ignores it):
+
+```c
+#define STA_SSID  "home wifi name"       // first network, e.g. home
+#define STA_PASS  "..."
+#define STA2_SSID "phone hotspot name"   // second network, e.g. a phone hotspot for the demo
+#define STA2_PASS "..."
+```
+
+- At startup it scans once and joins whichever known network is present (the strongest, if both are).
+- If none is found, it runs `G7-Scout` only and **stops trying**, so phones on `G7-Scout` aren't disturbed by background scanning.
+- On a joined network the page is at the board's address there (printed in the log, shown in `/status` as `wifi.sta`),
+  or at `http://g7-scout.local/` where the phone supports that.
+
+**Phone hotspot tips:** set the hotspot to **2.4 GHz** (on iPhone: turn on "Maximize Compatibility"), then restart the car
+so it scans again. To find the car's address, look in the hotspot's list of connected devices.
 
 ### Web addresses
 
