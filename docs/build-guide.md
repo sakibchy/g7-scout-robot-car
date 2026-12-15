@@ -16,7 +16,7 @@ When something breaks, you then know it was the last thing you added.
 
 | Phase | What | Status |
 |---|---|---|
-| 0 | Buy the missing parts | Waiting: in the cart, not ordered |
+| 0 | Buy the missing parts | Ordered, waiting for delivery |
 | 1 | Assemble the chassis | Not started |
 | 2 | Power wiring | Waiting for parts |
 | 3 | Motor test without the STM32 | Partly done |
@@ -98,7 +98,7 @@ The 5V-EN jumper stays on. The +5V terminal stays empty.
 
 ## Phase 0: Buy the missing parts
 
-Everything below is in the RoboticsBD cart (**1,734 BDT**, see [bom.md](../hardware/bom.md)), **not ordered yet**.
+Everything below is ordered from RoboticsBD (**1,734 BDT**, see [bom.md](../hardware/bom.md)), waiting for delivery.
 
 - [ ] 2 x Doublepow 18650 2500 mAh cells and a 2S holder
 - [ ] 2S 20 A BMS. It needs soldering, including the BM wire to the holder's middle junction

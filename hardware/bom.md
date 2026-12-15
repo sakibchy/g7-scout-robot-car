@@ -3,7 +3,7 @@
 ## Summary
 
 - **Have:** the boards, motor driver, chassis, sensors, display, keypad, buck converter, wiring parts and a charger.
-- **Must buy:** the battery and power parts. They are in the RoboticsBD cart (**1,734 BDT** including shipping), **not ordered yet**.
+- **Ordered:** the battery and power parts from RoboticsBD (**1,734 BDT** including shipping). Waiting for delivery.
 - **Buy locally:** zip ties and a coloured band.
 
 
@@ -52,7 +52,7 @@
 
 ## Parts to buy
 
-### In the RoboticsBD cart (not ordered yet)
+### Ordered from RoboticsBD (waiting for delivery)
 
 Cart total: 1,679 BDT plus 55 shipping = **1,734 BDT** (checked 2026-12-14).
 
