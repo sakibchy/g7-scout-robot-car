@@ -65,6 +65,9 @@ Requirements:
 
 During an update the camera pauses and the car stops following.
 
+**"Listen Failed"** right after a previous upload means the laptop's port 38866 is still closing from the last run.
+Wait about a minute and try again.
+
 
 ## Using it
 
