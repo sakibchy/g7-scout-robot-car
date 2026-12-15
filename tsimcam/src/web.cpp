@@ -24,6 +24,7 @@
 #include "page.h"
 #include "mem.h"
 #include "sound.h"
+#include "feed.h"
 
 static httpd_handle_t s_main = nullptr;
 
@@ -61,7 +62,7 @@ static esp_err_t sendStatus(httpd_req_t *req, int drv = 0) {
   lock(); Shared s = g; unlock();
   bool tgt = s.target.valid && now - s.target.t_ms < TARGET_TIMEOUT_MS;
   bool alive = s.cmd.t_ms && now - s.cmd.t_ms < APP_TIMEOUT_MS;
-  char j[1280];
+  char j[1536];
   int len = snprintf(j, sizeof j,
     "{\"fps\":%.1f,\"tfps\":%.1f,"
     "\"tgt\":{\"v\":%d,\"x\":%d,\"sz\":%u,\"px\":%u,\"b\":[%u,%u,%u,%u]},"
@@ -92,6 +93,8 @@ static esp_err_t sendStatus(httpd_req_t *req, int drv = 0) {
     len--;
     len += snprintf(j + len, sizeof j - len, ",");
     len += soundStatusJson(j + len, sizeof j - len);
+    len += snprintf(j + len, sizeof j - len, ",");
+    len += feedStatusJson(j + len, sizeof j - len);
     snprintf(j + len, sizeof j - len, "}");
   }
   return sendJson(req, j);
@@ -244,8 +247,10 @@ static esp_err_t hCapture(httpd_req_t *req) {
   // The newest JPEG may be old: with nobody watching, raw sensors stop encoding. Take it only to
   // learn its frame number, then wait for a frame captured after this request.
   uint8_t *buf = nullptr; size_t cap = 0; uint32_t seen = 0;
+  feedPauseForVideo(4000);                 // a photo starts the JPEG encoders too (see the stream)
   visionCopyJpeg(&buf, &cap, &seen, 300);
   size_t len = visionCopyJpeg(&buf, &cap, &seen, 1000);
+  feedResume();
   if (!len) { free(buf); httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "no frame"); return ESP_FAIL; }
   httpd_resp_set_type(req, "image/jpeg");
   httpd_resp_set_hdr(req, "Cache-Control", "no-store");
@@ -320,6 +325,8 @@ static void streamClientTask(void *arg) {
       "Access-Control-Allow-Origin: *\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n";
     uint8_t *buf = nullptr; size_t cap = 0; uint32_t seen = 0, frames = 0;
     char part[96];
+    // Close the live feed's HTTPS connection first: both together run the board out of RAM.
+    if (!feedPauseForVideo(4000)) Serial.println("[web] feed did not close in time");
     Serial.printf("[web] video viewer joined (%d watching)\n", (int)s_streamClients);
     bool ok = sendAll(fd, hdr, sizeof hdr - 1);
     while (ok) {
@@ -330,6 +337,7 @@ static void streamClientTask(void *arg) {
       if (ok) frames++;
     }
     free(buf);
+    feedResume();
     Serial.printf("[web] video viewer left after %lu frames\n", (unsigned long)frames);
   }
   shutdown(fd, SHUT_RDWR);

@@ -13,6 +13,7 @@
 #include "link.h"
 #include "web.h"
 #include "sound.h"
+#include "feed.h"
 #include "mem.h"
 #include "esp_camera.h"
 
@@ -51,6 +52,41 @@ void settingsSave() {
   prefs.end();
 }
 
+// Known networks: home WiFi and/or a phone hotspot (secrets.h). Scan, join the strongest one present.
+// Returns true once connected. Scanning briefly hops channels, which can disturb phones on G7-Scout,
+// so wifiMaintain() only retries while nobody is connected to the car's own WiFi.
+static bool joinKnown(uint32_t waitMs) {
+  const char *ssids[2] = {STA_SSID, STA2_SSID}, *passes[2] = {STA_PASS, STA2_PASS};
+  int n = WiFi.scanNetworks(), pick = -1, best = -1000;
+  for (int i = 0; i < n; i++)
+    for (int k = 0; k < 2; k++)
+      if (strlen(ssids[k]) && WiFi.SSID(i) == ssids[k] && WiFi.RSSI(i) > best) { best = WiFi.RSSI(i); pick = k; }
+  WiFi.scanDelete();
+  if (pick < 0) return false;
+  WiFi.setAutoReconnect(false);            // we retry ourselves, only when it is safe to scan
+  WiFi.begin(ssids[pick], passes[pick]);
+  Serial.printf("[wifi] joining \"%s\" (%d dBm)", ssids[pick], best);
+  for (uint32_t t0 = millis(); millis() - t0 < waitMs && WiFi.status() != WL_CONNECTED;) { delay(250); Serial.print('.'); }
+  if (WiFi.status() == WL_CONNECTED) {
+    Serial.printf(" ok: http://%s/\n", WiFi.localIP().toString().c_str());
+    return true;
+  }
+  Serial.println(" failed");
+  WiFi.disconnect(false);
+  return false;
+}
+
+// If a known network is configured but not joined, try again every 30 s,
+// but only while no phone is connected to G7-Scout (so driving is never disturbed).
+// Runs in its own low-priority task, so a scan never stalls the camera or tracker in loop().
+static void wifiMaintainTask(void *) {
+  for (;;) {
+    vTaskDelay(pdMS_TO_TICKS(30000));
+    if (WiFi.status() == WL_CONNECTED || WiFi.softAPgetStationNum() > 0) continue;
+    joinKnown(8000);
+  }
+}
+
 static void wifiInit() {
   WiFi.persistent(false);
   WiFi.onEvent([](WiFiEvent_t ev, WiFiEventInfo_t info) {
@@ -73,41 +109,14 @@ static void wifiInit() {
       default: break;
     }
   });
-  // Known networks: home WiFi and/or a phone hotspot (secrets.h). Scan once, join the strongest one present.
-  const char *ssids[2] = {STA_SSID, STA2_SSID}, *passes[2] = {STA_PASS, STA2_PASS};
   bool anyKnown = strlen(STA_SSID) > 0 || strlen(STA2_SSID) > 0;
   WiFi.mode(anyKnown ? WIFI_AP_STA : WIFI_AP);
   WiFi.softAP(AP_SSID, AP_PASS);
   WiFi.setSleep(false);  // lower latency for video + control
   Serial.printf("[wifi] AP \"%s\" at http://%s/\n", AP_SSID, WiFi.softAPIP().toString().c_str());
-
-  int pick = -1;
-  if (anyKnown) {
-    int n = WiFi.scanNetworks();
-    int best = -1000;
-    for (int i = 0; i < n; i++)
-      for (int k = 0; k < 2; k++)
-        if (strlen(ssids[k]) && WiFi.SSID(i) == ssids[k] && WiFi.RSSI(i) > best) { best = WiFi.RSSI(i); pick = k; }
-    WiFi.scanDelete();
-  }
-  if (pick >= 0) {
-    WiFi.setHostname(HOSTNAME);
-    WiFi.begin(ssids[pick], passes[pick]);
-    Serial.printf("[wifi] joining \"%s\"", ssids[pick]);
-    for (int i = 0; i < 40 && WiFi.status() != WL_CONNECTED; i++) { delay(250); Serial.print('.'); }
-    if (WiFi.status() == WL_CONNECTED) {
-      Serial.printf(" ok: http://%s/\n", WiFi.localIP().toString().c_str());
-    } else {
-      Serial.println(" failed: AP only");
-      WiFi.disconnect(true);
-      WiFi.mode(WIFI_AP);
-      WiFi.softAP(AP_SSID, AP_PASS);
-    }
-  } else if (anyKnown) {
-    Serial.println("[wifi] no known network nearby: AP only (no background scanning)");
-    WiFi.mode(WIFI_AP);
-    WiFi.softAP(AP_SSID, AP_PASS);
-  }
+  WiFi.setHostname(HOSTNAME);
+  if (anyKnown && !joinKnown(10000)) Serial.println("[wifi] no known network joined: G7-Scout only for now");
+  if (anyKnown) xTaskCreatePinnedToCore(wifiMaintainTask, "wifimaint", 4096, nullptr, 1, nullptr, 0);
   if (MDNS.begin(HOSTNAME)) MDNS.addService("http", "tcp", 80);
 }
 
@@ -152,6 +161,7 @@ void setup() {
   else Serial.println("[boot] camera FAILED - check ribbon cable; continuing without vision");
   memMark("encoder/tracker tasks");
   soundInit();
+  feedInit();
   memMark("sound (mic)");
 
   wifiInit();

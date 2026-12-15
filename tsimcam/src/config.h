@@ -33,6 +33,19 @@
 #endif
 #define HOSTNAME  "g7-scout"          // http://g7-scout.local/ when on STA
 
+// ---------------- Live feed (docs/feed-api.md) ----------------
+// Posts status to the G7 Scout page on Sakib's site while the board has internet. Off unless FEED_KEY is set
+// in secrets.h (the same value as the site's Cloudflare secret G7_DEVICE_KEY). Read-only: never drives.
+#ifndef FEED_KEY
+#define FEED_KEY ""
+#endif
+// Parked 2026-12-15: with the feed's HTTPS connection open, a video viewer ran the board out of RAM and
+// froze it. The pause-for-video logic below fixes that in theory but is untested. Keep this 0 until tested.
+#define FEED_ENABLED    0
+#define FEED_URL        "https://sakibchy.pages.dev/api/g7scout"
+#define FEED_PERIOD_MS  3000
+#define FEED_MIN_HEAP   45000   // free internal RAM needed before opening a new HTTPS connection
+
 // ---------------- Over-the-air firmware updates ----------------
 // After one USB flash with OTA in it, flash over WiFi:  pio run -e ota -t upload
 // (the laptop must be on the same network: the car's AP or the home WiFi).

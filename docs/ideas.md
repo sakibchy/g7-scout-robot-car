@@ -85,6 +85,24 @@ The camera can warn earlier by looking for **clear floor**, instead of trying to
 The STM32's own sensors always have the final word. The camera only adds hints.
 
 
+## Live feed and remote driving on sakibchy.pages.dev (parked 2026-12-15)
+
+A hidden page on Sakib's site showing the car's status while it's online, and later password-protected remote driving
+through a Cloudflare Durable Object. Plan discussed 2026-12-15; parked until the core car works.
+
+What exists:
+- Firmware sender `tsimcam/src/feed.cpp`, switched **off** (`FEED_ENABLED 0` in `config.h`). Device key in `secrets.h`.
+  Trusted roots for the site in `feed_ca.h` (Google Trust Services, Let's Encrypt, SSL.com).
+- Measured: HTTPS with certificate checking works. The open connection holds about **40 KB** of internal RAM
+  (peak about 60 KB during the handshake). Each update after the first takes about 27 ms.
+- **Problem found:** with the feed connected, opening the video ran internal RAM down to 3.7 KB and froze the board.
+  A fix is written but untested: the feed closes its connection whenever a video viewer or a photo request starts,
+  and waits 5 s after the last viewer before reconnecting.
+- Not built yet: the site side (`functions/api/g7scout`, the page, `docs/feed-api.md` contract).
+- Free Cloudflare plan is enough: about 3% of the daily request allowance per hour of remote driving.
+
+Before switching it on: test the pause-for-video fix with video opened and closed repeatedly, and watch `heapMin`.
+
 ## 2. LLM navigator mode
 
 A laptop script runs in a loop:
