@@ -1,95 +1,124 @@
-# Extras for later (only if time allows)
+# Ideas for later
 
-The core car comes first: motors, T-SIMCam link, sensors, modes, follow-me. These are parked ideas, roughly in
-order of interest. Discussed 2026-12-14.
+Only if time allows. **The core car comes first:** motors, the T-SIMCam link, sensors, modes and follow-me.
 
-## 1. Sign cards with on-board machine learning (favourite)
+These ideas were discussed on 2026-12-14. They are listed roughly from most to least interesting.
 
-Print cards (left, right, STOP, U-turn). The T-SIMCam recognises them and the STM32 obeys,
-e.g. line-follow until a sign, then act on it.
+| # | Idea | Effort |
+|---|---|---|
+| 1 | Sign cards recognised by machine learning | about a day |
+| 2 | LLM navigator mode | about half a day |
+| 3 | Other machine learning on the car | a day or more each |
+| 4 | A second camera | needs parts |
+| 5 | Small extras | an hour or two each |
 
-**Groundwork already done (2026-12-14):**
-- `tsimcam/tools/collect.py LABEL` saves training photos from the car's camera into `dataset/LABEL/`
-  (320x240 JPEG, always fresh frames; `--manual` for one per Enter, `--summary` to count). `dataset/` is gitignored.
-- UART protocol bytes 9–11 are reserved for a detection (class, x, size); the STM32 parser should read them from
-  the start. The firmware already sends them (always 0) and shows them in `/status` as `det`.
-- Internal RAM headroom: idle video encoders now close after 10 s with no viewer (~77 KB back), and the mic's
-  DMA buffers were halved (~4 KB back). With nobody watching, about 170 KB internal RAM is free.
+**Suggested order:** core car, then target smoothing, then one model for signs and the band, then floor detection by colour.
 
-**Training (Edge Impulse, free account, about one day in total):**
 
-1. **Collect** with the car's own camera, mounted at its real height (phone photos look different):
-   60–100 photos per card + ~50 "nothing" photos. Vary distance (0.3–2 m), angle, position in frame,
-   lighting, background, partly hidden cards. Use `tsimcam/tools/collect.py stop` (etc.) while moving the card around.
-2. **Label:** upload to Edge Impulse, draw a box around each card (label assist helps). 80 % train / 20 % test.
-3. **Train:** images 96x96, model **FOMO** (tiny object detector: which sign + centre point). Trains on their servers in minutes.
-4. **Test and improve:** aim for F1 above ~0.9 on the test set; look at the mistakes, add photos of those
-   cases, retrain (2–3 rounds). Then a live test on the car.
-5. **Deploy:** export as an Arduino library, add to the T-SIMCam firmware (shrink tracker frames to 96x96,
-   run a few times per second), fill `g.det`. It already goes to the STM32 in the reserved protocol bytes.
+## 1. Sign cards with machine learning (favourite)
+
+Print cards that say left, right, STOP and U-turn. The T-SIMCam recognises them and the STM32 obeys.
+For example: follow the line until a sign, then do what it says.
+
+### Already done (2026-12-14)
+
+- **Photo collection tool:** `tsimcam/tools/collect.py LABEL` saves training photos from the car's camera into `dataset/LABEL/`.
+  - 320x240 JPEG, always a fresh frame
+  - `--manual` takes one photo per Enter press; `--summary` counts the photos
+  - `dataset/` is not committed to git
+- **Protocol space:** UART bytes 9 to 11 are reserved for a detection (which sign, where, how big).
+  The firmware already sends them (always 0 for now) and shows them in `/status` as `det`.
+- **Memory freed:** idle video encoders now close after 10 seconds with no viewer (about 77 KB back),
+  and the microphone buffers were halved (about 4 KB back). With nobody watching, about 170 KB of internal RAM is free.
+
+### Training with Edge Impulse (free account, about one day)
+
+1. **Collect photos with the car's own camera**, mounted at its real height (phone photos look different).
+   - 60 to 100 photos per card, plus about 50 photos of nothing.
+   - Vary distance (0.3 to 2 m), angle, position in the frame, lighting and background. Include partly hidden cards.
+   - Run `tsimcam/tools/collect.py stop` (and so on) while moving the card around.
+2. **Label:** upload to Edge Impulse and draw a box around each card. Split 80% training, 20% testing.
+3. **Train:** 96x96 images with the **FOMO** model (a tiny detector: which sign, and its centre). Training takes minutes on their servers.
+4. **Test and improve:** aim for an F1 score above about 0.9. Look at the mistakes, add photos of those cases,
+   and retrain (2 or 3 rounds). Then test live on the car.
+5. **Put it on the car:** export as an Arduino library and add it to the T-SIMCam firmware.
+   Run it a few times per second on 96x96 frames, and fill in the detection. It already goes to the STM32 in the reserved bytes.
    The STM32 decides what to do. Flash over WiFi.
 
-Alternative without the cloud: TensorFlow/Keras on the laptop → TFLite int8 → TFLite Micro on the ESP32-S3. More work.
+**Without the cloud:** train with TensorFlow or Keras on the laptop, convert to TFLite int8, run with TFLite Micro on the ESP32-S3. More work.
 
-**Where to train (checked 2026-12-14):**
+### Where to train (checked 2026-12-14)
 
-| Option | Hardware | Use it for |
+| Option | Hardware | Best for |
 |---|---|---|
-| Edge Impulse | their cloud | easiest path for the sign cards: the laptop only collects and uploads photos |
-| Sakib's laptop | Ryzen 7 7735HS (8 cores), 16 GB RAM, **RTX 4050 Laptop GPU, 6 GB**, NVIDIA driver 620 working | own TensorFlow/PyTorch training; FOMO-size models (96x96, a few hundred images) train in minutes |
-| Kaggle notebooks | free GPU hours (weekly quota) | bigger or longer runs (e.g. fine-tuning a person detector), or when the laptop is busy |
+| Edge Impulse | their servers | the sign cards: easiest. The laptop only collects and uploads photos |
+| Sakib's laptop | Ryzen 7 7735HS, 16 GB RAM, RTX 4050 laptop GPU with 6 GB (driver 620 working) | your own TensorFlow or PyTorch training. Small models train in minutes |
+| Kaggle notebooks | free GPU hours (weekly limit) | bigger or longer runs, or when the laptop is busy |
 
-Laptop notes: system Python is 3.14, which ML libraries may not support yet, so make a separate environment with
-Python 3.11/3.12 (e.g. `uv venv --python 3.12`) and install `tensorflow[and-cuda]` or PyTorch with CUDA there.
-Close the browser while training (RAM is tight), and mind the disk (68 GB free; an ML environment takes 5–10 GB).
-On Kaggle, upload the photos as a private dataset and download the finished `.tflite` model.
+**Laptop notes:**
+- The system Python is 3.14, which ML libraries may not support yet. Make a separate environment with Python 3.11 or 3.12
+  (for example `uv venv --python 3.12`), then install `tensorflow[and-cuda]` or PyTorch with CUDA there.
+- Close the browser while training, because RAM is tight.
+- Watch the disk: 68 GB free, and an ML environment takes 5 to 10 GB.
+
+**Kaggle notes:** upload the photos as a private dataset, and download the finished `.tflite` model.
 
 ### Use the same model for follow-me
 
-Add **"band"** as a fifth class (same photos, same training): one model does signs + band. A trained model
-recognises the band by shape and look, not only colour, so it copes better with dim light and green backgrounds.
-The HSV colour tracker stays as the fast fallback. Harder follow-up: person detection, with the band picking
-*which* person (more data; the best ready-made person models need ESP-IDF 5).
+- Add **"band"** as a fifth class, trained with the same photos. One model then finds both signs and the band.
+- A trained model knows the band by its shape and look, not only its colour, so it copes better with dim light and green backgrounds.
+- The colour tracker stays as the fast backup.
+- Harder follow-up: detect people, and use the band to pick which person. Needs more data, and the best ready-made person models need ESP-IDF 5.
 
-Non-ML, worth doing anyway: **smooth the target position** over a few frames so the car doesn't twitch when one
-frame misses.
+**Worth doing even without ML:** smooth the target position over a few frames, so the car doesn't twitch when one frame misses.
 
 ### Camera help for obstacle avoidance
 
-Ultrasonics miss soft things (cushions, curtains), thin things (chair legs) and walls at an angle. The camera can
-add an early warning by finding **clear floor**, rather than trying to detect every kind of object:
-- **No-ML version first:** the floor is mostly one colour. If the bottom-centre of the image stops looking like
-  floor, something is in the way. The camera sits at a fixed height, so lower in the image = closer (rough distance).
-- **ML version later, only if needed:** a classifier trained on "clear / blocked left / blocked right" photos
-  taken while driving. More robust on patterned floors, more data work.
+Ultrasonic sensors miss soft things (cushions, curtains), thin things (chair legs) and walls at an angle.
+The camera can warn earlier by looking for **clear floor**, instead of trying to recognise every kind of object.
 
-The STM32's ultrasonic + IR safety stop always has the final word; the camera only adds "obstacle left/right" hints.
+- **First, without ML:** the floor is mostly one colour. If the bottom middle of the picture stops looking like floor,
+  something is in the way. The camera sits at a fixed height, so lower in the picture means closer.
+- **Later, with ML, only if needed:** a classifier trained on "clear", "blocked left" and "blocked right" photos taken while driving.
+  Better on patterned floors, but more data work.
 
-**Order:** core car → target smoothing → one model (STOP, left, right, U-turn, band) → floor detection (colour).
+The STM32's own sensors always have the final word. The camera only adds hints.
 
-## 2. LLM Navigator mode
 
-A laptop script loops: photo (`/capture.jpg`) + sensors (`/status`) → Claude with a goal ("find the red
-ball", "explore and describe the room") → a tool call like `drive(action, ms)` → an `/agent` pulse
-(already capped at 40 % speed and 1 s). The STM32 safety stop and the page E-STOP override everything.
-About 2 s per step, roughly 1 US cent per step on Claude Opus 5.5 (Haiku 5.5 is far cheaper but less capable).
-Build after the STM32 safety stop and radar work. About half a day.
+## 2. LLM navigator mode
 
-## 3. Other on-board ML
+A laptop script runs in a loop:
+1. Take a photo (`/capture.jpg`) and read the sensors (`/status`).
+2. Send them to Claude with a goal, such as "find the red ball" or "explore and describe the room".
+3. Claude replies with a command like `drive(action, ms)`.
+4. The script sends it to `/agent` as a short drive pulse. Pulses are already limited to 40% speed and 1 second.
 
-- **Person detection** for follow-me (best combined with the band, so it follows the right person).
-  Espressif's newest ESP-DL models need ESP-IDF 5 (our firmware is Arduino on IDF 4.4: about a day to migrate).
-- **Offline voice commands** with ESP-SR ("stop", "follow me"), in Idle where it's quiet.
-- **Sound classification** for guard mode (knock / voice / clap / crash), trained on short recordings.
+The STM32 safety stops and the page's E-STOP always override it.
 
-## 4. Second camera
+- Speed: about 2 seconds per step.
+- Cost: roughly 1 US cent per step with Claude Opus 5.5. Haiku 5.5 is far cheaper but less capable.
+- When: after the STM32 safety stop and the radar work. About half a day.
 
-ESP32-CAM with a new OV2640 (hardware JPEG suits its slower chip; the GC2145 stays on the T-SIMCam).
-Talks to the T-SIMCam over ESP-NOW (no free pins anywhere). Best use: rear camera + rear guard.
-Needs an OV2640 (RBD-1976) and an ESP32-CAM-MB programmer.
 
-## 5. Small ones
+## 3. Other machine learning on the car
 
-- Clap commands (two claps = stop) using the existing sound meter.
-- Two-mic sound direction (a second INMP441 on the onboard mic's I2S lines, right slot): marks where a sound
-  came from on the video. Needs soldering onto the T-SIMCam. Skipped for now.
+- **Person detection** for follow-me, best combined with the band so it follows the right person.
+  Espressif's newest models need ESP-IDF 5. Our firmware uses Arduino on IDF 4.4, and moving over takes about a day.
+- **Offline voice commands** with ESP-SR ("stop", "follow me"), in Idle where it is quiet.
+- **Sound classification** for guard mode (knock, voice, clap, crash), trained on short recordings.
+
+
+## 4. A second camera
+
+- An ESP32-CAM with a new OV2640 camera. The OV2640 has hardware JPEG, which suits that board's slower chip.
+  The GC2145 stays on the T-SIMCam.
+- It would talk to the T-SIMCam over ESP-NOW (wireless), because no board has free pins left.
+- Best use: a rear camera and rear guard.
+- Needs: an OV2640 (RBD-1976) and an ESP32-CAM-MB programmer board.
+
+
+## 5. Small extras
+
+- **Clap commands:** two claps means stop. Uses the existing sound meter.
+- **Sound direction with two microphones:** a second INMP441 microphone on the right channel of the onboard microphone's lines.
+  It would mark where a sound came from on the video. Needs soldering onto the T-SIMCam. Skipped for now.

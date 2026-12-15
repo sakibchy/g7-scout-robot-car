@@ -1,45 +1,69 @@
-# STM32 "Blue Pill": probe results
+# STM32 Blue Pill: probe results
 
-Probed 2026-12-14 with `stm32/tools/probe.sh` (raw dump: `probes/stm32-20261214-0146.txt`).
-Re-run the script whenever a different board is connected.
+Probed 2026-12-14 with `stm32/tools/probe.sh`. Raw output: [probes/stm32-20261214-0146.txt](probes/stm32-20261214-0146.txt).
+Run the script again whenever a different board is connected.
 
-## Microcontroller: STM32F103**C6**, not the usual C8
 
-| Item | Value | Source |
+## Summary
+
+- The chip is an **STM32F103C6**, not the usual C8.
+- That means **32 KB flash and 10 KB RAM** (half the usual), and **no TIM4, USART3, I2C2 or SPI2**.
+- It runs at **72 MHz** from the 8 MHz crystal.
+- It is not read-protected, so it can be flashed and debugged freely.
+
+The pin map ([pinmap.md](pinmap.md)) is built around these limits.
+
+
+## Chip details
+
+| Item | Value | How we know |
 |---|---|---|
-| Core | ARM **Cortex-M3 r1p1** (CPUID `0x411FC231`) | SCB->CPUID. GD32 clones report r2p1 |
-| Device | `0x412` = STM32F10x **low-density**, revision `0x1000` (rev A) | DBGMCU_IDCODE `0x10006412` |
-| Flash | **32 KB**, 1 KB pages | size register `0x0020`; reading 0x08008000 or 0x08010000 gives a **bus error** (no hidden flash) |
-| RAM | **10 KB** (0x20000000–0x200027FF) | 0x20002800 and 0x20004FFC give a **bus error** (no hidden RAM) |
-| Unique ID (96-bit) | `05D4FF38 374E3230 43136937` | 0x1FFFF7E8 |
-| Debug ROM table | JEP106 `0x20` bank 0 = **STMicroelectronics**, part `0x410` | 0xE00FFFD0. Note: the part number reads 0x410 (medium-density) while DEV_ID is 0x412; memory tests confirm it behaves as a C6 |
-| Option bytes | RDP `0xA5` (**not read-protected**), USER `0xFF` (software watchdog, no reset on stop/standby), WRP none | 0x1FFFF800 = `FFFF5AA5 FFFFFFFF …`, FLASH_OBR `0x03FFFFFC`, FLASH_WRPR `0xFFFFFFFF` |
-| ROM bootloader | present (reset vector `0x1FFFF021`) | system memory 0x1FFFF000; usable via BOOT0=1 + USART1 (PA9/PA10) |
-| Clock | 8 MHz crystal works; PLL ×9 = **72 MHz** | RCC_CR `0x03036283` (HSE ready, PLL locked), RCC_CFGR `0x001D040A` |
+| Core | ARM Cortex-M3, revision r1p1 | CPUID register `0x411FC231` (GD32 clones report r2p1) |
+| Device | low-density STM32F10x, revision A | device ID `0x412`, DBGMCU_IDCODE `0x10006412` |
+| Flash | 32 KB, 1 KB pages | size register reads `0x0020`; reading past 32 KB gives a bus error |
+| RAM | 10 KB (0x20000000 to 0x200027FF) | reading past 10 KB gives a bus error |
+| Unique ID | `05D4FF38 374E3230 43136937` | address 0x1FFFF7E8 |
+| Maker | STMicroelectronics | debug ROM table, JEP106 code `0x20` |
+| Read protection | off | option byte RDP = `0xA5` |
+| Write protection | none | FLASH_WRPR = `0xFFFFFFFF` |
+| Watchdog | software-controlled | option byte USER = `0xFF` |
+| Built-in bootloader | present | can flash over USART1 (PA9/PA10) with BOOT0 = 1 |
+| Clock | 72 MHz (8 MHz crystal, PLL x9) | RCC_CR `0x03036283`, RCC_CFGR `0x001D040A` |
 
-**Peripherals on a low-density F103:** TIM1 (advanced), TIM2, TIM3; USART1, USART2; I2C1; SPI1; ADC1, ADC2.
-**Not present:** TIM4, USART3, I2C2, SPI2. The pin map (`pinmap.md`) is built for this.
+One oddity: the debug ROM table reports part number `0x410` (medium-density), while the device ID says `0x412`.
+The memory tests show it really is a 32 KB / 10 KB chip.
 
-**Flash contents now:** our blink test (`stm32/src/main.c`), SHA-256 of the 32 KB image `ec6dc1fe…d45ced959`.
-The factory demo program was overwritten before it could be backed up. Its stack pointer (`0x20002800`)
-shows it was built for this 10 KB part.
+**Peripherals available:** TIM1 (advanced), TIM2, TIM3, USART1, USART2, I2C1, SPI1, ADC1, ADC2.
 
-## Programmer: ST-LINK/V2 (clone)
+**Flash contents:** our own firmware. The factory demo program was overwritten before it could be backed up.
+Its stack pointer (`0x20002800`) showed it was built for this 10 KB chip.
+
+
+## Programmer: ST-LINK V2 (clone)
 
 | Item | Value |
 |---|---|
 | USB ID | `0483:3748` |
 | Firmware | `V2J37S7` |
 | Serial | `B55B5A1A000000009F19F001` |
-| Target voltage measured | 3.18 V |
-| Reset line | NRST not connected, so the software reset (AIRCR) is used |
-| Tools | `st-info`/`st-flash` 1.9.0, OpenOCD (`interface/stlink.cfg` + `target/stm32f1x.cfg`), PlatformIO `upload_protocol = stlink` |
+| Target voltage | 3.18 V |
+| Reset wire | not connected; software reset is used instead |
+| Tools | `st-info` and `st-flash` 1.9.0, OpenOCD, PlatformIO (`upload_protocol = stlink`) |
 
-## Connecting: what went wrong and what fixed it
 
-- At first, `st-info` showed **"Failed to enter SWD mode"** and OpenOCD **"unable to connect to the target"**,
-  while still reporting ~3.18 V. The ST-LINK measures its own 3.3 V output, so that reading doesn't prove the board is
-  connected. It worked after the SWD wiring/header was fixed (SWDIO→DIO, SWCLK→DCLK, GND, 3.3V).
-- If it fails again: check the data wires and the soldering of the 4-pin header, or set **BOOT0 = 1** and press RESET
-  (that keeps a running program from blocking SWD), flash, then set BOOT0 back to 0.
-- OpenOCD stops at the first bus error. Wrap test reads in `catch` (the probe script does) or the core stays halted.
+## Connection problems and fixes
+
+**Symptom:** `st-info` said "Failed to enter SWD mode" and OpenOCD said "unable to connect to the target",
+while still showing about 3.18 V.
+
+**Why that was confusing:** the ST-LINK measures its own 3.3 V output. A voltage reading does not prove the board is connected.
+
+**Fix:** the SWD wiring and header were fixed: SWDIO to DIO, SWCLK to DCLK, GND, 3.3V.
+
+**If it happens again:**
+1. Check the data wires and the solder joints on the 4-pin header.
+2. Or set BOOT0 to 1 and press RESET. This stops a running program from blocking SWD.
+3. Flash, then set BOOT0 back to 0.
+
+**OpenOCD tip:** OpenOCD stops at the first bus error. Wrap test reads in `catch` (the probe script does this),
+or the chip stays halted.

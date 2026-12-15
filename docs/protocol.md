@@ -1,52 +1,102 @@
-# ESP32 ↔ STM32 UART protocol
+# UART protocol between the T-SIMCam and the STM32
 
-115200 8N1. Implemented on the ESP32 side in `tsimcam/src/link.cpp`; the STM32 side is `stm32/src/link.c` (watch it live with `stm32/tools/link.sh -w`).
-
-CRC-8: polynomial 0x07, init 0x00, computed over the bytes **between** the two sync bytes and the CRC.
-
-## ESP32 → STM32, 13 bytes, every 50 ms
-
-| Byte | Field | Meaning |
-|---|---|---|
-| 0–1 | `AA 55` | sync |
-| 2 | seq | increments every frame |
-| 3 | flags | bit0 target valid · bit1 app alive (a /cmd arrived in the last 500 ms) · bit2 app E-STOP · bit3 guard armed: keep the servo still (no radar sweep) so the mic hears the room |
-| 4 | mode_req | 0 none, 1 Idle, 2 Manual, 3 Line, 4 Obstacle, 5 Follow |
-| 5 | target_x | int8, −100 (left) … +100 (right); 0 if no target |
-| 6 | target_size | uint8, 0…255; grows as the person gets closer |
-| 7 | throttle | int8, −100…100 (app drive pad, 0 when app not alive) |
-| 8 | steer | int8, −100…100 |
-| 9 | det_class | ML detection: 0 none, 1 STOP, 2 left, 3 right, 4 U-turn. **Reserved: always 0 until a model exists** (docs/ideas.md) |
-| 10 | det_x | int8, −100 … +100, where the detected sign is; 0 if none |
-| 11 | det_size | uint8, 0…255, grows as the sign gets closer; 0 if none |
-| 12 | crc8 | over bytes 2–11 |
-
-The ESP keeps sending `mode_req` for up to 1 s, or until the STM32 telemetry reports that mode. After that it sends 0, so keypad mode changes on the STM32 aren't overridden.
-
-**STM32 safety rules (suggested):**
-- No valid frame for 200 ms → stop the motors. This is the "app/camera disconnected" stop.
-- In Manual, `app alive = 0` or `E-STOP = 1` → stop.
-- In Follow, `target valid = 0` for more than about 0.5 s → stop and wait.
-- Guard (bit3) only matters in Idle: park the servo at 90° instead of sweeping.
-
-## STM32 → ESP32, 10 bytes, ~10 Hz (optional but shown in the app)
-
-| Byte | Field |
+| Setting | Value |
 |---|---|
-| 0–1 | `AA 56` |
-| 2 | seq |
-| 3 | current mode (same numbers) |
-| 4 | flags: bit0 obstacle stop active · bit1 line lost · bit2 battery low (the phone page shows these as alerts) |
-| 5 | ultrasonic distance cm (255 = none) |
-| 6 | battery, 0.1 V units (e.g. 74 = 7.4 V) |
-| 7 | servo angle of that ultrasonic reading, degrees: 0 right · 90 straight ahead · 180 left; 255 = not sweeping (the page's sonar view plots distance at this angle) |
-| 8 | line sensor: bit0 = S1 (leftmost) … bit4 = S5; 1 = that sensor sees the line |
-| 9 | crc8 over bytes 2–8 |
+| Speed | 115200 baud, 8 data bits, no parity, 1 stop bit |
+| Wires | T-SIMCam IO45 to STM32 PA10, IO46 to PA9, GND to GND |
+| T-SIMCam code | `tsimcam/src/link.cpp` |
+| STM32 code | `stm32/src/link.c` |
+| Live view | `stm32/tools/link.sh -w` |
 
-## Follow-me control idea (on the STM32)
+Every message starts with two sync bytes and ends with a CRC-8 check byte.
+A message with a wrong CRC is thrown away.
+
+**CRC-8:** polynomial 0x07, starting value 0x00, computed over every byte after the two sync bytes and before the CRC.
+
+If you change this protocol, change this file and both firmwares in the same commit.
+
+
+## T-SIMCam to STM32
+
+13 bytes, every 50 ms (20 times a second).
+
+| Byte | Name | Meaning |
+|---|---|---|
+| 0, 1 | sync | always `AA 55` |
+| 2 | seq | counts up by one each message |
+| 3 | flags | see the next table |
+| 4 | mode_req | mode the phone asked for: 0 none, 1 Idle, 2 Manual, 3 Line, 4 Obstacle, 5 Follow |
+| 5 | target_x | where the coloured band is: -100 (far left) to +100 (far right), 0 if none |
+| 6 | target_size | how big the band looks, 0 to 255. It grows as the person comes closer |
+| 7 | throttle | phone joystick, -100 (full reverse) to +100 (full forward). 0 when the phone is gone |
+| 8 | steer | phone joystick, -100 (left) to +100 (right) |
+| 9 | det_class | detected sign: 0 none, 1 STOP, 2 left, 3 right, 4 U-turn. **Always 0 for now** (no model yet, see [ideas.md](ideas.md)) |
+| 10 | det_x | where the sign is, -100 to +100, 0 if none |
+| 11 | det_size | how big the sign looks, 0 to 255, 0 if none |
+| 12 | crc | CRC-8 of bytes 2 to 11 |
+
+### Flags (byte 3)
+
+| Bit | Meaning when set |
+|---|---|
+| 0 | the coloured band is visible |
+| 1 | the phone is connected (it sent a command in the last 500 ms) |
+| 2 | E-STOP pressed on the phone |
+| 3 | guard mode is on: keep the servo still, so the microphone can listen |
+
+### Mode requests
+
+The T-SIMCam repeats a mode request for up to 1 second, or until the STM32 reports that mode.
+After that it sends 0. This way a mode chosen on the car's keypad is not overridden.
+
+
+## STM32 to T-SIMCam
+
+10 bytes, about every 100 ms (10 times a second). The phone page shows these values.
+
+| Byte | Name | Meaning |
+|---|---|---|
+| 0, 1 | sync | always `AA 56` |
+| 2 | seq | counts up by one each message |
+| 3 | mode | current mode (same numbers as mode_req) |
+| 4 | flags | see the next table |
+| 5 | distance | ultrasonic distance in cm. 255 means nothing in range (more than 254 cm) |
+| 6 | battery | battery voltage in steps of 0.1 V. Example: 74 means 7.4 V |
+| 7 | servo angle | direction of that distance reading: 0 right, 90 straight ahead, 180 left. 255 means not sweeping |
+| 8 | line | line sensor. Bit 0 is S1 (leftmost) up to bit 4 for S5. 1 means that sensor sees the line |
+| 9 | crc | CRC-8 of bytes 2 to 8 |
+
+### Flags (byte 4)
+
+The phone page shows these as alerts.
+
+| Bit | Meaning when set |
+|---|---|
+| 0 | obstacle rule active (forward driving limited) |
+| 1 | line lost |
+| 2 | battery low |
+
+The phone page draws its radar view from the distance and servo angle together.
+
+
+## Safety rules on the STM32
+
+| Situation | What the STM32 does | Status |
+|---|---|---|
+| No valid message for 200 ms | stop the motors (camera board or wire disconnected) | Done |
+| Manual mode, phone not connected | stop | Done |
+| Manual mode, E-STOP pressed | stop | Done |
+| Follow mode, band not seen for about 0.5 s | stop and wait | Planned |
+| Guard flag set, in Idle | hold the servo at 90 degrees instead of sweeping | Planned |
+
+
+## Follow-me idea (STM32 side)
+
+Steering turns toward the band. Speed depends on how big the band looks: drive closer until it looks the right size.
 
 ```
-steer    = Kp_s * target_x                       // turn toward the band
-throttle = Kp_d * (SIZE_SETPOINT - target_size)  // move closer until it looks "this big"
-throttle = clamp(throttle, 0, MAX)               // never reverse toward the person; also stop if ultrasonic < 30 cm
+steer    = Kp_s * target_x                        turn toward the band
+throttle = Kp_d * (SIZE_SETPOINT - target_size)   come closer until it looks this big
+throttle = limit(throttle, 0, MAX)                 never reverse toward the person
+                                                   and stop if the ultrasonic reads under 30 cm
 ```
