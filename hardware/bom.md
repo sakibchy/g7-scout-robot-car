@@ -5,6 +5,25 @@
 - **Have:** the boards, motor driver, chassis, sensors, display, keypad, buck converter, wiring parts and a charger.
 - **Ordered:** the battery and power parts from RoboticsBD (**1,734 BDT** including shipping). Waiting for delivery.
 - **Buy locally:** zip ties and a coloured band.
+- **Spent so far:** **9,806 BDT** on the parts with known prices. See [Costs](#costs).
+
+
+## Costs
+
+All prices are in BDT (taka). Add a row here whenever something is bought.
+
+| Item | Where | Date | Price (BDT) | Status |
+|---|---|---|---|---|
+| LilyGO T-SIMCam V1.3 (ESP32-S3 camera board) | | | 4,620 | have |
+| ESP32-CAM, spare (RBD-1407); its GC2145 camera is now on the T-SIMCam | RoboticsBD | | 1,140 | have |
+| Chassis, line sensor, buck converter and wiring parts (order PPYSGEQAS) | RoboticsBD | 2026-12-12 | 2,312 | have |
+| Battery and power parts (1,679 + 55 shipping) | RoboticsBD | 2026-12-15 | 1,734 | ordered |
+| **Total known** | | | **9,806** | |
+
+**Price not recorded yet:** STM32 Blue Pill, ST-LINK V2, L298N, 3 HC-SR04s, OLED, 4x4 keypad, servo, IR sensor, HC-05,
+and the original OV2640 camera (broken). Fill these in when someone knows the price, and keep the total up to date.
+
+**Still to buy:** zip ties (about 30 to 50 BDT) and a coloured band.
 
 
 ## Parts we have
@@ -15,7 +34,7 @@
 |---|---|---|
 | Microcontroller | STM32 Blue Pill with an **STM32F103C6** | 32 KB flash, 10 KB RAM. Not the usual C8: no TIM4 or USART3. Details: [stm32-blue-pill.md](stm32-blue-pill.md) |
 | Programmer | ST-LINK V2 | |
-| Camera board | LilyGO T-SIMCam V1.3 (ESP32-S3) | firmware running. Power is **USB-C only**. Details: [tsimcam-board.md](tsimcam-board.md) |
+| Camera board | LilyGO T-SIMCam V1.3 (ESP32-S3), 4,620 BDT | firmware running. Power is **USB-C only**. Details: [tsimcam-board.md](tsimcam-board.md) |
 | Camera | GC2145, fitted 2026-12-13 | the original OV2640 broke. Details: [tsimcam-gc2145.md](tsimcam-gc2145.md) |
 | Spare board | ESP32-CAM (RoboticsBD RBD-1407, 1,140 BDT) | sold "with OV2640" but came with the GC2145 now on the T-SIMCam. No programmer included |
 | Motor driver | L298N module | two motor channels. Loses about 2 V, so a 2S battery (7.4 V) gives the motors about 5 to 6 V. Works with 3.3 V logic |
