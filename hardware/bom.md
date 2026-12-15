@@ -5,7 +5,7 @@
 - **Have:** the boards, motor driver, chassis, sensors, display, keypad, buck converter, wiring parts and a charger.
 - **Ordered:** the battery and power parts from RoboticsBD (**1,734 BDT** including shipping). Waiting for delivery.
 - **Buy locally:** zip ties and a coloured band.
-- **Spent so far:** **9,806 BDT** on the parts with known prices. See [Costs](#costs).
+- **Spent so far:** **9,806 BDT** on the parts with known prices, about **12,542 BDT** with the estimates for the rest. See [Costs](#costs).
 
 
 ## Costs
@@ -20,8 +20,26 @@ All prices are in BDT (taka). Add a row here whenever something is bought.
 | Battery and power parts (1,679 + 55 shipping) | RoboticsBD | 2026-12-15 | 1,734 | ordered |
 | **Total known** | | | **9,806** | |
 
-**Price not recorded yet:** STM32 Blue Pill, ST-LINK V2, L298N, 3 HC-SR04s, OLED, 4x4 keypad, servo, IR sensor, HC-05,
-and the original OV2640 camera (broken). Fill these in when someone knows the price, and keep the total up to date.
+### Estimated prices (looked up 2026-12-15)
+
+We don't know what these cost when bought, so these are RoboticsBD's current list prices.
+RoboticsBD's pages often show different prices for the same item. Replace an estimate with the real price if anyone remembers it.
+
+| Item | RoboticsBD listing | Qty | Price (BDT) | Notes |
+|---|---|---|---|---|
+| STM32 Blue Pill, F103C6 | [RBD-3433](https://store.roboticsbd.com/development-boards/3433-stm32f103c6t6-type-c-imported-microcontroller-blue-pill-board-robotics-bangladesh.html) | 1 | 450 | C8 boards are 425 to 580 |
+| ST-LINK V2 clone | [RBD-1102](https://store.roboticsbd.com/programmer/1102-st-link-v2-programmer-for-stm8-and-stm32-clone-local-chip-robotics-bangladesh.html) | 1 | 263 | another page for the same item says 685 |
+| L298N module | [RBD-0376](https://store.roboticsbd.com/motor-driver/376-l298n-h-bridge-dual-motor-driver-stepper-motor-driver-robotics-bangladesh.html) | 1 | 195 | the "high quality" one, RBD-2389, is 420 |
+| HC-SR04 ultrasonic | [RBD-0022](https://store.roboticsbd.com/sensors/22-ultrasonic-sonar-sensor-hc-sr04-robotics-bangladesh.html) | 3 | 375 | 125 each |
+| 0.96 inch I2C OLED | [RBD-1328](https://store.roboticsbd.com/arduino-shield-module/1328-096-inch-i2c-oled-display-white-robotics-bangladesh.html) | 1 | 395 | the page also says 420 |
+| 4x4 membrane keypad | [RBD-0986](https://store.roboticsbd.com/keypad-touch-human-interface/986-4x4-keypad-16-key-matrix-membrane-type-robotics-bangladesh.html) | 1 | 80 | |
+| SG90 servo | [RBD-0020](https://store.roboticsbd.com/motor/20-mini-servo-sg90-robotics-bangladesh.html) | 1 | 149 | |
+| HC-05 Bluetooth | [RBD-0905](https://store.roboticsbd.com/electronics-module/905-arduino-bluetooth-module-hc-05-robotics-bangladesh.html) | 1 | 349 | clone chip. The original CSR chip is 785 |
+| OV2640 camera (the one that broke) | RBD-1976 | 1 | 480 | price checked 2026-12-14 |
+| IR sensor | not found on RoboticsBD | 1 | | generic modules cost about 50 to 100 elsewhere |
+| **Estimated subtotal** | | | **2,736** | |
+
+**Whole project, including the estimates: about 12,542 BDT** (9,806 known + 2,736 estimated, not counting the IR sensor).
 
 **Still to buy:** zip ties (about 30 to 50 BDT) and a coloured band.
 
