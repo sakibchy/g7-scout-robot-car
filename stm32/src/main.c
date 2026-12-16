@@ -45,7 +45,7 @@ DriveState g_drive __attribute__((used));
 #define LED_OFF() HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_SET)
 
 // HAL's 1 ms time base (HAL_Delay, HAL_GetTick) runs from SysTick.
-void SysTick_Handler(void) { HAL_IncTick(); }
+void SysTick_Handler(void) { HAL_IncTick(); motorTick(); }
 
 // Something went badly wrong: fast blink forever.
 void Error_Handler(void) {
