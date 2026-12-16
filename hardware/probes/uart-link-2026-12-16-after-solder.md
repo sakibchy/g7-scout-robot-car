@@ -18,3 +18,18 @@ The T-SIMCam itself is fine: sending 19.9 per second, up 90 s, heap 169 KB, on h
 **Reading:** both directions are broken and PA10 sits low half the time, which looks like a floating or badly connected line,
 not a baud or firmware problem (USART1 registers are the same as on 2026-12-15). Suspects: a cold or missing solder joint on
 IO45/IO46, wires on the wrong header pins, a loose jumper, or a solder bridge between neighbouring pins.
+
+## Retests the same day (after the user re-did the wires)
+
+| Test | Good messages | Framing errors | A10 read low |
+|---|---|---|---|
+| 1st retest, A10 floating | 4.6 per second | about 1,440 per second | 192 of 400 |
+| same, A10 pull-up on (5 s) | 0.2 per second | about 1,220 per second | |
+| 2nd retest, A10 floating | 4.0 per second | about 93 per second | 197 of 400 (108 of 200 in a quick check) |
+| same, A10 pull-up on (5 s) | 11.8 per second | about 74 per second | 57 of 200 |
+
+The T-SIMCam still received nothing valid from the STM32 (0 good, about 0.7 bad per second).
+
+A healthy UART line idles high (6 of 400 low on 2026-12-15). Reading low 28 to 50% of the time, and doing better with a pull-up,
+looks like IO45 is being dragged towards ground: a solder bridge, flux residue or a touching jumper between IO45 and a neighbouring
+pin (most likely GND), rather than a wire that is simply off. The pull-up was switched back off after each test.
