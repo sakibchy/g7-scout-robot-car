@@ -126,3 +126,4 @@ A divider made from 10 kΩ resistors into A4. Needs the battery.
 - Motor test on the 2S battery: both wheels spin forward and reverse (left motor's loose wires fixed). Both were reversed; flipped in `motor.c`.
 - Keypad dropped (too cumbersome). Modes come from the phone only; its 8 pins are spare now.
 - T-SIMCam header soldered. UART link clean in both directions (0 errors in 60 s) once the GND wire was connected.
+- BMS soldered (pads 0V/4.2V/8.4V = green/orange/yellow; P+ = **blue**, P- = **red**, colours swapped and labelled). Voltages not measured yet.

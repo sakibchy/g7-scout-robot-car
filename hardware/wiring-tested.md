@@ -19,6 +19,7 @@ Use this file when rewiring the car. The plan for every pin, including untested 
 | 5 | Ultrasonic sensor (HC-SR04) | 2026-12-15 |
 | 6 | Line sensor (5 channels) | 2026-12-15 |
 | 7 | Bench power, until the battery arrives | |
+| 8 | Battery BMS (2S, RBD-1536) | soldered 2026-12-16, voltages not measured yet |
 
 A checklist to run before rewiring is at the end.
 
@@ -210,6 +211,37 @@ Full report: [probes/line-sensor-2026-12-15.md](probes/line-sensor-2026-12-15.md
 | L298N and motors | 9 V PP3 for wiring checks only. It is too weak to drive both motors |
 
 The planned battery wiring is in the [build guide](../docs/build-guide.md). Add each part to this file once it has been tested.
+
+
+## 8. Battery BMS (2S, RBD-1536)
+
+Soldered 2026-12-16. The pads are labelled by voltage, not B-/BM/B+.
+
+| BMS pad | Wire colour | Goes to |
+|---|---|---|
+| **0V** (B-) | green | holder negative end |
+| **4.2V** (BM) | orange | holder middle junction, between the two cells |
+| **8.4V** (B+) | yellow | holder positive end |
+| **P+** (big pad marked ⊕) | **blue** | rocker switch, then the + splitter |
+| **P-** (other big pad) | **red** | the - splitter (ground) |
+
+**Warning: the output colours are swapped. At the BMS, blue is + and red is −.** They can't be re-soldered, so:
+- tape-label both wires **+** and **−**, at the BMS and at their far ends;
+- after the F12 splitters use normal colours: red power wire for +, black for −;
+- before connecting the L298N or the buck converter, measure P- to P+: it must read a **positive** 7.4 to 8.4 V.
+  Neither board survives reversed polarity.
+
+Still to check, with the cells in:
+
+| Between | Expected | Measured |
+|---|---|---|
+| 0V and 4.2V | 3.7 to 4.2 V | |
+| 4.2V and 8.4V | 3.7 to 4.2 V | |
+| 0V and 8.4V | 7.4 to 8.4 V | |
+| P- (red) and P+ (blue) | 7.4 to 8.4 V, positive | |
+
+If 0V to 4.2V reads about 7 to 8 V or 0 V, BM is on the wrong point: take the cells out.
+If P- to P+ reads 0 V, the BMS is asleep: touch 0V to P- briefly.
 
 
 ## Checklist before rewiring
