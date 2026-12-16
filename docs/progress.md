@@ -100,7 +100,7 @@ A divider made from 10 kΩ resistors into A4.
 | Software speed control | Done | the page Speed slider (20 to 100%) scales WASD and the joystick. Duty measured within 2% (2026-12-17) |
 | Obstacle mode | Written, tested lifted | 2026-12-17, wheels lifted: brakes under 30 cm, spins, gives up after 4 s as designed. Next: on the floor |
 | Camera orientation | Done | Flip + Mirror (the library's flip is broken on the GC2145; fixed in our firmware) |
-| Colour tracking | Partly done | works; hue min raised to 45 so the floor is ignored. Calibrate with the real band |
+| Colour tracking | Done | tracks a red key fob (hue 172 to 18, sat 150+, bright 90+, saved 2026-12-17). The yellowish floor is far from red |
 | Radar view on the phone | Partly done | phone page ready; needs the servo (connection 8) |
 | Battery level on the phone | Partly done | phone page ready; needs connection 10 |
 | Line mode | Not started | sensor ready (9) |
@@ -111,11 +111,11 @@ A divider made from 10 kΩ resistors into A4.
 
 1. Speed sweep with the wheels lifted: find the lowest speed the wheels still turn, and set it as the minimum.
 2. Obstacle mode on the floor (the lifted test passed). Mount the ultrasonic so nothing of the car is in its view.
-3. Calibrate the colour with the real green band.
+3. Set the follow distance with the fob (page: *Set follow distance*).
 4. Servo for the radar sweep; OLED; battery voltage on A4.
 5. Follow-me with a real band (wheels lifted, then the floor), then Line mode.
 6. Get the BMS working (find why it gave no output), or add a fuse in the battery's + lead.
-7. Buy locally: zip ties and a bright green band.
+7. Buy locally: zip ties. (The green band is no longer needed: the car follows a red key fob.)
 
 
 ## Log
@@ -166,3 +166,6 @@ A divider made from 10 kΩ resistors into A4.
   up the outer wheel (slowing the inner one made the simulated car weave), pulsed corrections while standing, lost-band
   search, 35 cm ultrasonic stop, never reverses. The T-SIMCam scales the band size so 64 = the follow distance, set with
   the page's *Set follow distance* button. Tried on the car only without a band (it waits, as it should).
+- **Follow target is now a red key fob** (instead of a green band): measured from a camera photo, it reads red-orange
+  (hue 1 to 15) and the fingers holding it are a similar hue but darker. Tracker set to hue 172 to 18, saturation 150+,
+  brightness 90+, min size 40 px (saved). Mask: one solid blob, fingers excluded.
