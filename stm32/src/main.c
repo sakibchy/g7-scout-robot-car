@@ -13,6 +13,7 @@
 
 static void clockInit(void);
 static void jumpToBootloader(void);
+static void bootloaderCheck(void);
 
 enum { MODE_IDLE = 1, MODE_MANUAL = 2, MODE_OBSTACLE = 4 }; // numbers match docs/protocol.md
 #define MODE_REQ_BOOTLOADER 0xB0   // not a mode: "jump to the ROM serial loader" (WiFi flashing, docs/protocol.md)
@@ -135,6 +136,7 @@ static void obstacleModeStep(uint32_t dtMs) {
 }
 
 int main(void) {
+  bootloaderCheck();   // WiFi flashing: jump to the ROM loader if asked to before the last reset
   HAL_Init();
   clockInit();
   motorInit(); // first, so the motors are stopped as early as possible
@@ -211,23 +213,35 @@ int main(void) {
 }
 
 // WiFi flashing: hand the chip to the STM32F1's built-in ROM loader (AN2606/AN3155), which listens on USART1
-// (PA9/PA10 = our T-SIMCam link) at 8E1. The T-SIMCam then passes the laptop's bytes through. The loader's Go command
-// starts the new firmware afterwards. Everything is put back close to reset state first, as the ROM expects.
+// (PA9/PA10 = our T-SIMCam link) at 8E1. The T-SIMCam then passes the laptop's bytes through, and the loader's Go
+// command starts the new firmware afterwards.
+// Jumping straight from the running program does not work: the ROM then mis-times the 0x7F baud probe (measured
+// 2026-12-17: it locked to ~2,800 baud, BRR 0x218C at 24 MHz) because clocks and peripherals are not in reset state.
+// So: leave a note in a backup register (survives a reset), reset the whole chip, and jump first thing after reset.
+#define BOOT_MAGIC 0xB007
 static void jumpToBootloader(void) {
   motorSet(0, 0);                                   // all IN pins low: motors stopped
   // Wait for the line to go quiet (the T-SIMCam stops sending), so the ROM loader's first byte is the 0x7F probe.
   uint32_t t0 = HAL_GetTick(), quiet = t0, seen = g_link.bytes;
   while (HAL_GetTick() - quiet < 100 && HAL_GetTick() - t0 < 1000)
     if (g_link.bytes != seen) { seen = g_link.bytes; quiet = HAL_GetTick(); }
-  __disable_irq();
-  SysTick->CTRL = 0; SysTick->LOAD = 0; SysTick->VAL = 0;
-  for (int i = 0; i < 8; i++) { NVIC->ICER[i] = 0xFFFFFFFF; NVIC->ICPR[i] = 0xFFFFFFFF; }
-  __HAL_RCC_USART1_FORCE_RESET(); __HAL_RCC_USART1_RELEASE_RESET();
-  __HAL_RCC_TIM1_FORCE_RESET();   __HAL_RCC_TIM1_RELEASE_RESET();
-  HAL_RCC_DeInit();                                 // back to the 8 MHz internal clock, PLL off
-  __enable_irq();
+  RCC->APB1ENR |= RCC_APB1ENR_PWREN | RCC_APB1ENR_BKPEN;
+  PWR->CR |= PWR_CR_DBP;                            // allow writes to the backup registers
+  BKP->DR1 = BOOT_MAGIC;
+  NVIC_SystemReset();
+}
+
+// Called first thing in main(), before any clock or peripheral setup: if the note is there, go to the ROM loader
+// with the chip still in its reset state.
+static void bootloaderCheck(void) {
+  RCC->APB1ENR |= RCC_APB1ENR_PWREN | RCC_APB1ENR_BKPEN;
+  if (BKP->DR1 != BOOT_MAGIC) { RCC->APB1ENR = 0; return; }
+  PWR->CR |= PWR_CR_DBP;
+  BKP->DR1 = 0;                                     // one shot: a later reset runs our program again
+  PWR->CR &= ~PWR_CR_DBP;
+  RCC->APB1ENR = 0;                                 // back to the reset value
   const uint32_t *rom = (const uint32_t *)0x1FFFF000; // F103 system memory: [0] stack pointer, [1] reset handler
-  SCB->VTOR = 0x1FFFF000;                           // its own vector table, as after a real BOOT0 = 1 reset
+  SCB->VTOR = 0x1FFFF000;
   __DSB(); __ISB();
   __set_MSP(rom[0]);
   ((void (*)(void))rom[1])();

@@ -54,9 +54,13 @@ After that it sends 0. This way a mode the STM32 changes by itself (a safety sto
 ### WiFi flashing of the STM32 (mode_req 0xB0)
 
 `mode_req = 0xB0` is not a mode. Three frames in a row with it, while the STM32 is in **Idle**, make the STM32 stop the
-motors and jump into its built-in ROM serial loader (USART1 at 8E1). The T-SIMCam sends it when the laptop connects to
+motors, wait for the line to go quiet, write 0xB007 to backup register BKP_DR1 and reset itself. First thing after the
+reset it sees the note, clears it and jumps into its built-in ROM serial loader (USART1 at 8E1). Jumping straight from the
+running program did not work: the ROM mis-timed the 0x7F probe and locked to ~2,800 baud. The T-SIMCam sends it when the laptop connects to
 TCP port **2323** with `B`, then passes bytes straight through. Laptop side: `stm32/tools/stm32_flash.py` (AN3155:
 sync, get ID, erase, write, verify, Go). With `R` instead of `B` the T-SIMCam skips the request (recovery: BOOT0 = 1).
+The T-SIMCam sends exactly 3 requests, then stays silent 300 ms and switches parity in place (no UART restart), because
+the ROM loader takes the first edge it sees as the baud probe. Tested 2026-12-17: 7 KB flashed and verified in 3.2 to 3.8 s.
 
 ## STM32 to T-SIMCam
 

@@ -129,3 +129,10 @@ A divider made from 10 kΩ resistors into A4. Needs the battery.
 - BMS soldered (pads 0V/4.2V/8.4V = green/orange/yellow; P+ = **blue**, P- = **red**, colours swapped and labelled). Voltages not measured yet.
 - Power wired without the BMS (it gave no output): battery, switch, splitters, L298N and buck all power up. Buck IN 8.36 V, OUT set to 5.00 V.
 - **First drive on battery:** Blue Pill and T-SIMCam on the 5 V rail, link 10/s with 0 errors, Manual mode over WiFi: forward, back, spins and E-STOP all work (wheels lifted).
+
+### 2026-12-17
+- Camera flip fixed (library bug), set to Flip + Mirror. Camera tilt adjusted; tracker hue min raised 35 -> 45 (the floor read as green).
+- Obstacle mode written and simulated (not tried on the car yet: no ultrasonic fitted).
+- Software speed control on IN1-IN4 (100 Hz): the page Speed slider works without wiring ENA/ENB.
+- ST-LINK got stuck; replugging it fixed it.
+- **WiFi flashing for the Blue Pill** through the T-SIMCam: `python3 tools/stm32_flash.py` in `stm32/`, about 3.5 s.

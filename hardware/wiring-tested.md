@@ -46,6 +46,8 @@ Used for flashing and debugging. The Blue Pill's 4-pin SWD header is at its shor
   Replugging the ST-LINK fixed it at once. While it was stuck, its 3.3V pin did not power the board either.
 - Otherwise check the wires and the header's solder joints, or set BOOT0 to 1, press RESET, flash, then set BOOT0 back to 0.
 - **Bench flashing with the Blue Pill on its own USB** works: USB for power, ST-LINK with SWDIO, SWCLK and GND only.
+- **No ST-LINK needed any more** (2026-12-17): from `stm32/`, `pio run && python3 tools/stm32_flash.py` flashes over WiFi
+  through the T-SIMCam. The car must be in Idle and the UART link working. Keep the ST-LINK as the backup.
 
 
 ## 2. Blue Pill and T-SIMCam (UART link)
