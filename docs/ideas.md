@@ -140,3 +140,9 @@ The STM32 safety stops and the page's E-STOP always override it.
 - **Clap commands:** two claps means stop. Uses the existing sound meter.
 - **Sound direction with two microphones:** a second INMP441 microphone on the right channel of the onboard microphone's lines.
   It would mark where a sound came from on the video. Needs soldering onto the T-SIMCam. Skipped for now.
+- **Sounds from the car itself** (agreed 2026-12-17, needs an active buzzer module on PB10): parking-sensor beeps that
+  work without a phone; Avoid mode chirps when it turns and a sad tone when it gives up; Follow chirps when the fob is
+  lost or found; 1 to 5 beeps on a mode change; E-STOP and link-lost alarms; a power-up tune; low-battery beeps.
+  The page's Sounds switch should mute it too (a flag in the link frame).
+- **Later, with more sensors:** warning sound from the left or right phone speaker (servo sweep); reversing beeps
+  (rear ultrasonic); a red LED on the front that blinks with the beeps.

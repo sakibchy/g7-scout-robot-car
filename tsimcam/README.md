@@ -217,6 +217,7 @@ Protocol: [docs/protocol.md](../docs/protocol.md).
 | `src/link.cpp` | the UART link to the STM32, and the STM32 flash bridge (TCP 2323) |
 | `src/web.cpp`, `src/page.h` | web server and the control page |
 | `src/sound.cpp` | microphone: sound meter and guard mode |
+| `tools/test_warnings.js` | tests the page's obstacle warnings (banner, beeps, voice) with a fake page: `node tools/test_warnings.js` |
 | `tools/drive.py` | test drive from the laptop: forward, back, spins, E-STOP |
 | `tools/agent_drive.py` | driving from a program |
 | `tools/collect.py` | taking training photos for machine learning |

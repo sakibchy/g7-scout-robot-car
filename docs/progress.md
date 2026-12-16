@@ -94,7 +94,7 @@ A divider made from 10 kΩ resistors into A4.
 | Manual mode (drive from the phone or PC) | Done | drove on its own battery 2026-12-16 (wheels lifted). PC: WASD on the control page |
 | Safety stops | Done | E-STOP, phone page closed, link lost for 200 ms: all three tested |
 | Several phones at once | Done | one driver at a time, takeover after 1 s idle, E-STOP latched until released (2026-12-15) |
-| Obstacle warning in Manual | Done | Manual never blocks (driver in charge): amber from 50 cm, flashing red under 20 cm, BRAKE when closing in under 1 s, beeps while driving forward. Optional *Brake assist* checkbox brings back the old stop (no forward under 20 cm, slower from 50 cm) (2026-12-17) |
+| Obstacle warnings | Done | Manual never blocks (driver in charge): amber from 50 cm, flashing red under 20 cm, BRAKE + two-tone alarm when closing in under 1 s. Beeps in Manual (while driving forward or closing in), Avoid (always in a zone) and Follow (under 20 cm). Voice: "Obstacle, 40 centimetres", "Too close", "Brake!", Follow "Lost the target" / "Target found". One *Sounds* switch, *Voice* separately. Optional *Brake assist* brings back the old stop. Tested with `tsimcam/tools/test_warnings.js` (2026-12-17) |
 | Idle mode and laptop motor test | Done | `stm32/tools/motor.sh` (ST-LINK), `tsimcam/tools/drive.py` (WiFi) |
 | WiFi flashing of the Blue Pill | Done | `stm32/tools/stm32_flash.py`, 4 to 8 s. Retries the odd lost byte and starts over if needed: 10 of 10 good after that fix (2026-12-17) |
 | Software speed control | Done | the page Speed slider (20 to 100%) scales WASD and the joystick. Duty measured within 2% (2026-12-17) |
@@ -169,3 +169,5 @@ A divider made from 10 kΩ resistors into A4.
 - **Follow target is now a red key fob** (instead of a green band): measured from a camera photo, it reads red-orange
   (hue 1 to 15) and the fingers holding it are a similar hue but darker. Tracker set to hue 172 to 18, saturation 150+,
   brightness 90+, min size 40 px (saved). Mask: one solid blob, fingers excluded.
+- Warning sounds on the page in every driving mode, spoken warnings, a two-tone "brake" alarm, one Sounds switch.
+  Car-side buzzer ideas saved in [ideas.md](ideas.md) for later.

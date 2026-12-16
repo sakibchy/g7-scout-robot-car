@@ -370,7 +370,8 @@ padding:15px;font-size:15px;font-weight:600;letter-spacing:2px;text-transform:up
       <div class="side">
         <label class="sl">Speed<input id="spd" type="range" min="20" max="100" value="60"><span id="spdV">60%</span></label>
         <label class="hint"><input id="assist" type="checkbox"> Brake assist: stop forward driving under 20 cm (Manual)</label>
-        <label class="hint"><input id="beep" type="checkbox"> Obstacle beeps</label>
+        <label class="hint"><input id="snd" type="checkbox"> Sounds: obstacle beeps and alarms<b id="sndHint"></b></label>
+        <label class="hint"><input id="voice" type="checkbox"> Voice warnings (&ldquo;Obstacle, 40 centimetres&rdquo;, &ldquo;Lost the target&rdquo;)</label>
         <div class="hint" id="padHint">Hold to drive. Let go to stop.</div>
         <div class="hint kbd">Keys: W A S D &middot; 1&ndash;5 modes &middot; Space stop &middot; M mask &middot; T theme</div>
       </div>
@@ -467,29 +468,61 @@ function drawSonar(){
 
 // ---- status render (10 Hz)
 const CID=(()=>{try{let v=+sessionStorage.getItem('rc.cid');if(!v){v=(crypto.getRandomValues(new Uint32Array(1))[0]%2000000000)+1;sessionStorage.setItem('rc.cid',v);}return v;}catch(e){return (Date.now()%2000000000)+1;}})();
-// ---- obstacle warning (Manual and Obstacle modes). Manual never blocks unless Brake assist is ticked;
-// instead: amber from 50 cm, flashing red under 20 cm, BRAKE when closing in under 1 s, parking-sensor beeps.
-const WARN_CM=50,DANGER_CM=20;let distHist=[],proxLevel=0,beepT=0,actx=null;
-$('beep').checked=load('rc.beep')!=='0';$('beep').onchange=()=>{store('rc.beep',$('beep').checked?1:0);audio();};
-function audio(){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();}catch(e){}}
-['pointerdown','keydown'].forEach(ev=>addEventListener(ev,audio,{once:true}));   // browsers allow sound only after a tap or key
-function beep(){if(!actx||actx.state!=='running')return;const o=actx.createOscillator(),g=actx.createGain();
-  o.frequency.value=1900;g.gain.setValueAtTime(.15,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+.07);
-  o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.08);}
-function proximity(dist,mode,now){
-  const on=(mode===2||mode===4)&&dist!=null;
-  distHist.push([now,dist]);distHist=distHist.filter(x=>now-x[0]<700);
-  let ttc=Infinity;const old=distHist[0];
-  if(on&&old&&old[1]!=null&&now-old[0]>300){const v=(old[1]-dist)*1000/(now-old[0]);if(v>15)ttc=dist/v;}   // closing speed, cm/s
-  const lvl=!on||dist>=WARN_CM?0:dist<DANGER_CM||ttc<1?2:1;
-  const p=$('prox');p.className='prox'+(lvl===2?' red':lvl===1?' amber':'');
-  $('proxT').textContent=lvl===0?'':ttc<1&&dist>=DANGER_CM?`BRAKE · ${dist} cm`:lvl===2?`TOO CLOSE · ${dist} cm`:`Obstacle · ${dist} cm`;
-  if(lvl===2&&proxLevel<2)buzz();
-  proxLevel=lvl;
-  // beeps only while driving forward: faster the closer it is, continuous-ish under 20 cm
-  if(on&&$('beep').checked&&thr>0&&dist<WARN_CM){const gap=dist<DANGER_CM?130:150+(dist-DANGER_CM)*18;
-    if(now-beepT>=gap){beepT=now;beep();}}
+// ---- obstacle warnings: banner, beeps, voice. Manual never blocks unless Brake assist is ticked.
+//   Manual (2): amber under 50 cm, red under 20 cm or when it would hit within 1 s. Beeps while driving forward or
+//               closing in (quiet when parked next to a wall).
+//   Avoid  (4): same zones, beeps whenever in one (the car drives itself). No "closing fast" alarm: it brakes itself.
+//   Follow (5): red under 20 cm only (the person is meant to be close). Voice says when the band is lost or found.
+// Sounds is the master switch (beeps and voice); Voice can be turned off on its own. Both remembered per browser.
+const WARN_CM=50,DANGER_CM=20;
+let distHist=[],prox={lvl:0,fast:false,beep:false,dist:0,t:0},actx=null,nextBeep=0,lastSay={},followSt='';
+const snd=$('snd'),voice=$('voice');
+snd.checked=(load('rc.snd')??load('rc.beep'))!=='0';voice.checked=load('rc.voice')!=='0';voice.disabled=!snd.checked;
+snd.onchange=()=>{store('rc.snd',snd.checked?1:0);voice.disabled=!snd.checked;
+  if(!snd.checked)try{speechSynthesis.cancel();}catch(e){}unlockSound();};
+voice.onchange=()=>{store('rc.voice',voice.checked?1:0);unlockSound();};
+function unlockSound(){                                    // browsers allow sound only after a tap or key press
+  try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();}catch(e){}
+  try{if(!unlockSound.sp&&window.speechSynthesis){speechSynthesis.speak(new SpeechSynthesisUtterance(''));unlockSound.sp=1;}}catch(e){}
 }
+['pointerdown','keydown'].forEach(ev=>addEventListener(ev,unlockSound));
+function tone(f,ms,at){if(!actx||actx.state!=='running')return;const o=actx.createOscillator(),g=actx.createGain(),t=at||actx.currentTime;
+  o.frequency.value=f;g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+ms/1000);
+  o.connect(g).connect(actx.destination);o.start(t);o.stop(t+ms/1000+.01);}
+function say(text,key,gap){
+  if(!snd.checked||!voice.checked||!window.speechSynthesis||document.hidden)return;
+  const now=Date.now();if(lastSay[key]&&now-lastSay[key]<gap)return;lastSay[key]=now;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=1.1;speechSynthesis.speak(u);}catch(e){}}
+function proximity(dist,mode,now,flags){
+  const zones=mode===2||mode===4,follow=mode===5,ok=(zones||follow)&&dist!=null;
+  distHist.push([now,dist]);distHist=distHist.filter(x=>now-x[0]<700);
+  let v=0;const old=distHist[0];
+  if(ok&&old&&old[1]!=null&&now-old[0]>300)v=(old[1]-dist)*1000/(now-old[0]);   // closing speed, cm/s (+ = closer)
+  const fast=ok&&mode===2&&v>15&&dist/v<1&&dist<WARN_CM*2;                          // would hit within 1 s
+  const lvl=!ok?0:(dist<DANGER_CM||fast)?2:(zones&&dist<WARN_CM)?1:0;
+  const p=$('prox');p.className='prox'+(lvl===2?' red':lvl===1?' amber':'');
+  $('proxT').textContent=lvl===0?'':fast&&dist>=DANGER_CM?`BRAKE · ${dist} cm`:lvl===2?`TOO CLOSE · ${dist} cm`:`Obstacle · ${dist} cm`;
+  if(lvl===2&&prox.lvl<2)buzz();
+  if(fast&&!prox.fast)say('Brake!','fast',2000);                                   // voice on the way in only
+  else if(lvl===2&&prox.lvl<2)say('Too close','red',2500);
+  else if(lvl===1&&prox.lvl===0)say(`Obstacle, ${Math.max(20,Math.round(dist/5)*5)} centimetres`,'amber',4000);
+  prox={lvl,fast,dist,t:now,beep:lvl>0&&(mode!==2||thr>0||v>5)};
+  // Follow: say when the band is lost (searching / waiting) and when it is found again
+  const fs=!follow?'':flags&8?'search':flags&16?'wait':'follow';
+  if(fs!==followSt&&follow){
+    if(fs==='search')say('Lost the target, searching','search',1500);
+    else if(fs==='wait')say('Waiting for the target','wait',1500);
+    else if(followSt)say('Target found','found',1500);}
+  followSt=fs;
+  $('sndHint').textContent=snd.checked&&(!actx||actx.state!=='running')?' (tap the page once to allow sound)':'';
+}
+setInterval(()=>{                                          // beep rhythm, independent of the 10 Hz status updates
+  if(!snd.checked||!prox.beep||document.hidden||Date.now()-prox.t>1000||!actx||actx.state!=='running')return;
+  const now=performance.now();if(now<nextBeep)return;
+  if(prox.fast){tone(2600,90);tone(1700,90,actx.currentTime+.11);nextBeep=now+240;}    // two-tone alarm: brake!
+  else if(prox.lvl===2){tone(2300,70);nextBeep=now+140;}                              // rapid: too close
+  else{tone(1900,70);nextBeep=now+180+(prox.dist-DANGER_CM)*20;}                      // 50 cm: every 0.78 s .. 20 cm: 0.18 s
+},25);
 function render(j){
   if(!estopReq&&!!j.app.e!==!!estop){estop=j.app.e?1:0;showStop();}
   drvState=j.app.drv||0;
@@ -509,7 +542,7 @@ function render(j){
   $('hFps').textContent=j.fps.toFixed(0)+' fps';
   $('hTgt').textContent=j.tgt.v?(theme==='cockpit'?`x ${j.tgt.x>0?'+':''}${j.tgt.x} · ${j.tgt.sz}`:`target x ${j.tgt.x>0?'+':''}${j.tgt.x}  size ${j.tgt.sz}`):'no target';
   $('hDist').textContent=dist==null?'-- cm':dist+' cm';
-  proximity(dist,mode,now);
+  proximity(dist,mode,now,j.stm.v?j.stm.flags:0);
   $('sMode').textContent=j.stm.v?NAMES[mode]||mode:'--';
   $('sDist').textContent=dist==null?'--':dist+' cm';
   $('sBatt').textContent=v==null?'--':`${v.toFixed(1)} V`;
