@@ -22,7 +22,7 @@ Status words used below: **Done**, **Partly done**, **Written, not tested**, **N
 | Not started | 6, 10 | Line mode, OLED |
 | Dropped | 7 (keypad) | |
 
-**Next:** Follow mode with the red fob (wheels lifted, then the floor); Avoid mode on the floor; find the lowest speed the wheels still turn.
+**Next:** Follow mode with the red fob (wheels lifted, then the floor); Avoid mode on the floor; check the lowest speeds on the floor.
 
 
 ## Connections
@@ -97,7 +97,7 @@ A divider made from 10 kΩ resistors into A4.
 | Obstacle warnings | Done | Manual never blocks (driver in charge): amber from 50 cm, flashing red under 20 cm, BRAKE + two-tone alarm when closing in under 1 s. Beeps in Manual (while driving forward or closing in), Avoid (always in a zone) and Follow (under 20 cm). Voice: "Obstacle, 40 centimetres", "Too close", "Brake!", Follow "Lost the target" / "Target found". One *Sounds* switch, *Voice* separately. Optional *Brake assist* brings back the old stop. Tested with `tsimcam/tools/test_warnings.js` (2026-12-17) |
 | Idle mode and laptop motor test | Done | `stm32/tools/motor.sh` (ST-LINK), `tsimcam/tools/drive.py` (WiFi) |
 | WiFi flashing of the Blue Pill | Done | `stm32/tools/stm32_flash.py`, 4 to 8 s. Retries the odd lost byte and starts over if needed: 10 of 10 good after that fix (2026-12-17) |
-| Software speed control | Done | the page Speed slider (20 to 100%) scales WASD and the joystick. Duty measured within 2% (2026-12-17) |
+| Software speed control | Done | the page Speed slider (20 to 100%) scales WASD and the joystick. Duty measured within 2% (2026-12-17). Wheels lifted: both start turning between 20 and 30 % (microphone jumps 10 dB there), `stm32/tools/motortest.py` |
 | Obstacle mode | Written, tested lifted | 2026-12-17, wheels lifted: brakes under 30 cm, spins, gives up after 4 s as designed. Next: on the floor |
 | Camera orientation | Done | Flip + Mirror (the library's flip is broken on the GC2145; fixed in our firmware) |
 | Colour tracking | Done | tracks a red key fob (hue 172 to 18, sat 150+, bright 90+, saved 2026-12-17). The yellowish floor is far from red |
@@ -109,11 +109,11 @@ A divider made from 10 kΩ resistors into A4.
 
 ## To do
 
-1. Speed sweep with the wheels lifted: find the lowest speed the wheels still turn, and set it as the minimum.
+1. On the floor: check the lowest speeds still move the car (lifted, the wheels start at about 30 %; Follow uses 38 % forward and 42 % to spin).
 2. Obstacle mode on the floor (the lifted test passed). Mount the ultrasonic so nothing of the car is in its view.
 3. Set the follow distance with the fob (page: *Set follow distance*).
 4. Servo for the radar sweep; OLED; battery voltage on A4.
-5. Follow-me with a real band (wheels lifted, then the floor), then Line mode.
+5. Follow-me with the red fob (wheels lifted, then the floor), then Line mode.
 6. Get the BMS working (find why it gave no output), or add a fuse in the battery's + lead.
 7. Buy locally: zip ties. (The green band is no longer needed: the car follows a red key fob.)
 
@@ -169,6 +169,9 @@ A divider made from 10 kΩ resistors into A4.
 - **Follow target is now a red key fob** (instead of a green band): measured from a camera photo, it reads red-orange
   (hue 1 to 15) and the fingers holding it are a similar hue but darker. Tracker set to hue 172 to 18, saturation 150+,
   brightness 90+, min size 40 px (saved). Mask: one solid blob, fingers excluded.
+- Motor test, wheels lifted (`stm32/tools/motortest.py`): each wheel forward and back drives exactly the right L298N
+  input, and both motors run (microphone 30 dB above quiet). Speed sweep: pin duty matches the command; the wheels start
+  turning between 20 and 30 % (sound -59 dB at 20 %, -49 dB at 30 %).
 - Full hardware probe on the car (`stm32/tools/hwprobe.py`): everything as designed. Notes: the Blue Pill's ADC
   readings scatter about 20 % (matters later for the battery input), the T-SIMCam runs at 62 °C, and an orange
   object at the left edge of the camera view reads 37 to 44 px against the tracker's minimum of 40, so it could pull

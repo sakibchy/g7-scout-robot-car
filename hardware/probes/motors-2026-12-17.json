@@ -1,0 +1,171 @@
+{
+ "date": "2026-12-17 05:30:59",
+ "quiet_db": -63.8,
+ "direction": [
+  {
+   "test": "left forward",
+   "IN1..IN4_duty": [
+    0.0,
+    1.0,
+    0.0,
+    0.0
+   ],
+   "expected_high": "IN2",
+   "ok": true,
+   "mic_db": -36.1
+  },
+  {
+   "test": "left back",
+   "IN1..IN4_duty": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "expected_high": "IN1",
+   "ok": true,
+   "mic_db": -34.6
+  },
+  {
+   "test": "right forward",
+   "IN1..IN4_duty": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "expected_high": "IN4",
+   "ok": true,
+   "mic_db": -33.9
+  },
+  {
+   "test": "right back",
+   "IN1..IN4_duty": [
+    0.0,
+    0.0,
+    1.0,
+    0.0
+   ],
+   "expected_high": "IN3",
+   "ok": true,
+   "mic_db": -33.4
+  }
+ ],
+ "sweep": [
+  {
+   "cmd_pct": 10,
+   "IN2_duty": 0.11,
+   "IN4_duty": 0.11,
+   "others": [
+    0.0,
+    0.0
+   ],
+   "mic_db": -60.9
+  },
+  {
+   "cmd_pct": 20,
+   "IN2_duty": 0.19,
+   "IN4_duty": 0.19,
+   "others": [
+    0.0,
+    0.0
+   ],
+   "mic_db": -59.0
+  },
+  {
+   "cmd_pct": 30,
+   "IN2_duty": 0.3,
+   "IN4_duty": 0.3,
+   "others": [
+    0.0,
+    0.0
+   ],
+   "mic_db": -49.4
+  },
+  {
+   "cmd_pct": 40,
+   "IN2_duty": 0.38,
+   "IN4_duty": 0.38,
+   "others": [
+    0.0,
+    0.0
+   ],
+   "mic_db": -45.1
+  },
+  {
+   "cmd_pct": 50,
+   "IN2_duty": 0.51,
+   "IN4_duty": 0.51,
+   "others": [
+    0.0,
+    0.0
+   ],
+   "mic_db": -41.5
+  },
+  {
+   "cmd_pct": 60,
+   "IN2_duty": 0.59,
+   "IN4_duty": 0.59,
+   "others": [
+    0.0,
+    0.0
+   ],
+   "mic_db": -38.4
+  },
+  {
+   "cmd_pct": 70,
+   "IN2_duty": 0.72,
+   "IN4_duty": 0.72,
+   "others": [
+    0.0,
+    0.0
+   ],
+   "mic_db": -36.3
+  },
+  {
+   "cmd_pct": 80,
+   "IN2_duty": 0.81,
+   "IN4_duty": 0.81,
+   "others": [
+    0.0,
+    0.0
+   ],
+   "mic_db": -36.2
+  },
+  {
+   "cmd_pct": 90,
+   "IN2_duty": 0.9,
+   "IN4_duty": 0.9,
+   "others": [
+    0.0,
+    0.0
+   ],
+   "mic_db": -34.2
+  },
+  {
+   "cmd_pct": 100,
+   "IN2_duty": 1.0,
+   "IN4_duty": 1.0,
+   "others": [
+    0.0,
+    0.0
+   ],
+   "mic_db": -33.4
+  }
+ ],
+ "after": {
+  "IN1..IN4_duty": [
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "drive": {
+   "mode": "Idle",
+   "left": 0,
+   "right": 0,
+   "reason": "ok",
+   "obstacle": 0
+  }
+ }
+}

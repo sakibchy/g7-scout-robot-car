@@ -156,6 +156,8 @@ Each ENA/ENB header has 2 pins: one is the input, the other is 5 V. Before wirin
 | Left motor | OUT1 and OUT2 |
 | Right motor | OUT3 and OUT4 |
 
+- **Tested on the car 2026-12-17** (`stm32/tools/motortest.py`, wheels lifted): left forward = IN2, left back = IN1,
+  right forward = IN4, right back = IN3, as the firmware expects. Both wheels start turning between 20 and 30 % speed.
 - **The jumper cap belongs on 5V-EN, not ENA.** With the cap on ENA, the LED stays off and nothing works.
 - **Each enable controls one motor:** ENA controls OUT1/OUT2 (through IN1/IN2), ENB controls OUT3/OUT4 (through IN3/IN4).
   A motor only spins if its own enable is high.

@@ -13,6 +13,7 @@ Then copy anything new into the matching summary file in `hardware/`.
 | `stm32/tools/probe.sh` | the STM32, through the ST-LINK | [stm32-blue-pill.md](../stm32-blue-pill.md) |
 | `tsimcam/tools/probe.sh [ip]` | the T-SIMCam, over USB and WiFi | [tsimcam-board.md](../tsimcam-board.md) |
 | `stm32/tools/probe_link.py` | the UART link, from both boards at once | [uart-link-2026-12-15.md](uart-link-2026-12-15.md) |
+| `stm32/tools/motortest.py` | motors, wheels lifted: each wheel both ways (checks the right L298N pin), then a 10 to 100 % sweep with the pin duty and the T-SIMCam microphone level | [wiring-tested.md](../wiring-tested.md) |
 | `stm32/tools/hwprobe.py` | the running Blue Pill and everything on it: clocks, every pin's setup, peripherals, supply (internal ADC), flash vs build, ultrasonic, line sensor, link both ways, T-SIMCam health. Nothing moves | [stm32-blue-pill.md](../stm32-blue-pill.md) |
 
 
@@ -30,4 +31,5 @@ Then copy anything new into the matching summary file in `hardware/`.
 | 2026-12-17 | [obstacle-run-2026-12-17.json](obstacle-run-2026-12-17.json): Obstacle mode, wheels lifted: brake, spin, STUCK after 4 s |
 | 2026-12-17 | `stm32-20261217-0521.txt`, `tsimcam-20261217-0522.txt`: ID sweeps on the car (same chips as 2026-12-14; T-SIMCam not on USB, so its runtime part only) |
 | 2026-12-17 | [hwprobe-2026-12-17.json](hwprobe-2026-12-17.json): live probe. All pins as the pin map says, flash = build, clock exact, link 0 errors, ultrasonic 16.7/s. Found: ADC readings scatter about 20 % (supply itself fine), T-SIMCam at 62 °C, an orange object at the camera's left edge nearly passes as the target |
+| 2026-12-17 | [motors-2026-12-17.json](motors-2026-12-17.json): motors lifted. All 4 directions on the right pins; duty = command; wheels start turning between 20 and 30 % |
 | 2026-12-17 | WiFi-flash byte errors (no file): ROM-loader reads of 16 / 128 / 256 bytes were refused 1 of 200, 2 of 100, 4 of 60 times: about one damaged byte per 4 to 6 KB the Blue Pill sends |
