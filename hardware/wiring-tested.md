@@ -16,7 +16,7 @@ Use this file when rewiring the car. The plan for every pin, including untested 
 | 2 | Blue Pill and T-SIMCam (UART link) | 2026-12-15 |
 | 3 | Blue Pill to L298N direction pins | 2026-12-14 |
 | 4 | L298N power and jumpers | 2026-12-14 |
-| 5 | Ultrasonic sensor (HC-SR04) | 2026-12-15 |
+| 5 | Ultrasonic sensor (HC-SR04) | 2026-12-15, on the car 2026-12-17 |
 | 6 | Line sensor (5 channels) | 2026-12-15 |
 | 7 | Bench power, until the battery arrives | |
 | 8 | Battery BMS (2S, RBD-1536) | soldered 2026-12-16, **not in use**: nothing powered up through it |
@@ -184,6 +184,11 @@ Pins on the sensor's front, left to right: VCC, Trig, Echo, GND.
 - **On 3.3 V, or with a loose VCC wire, the sensor locks up with Echo stuck high.**
   You see one 52 ms "reading" and then only timeouts. Fix: put VCC on 5 V, then unplug and replug the sensor's power.
 - **Replugging the 5 V wire on the bench can reset the STM32**, because the ST-LINK's supply dips. The counters start again from 0. Harmless.
+- **Fitted on the car 2026-12-17** (buck 5 V rail): 16.7 readings per second, 0 timeouts. Wiring it pulled the IO45 → A10
+  link wire half out (A8 and A11 sit either side of A9/A10): check the link after touching those pins.
+- **"0 cm" readings while the motors ran:** electrical noise on the echo wire. The firmware now ignores echoes under 2 cm.
+- **It sees anything about 15 cm ahead** (wall, laptop, stand on the desk). In Manual that used to block forward driving;
+  now Manual only warns.
 
 
 ## 6. Line sensor (5 channels)

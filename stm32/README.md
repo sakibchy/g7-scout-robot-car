@@ -1,7 +1,7 @@
 # STM32 Blue Pill firmware
 
 The car's main controller: motors, sensors, modes and every safety decision. The T-SIMCam only reports what the phone
-asked for and where the coloured band is (over the UART link, [docs/protocol.md](../docs/protocol.md)).
+asked for and where the coloured target is (over the UART link, [docs/protocol.md](../docs/protocol.md)).
 
 Chip: **STM32F103C6** (32 KB flash, 10 KB RAM, no TIM4 or USART3), see [hardware/stm32-blue-pill.md](../hardware/stm32-blue-pill.md).
 Framework: PlatformIO with ST's STM32Cube HAL. Pins: [hardware/pinmap.md](../hardware/pinmap.md).
@@ -57,10 +57,10 @@ The phone page (or W A S D and keys 1 to 5 on a PC) picks the mode. Numbers matc
 | 1 Idle | motors stopped. The laptop can pulse the motors over the ST-LINK (`tools/motor.sh`) | done |
 | 2 Manual | phone throttle and steer, 200 ms speed-up ramp, small dead zone. The driver is in charge: obstacles only warn on the page, unless *Brake assist* is ticked (then no forward under 20 cm, slower from 50 cm) | done, driven on battery |
 | 3 Line | | not written |
-| 4 Obstacle | cruise, brake under 30 cm, back up if under 15 cm, spin until clear, give up after 4 s (`obstacle.c`) | written and simulated, not tried on the car |
-| 5 Follow | drives after the coloured band: steers toward it, comes closer until it looks as big as at the follow distance (page: *Set follow distance*), never reverses, nothing forward under 35 cm. Band lost: 0.3 s hold, 3 s search toward its side, then wait (`follow.c`) | written and simulated (`sim/`), not tried with a real band |
+| 4 Obstacle (Avoid on the page) | cruise, brake under 30 cm, back up if under 15 cm, spin until clear, give up after 4 s (`obstacle.c`) | tested with the wheels lifted 2026-12-17; next the floor |
+| 5 Follow | drives after the coloured object (now a red key fob): steers toward it, comes closer until it looks as big as at the follow distance (page: *Set follow distance*), never reverses, nothing forward under 35 cm. Band lost: 0.3 s hold, 3 s search toward its side, then wait (`follow.c`) | written and simulated (`sim/`), not tried with a real band |
 
-**Safety stops** in Manual and Obstacle: no valid link frame for 200 ms, phone page closed, E-STOP pressed.
+**Safety stops** in Manual, Obstacle and Follow: no valid link frame for 200 ms, phone page closed, E-STOP pressed.
 Obstacle and Follow modes also stop if the ultrasonic stops answering, so they never drive blind.
 The LED is solid while driving, blinks fast when a safety rule stopped the car, and blinks slowly in Idle.
 

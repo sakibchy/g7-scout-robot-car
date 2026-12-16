@@ -4,7 +4,7 @@
 
 - **Have:** the boards, motor driver, chassis, sensors, display, buck converter, wiring parts and a charger.
 - **Power parts:** the battery and power order from RoboticsBD (**1,734 BDT** including shipping) arrived 2026-12-16.
-- **Buy locally:** zip ties and a coloured band.
+- **Buy locally:** zip ties. (No band needed: Follow mode tracks a red key fob.)
 - **Spent so far:** **9,806 BDT** on the parts with known prices, about **12,542 BDT** with the estimates for the rest. See [Costs](#costs).
 
 
@@ -41,7 +41,7 @@ RoboticsBD's pages often show different prices for the same item. Replace an est
 
 **Whole project, including the estimates: about 12,542 BDT** (9,806 known + 2,736 estimated, not counting the IR sensor).
 
-**Still to buy:** zip ties (about 30 to 50 BDT) and a coloured band.
+**Still to buy:** zip ties (about 30 to 50 BDT).
 
 
 ## Parts we have
@@ -121,7 +121,7 @@ Cart total: 1,679 BDT plus 55 shipping = **1,734 BDT** (checked 2026-12-14).
 | Part | Qty | Price | Why |
 |---|---|---|---|
 | Zip ties | 1 pack | about 30 to 50 BDT | hold jumper wires so they don't shake loose. RoboticsBD has none |
-| Coloured band, bright neon green or orange | 1 or 2 | any shop | the follow-me target. The tracker is set to green by default |
+| ~~Coloured band~~ | | | not needed: Follow mode tracks a red key fob we already have (2026-12-17) |
 
 ### Nice to have
 

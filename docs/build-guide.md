@@ -16,7 +16,7 @@ When something breaks, you then know it was the last thing you added.
 
 | Phase | What | Status |
 |---|---|---|
-| 0 | Buy the missing parts | Done (zip ties and the green band still to buy locally) |
+| 0 | Buy the missing parts | Done (zip ties still to buy locally) |
 | 1 | Assemble the chassis | Partly done |
 | 2 | Power wiring | Done, without the BMS |
 | 3 | Motor test without the STM32 | Done |
@@ -122,7 +122,7 @@ The 5V-EN jumper stays on. The +5V terminal stays empty.
 - [x] 3 red/black power wire pairs, the pan-tilt bracket (servo and front ultrasonic), 1-inch foam tape
 - [x] Soldering iron (T-SIMCam header, BMS)
 - [x] 18650 charger (RBD-3073, received 2026-12-12)
-- [ ] From a local shop: zip ties and a bright green fabric band (the tracker is set to green)
+- [ ] From a local shop: zip ties. No band needed: Follow mode tracks a red key fob (2026-12-17)
 - [ ] Optional: 100 nF capacitors for the motors (out of stock at RoboticsBD), a 3 A fuse, and a multimeter if the group has none
 
 
@@ -231,11 +231,11 @@ The 5V-EN jumper stays on. The +5V terminal stays empty.
 
 ## Phase 8: Follow-me
 
-- [ ] Tune the colour with the real band on the phone page ("Show mask", then Save).
+- [x] Tune the colour: set to a red key fob from a camera photo (hue 172 to 18, sat 150+, bright 90+), 2026-12-17.
 - [x] Steer from the band's position and set speed from its size (`stm32/src/follow.c`, simulated in `stm32/sim/`, 2026-12-17).
 - [x] Stop when the band is lost (after a short search), an obstacle is under 35 cm, or the phone sends E-STOP.
 - [ ] Set the follow distance: stand where the car should stop, band in view, press *Set follow distance* (Tracking card).
-- [ ] Try it with the wheels lifted (wheels follow the band's moves), then on the floor at low speed.
+- [ ] Try it with the wheels lifted (wheels follow the fob's moves), then on the floor at low speed.
 - [ ] Find the lowest speed the wheels still turn; `FWD_MIN` and `SPIN_SPEED` in `follow.c` (380, 420) assume about 35%.
 
 

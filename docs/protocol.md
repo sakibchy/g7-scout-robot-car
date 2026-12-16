@@ -26,7 +26,7 @@ If you change this protocol, change this file and both firmwares in the same com
 | 2 | seq | counts up by one each message |
 | 3 | flags | see the next table |
 | 4 | mode_req | mode the phone asked for: 0 none, 1 Idle, 2 Manual, 3 Line, 4 Obstacle, 5 Follow |
-| 5 | target_x | where the coloured band is: -100 (far left) to +100 (far right), 0 if none |
+| 5 | target_x | where the coloured target ("band"; now a red key fob) is: -100 (far left) to +100 (far right), 0 if none |
 | 6 | target_size | how big the band looks, **scaled so that 64 = the follow distance** set on the page (*Set follow distance*). 0 if none. Bigger = closer. Raw size (in `/status`) is sqrt(blob pixels / 19200) x 255 |
 | 7 | throttle | phone joystick, -100 (full reverse) to +100 (full forward). 0 when the phone is gone |
 | 8 | steer | phone joystick, -100 (left) to +100 (right) |
@@ -39,7 +39,7 @@ If you change this protocol, change this file and both firmwares in the same com
 
 | Bit | Meaning when set |
 |---|---|
-| 0 | the coloured band is visible |
+| 0 | the coloured target is visible |
 | 1 | the phone is connected (it sent a command in the last 500 ms) |
 | 2 | E-STOP pressed on the phone |
 | 3 | guard mode is on: keep the servo still, so the microphone can listen |
@@ -61,7 +61,9 @@ running program did not work: the ROM mis-timed the 0x7F probe and locked to ~2,
 TCP port **2323** with `B`, then passes bytes straight through. Laptop side: `stm32/tools/stm32_flash.py` (AN3155:
 sync, get ID, erase, write, verify, Go). With `R` instead of `B` the T-SIMCam skips the request (recovery: BOOT0 = 1).
 The T-SIMCam sends exactly 3 requests, then stays silent 300 ms and switches parity in place (no UART restart), because
-the ROM loader takes the first edge it sees as the baud probe. Tested 2026-12-17: 7 KB flashed and verified in 3.2 to 3.8 s.
+the ROM loader takes the first edge it sees as the baud probe. Tested 2026-12-17: 7 to 8 KB flashed and verified in
+4 to 8 s. About one byte per 4 to 6 KB the STM32 sends gets damaged on the wires, so the script retries a block, gets
+the loader back in step, or starts over from the erase; 12 of 12 good since. The T-SIMCam's UART receive buffer is 4 KB.
 
 ## STM32 to T-SIMCam
 

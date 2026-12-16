@@ -22,7 +22,7 @@ Status words used below: **Done**, **Partly done**, **Written, not tested**, **N
 | Not started | 6, 10 | Line mode, OLED |
 | Dropped | 7 (keypad) | |
 
-**Next:** Obstacle mode on the floor; find the lowest speed the wheels still turn.
+**Next:** Follow mode with the red fob (wheels lifted, then the floor); Avoid mode on the floor; find the lowest speed the wheels still turn.
 
 
 ## Connections

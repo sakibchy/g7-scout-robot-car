@@ -6,7 +6,7 @@ The firmware for the car's camera and WiFi board: a LilyGO T-SIMCam V1.3 (ESP32-
 ## What it does
 
 - Streams video and serves the phone control page over WiFi.
-- Tracks the coloured band: finds the pixels of that colour, then its centre, size and outline.
+- Tracks the coloured target (now a red key fob): finds the pixels of that colour, then its centre, size and outline.
 - Sends the band's position and the phone's commands to the STM32 over UART, 20 times a second.
 
 **It never drives the motors.** The STM32 decides everything, including the safety stops.
@@ -74,7 +74,11 @@ Wait about a minute and try again.
 1. Join the WiFi **`G7-Scout`** (password `cse331g7`).
 2. Open **http://192.168.4.1/**.
 3. You get the live video, mode buttons, a drive pad and colour tuning sliders.
-   On a keyboard: W, A, S, D to drive, and space for E-STOP.
+   On a keyboard: W, A, S, D to drive (the pad buttons light up), 1 to 5 for modes, and space for E-STOP.
+4. **Warnings** (Manual, Avoid, Follow): amber banner from 50 cm, flashing red under 20 cm, "BRAKE" when about to hit
+   within 1 s; parking-sensor beeps, a two-tone alarm, and spoken warnings. Switches under the Speed slider: *Sounds*
+   (everything), *Voice warnings*, and *Brake assist* (stop forward driving under 20 cm in Manual; off by default).
+   Tap the page once so the browser allows sound.
 
 **Joining another network too** (optional): the car's own WiFi `G7-Scout` always works by itself.
 It can also join up to two known 2.4 GHz networks, set in `src/secrets.h` (git ignores it):
@@ -174,10 +178,13 @@ The level is also in `/status` as `snd`.
 3. **Orientation:** set *V-flip* and *Mirror* so that when the band is on the **car's right**, `x` is **positive**.
    Our camera is mounted upside down, so both are on (saved 2026-12-17). The camera library's V-flip does nothing on the
    GC2145; `visionApplySensor()` writes the sensor's register 0x17 itself.
-4. **Colour tuning:** hold the band up, press *Show mask*, and adjust hue, saturation and value until only the band is white. Then press Save.
-   - The defaults suit a bright green band (hue 35 to 85). On our floor the yellowish tiles came out at hue 29 to 37 and were
-     tracked as green, so hue min is now **45** (saved 2026-12-17). Not yet tuned with the real band.
-   - Pick a band colour that doesn't appear in the room. Neon green, pink or orange work best.
+4. **Colour tuning:** hold the object up, press *Show mask*, and adjust hue, saturation and value until only it is white. Then press Save.
+   - **Now set for a red key fob** (saved 2026-12-17): hue 172 to 18, saturation 150+, brightness 90+, min size 40.
+     Measured from a camera photo: the fob reads red-orange (hue 1 to 15) on this camera; the fingers holding it have a
+     similar hue but are darker and less saturated, so saturation and brightness keep them out.
+   - The firmware defaults are for a green band (hue 35 to 85). Our yellowish floor reads hue 29 to 37, so avoid yellow.
+   - Pick a colour that doesn't appear in the room. Bright, matte, palm-sized or bigger.
+   - **Set follow distance** (next to Save): hold the object where the car should stop and press it.
 5. **Link:** with nothing connected, the log shows `stm --`. That is expected.
 
 

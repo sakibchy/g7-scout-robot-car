@@ -23,8 +23,8 @@ The chip is an STM32F103**C6** (32 KB flash, 10 KB RAM). Compared with the usual
 | L298N IN3 / IN4 (right direction) | PB14 / PB15 | GPIO output; also the 100 Hz software speed PWM while ENB is bridged | Tested 2026-12-14 |
 | L298N ENA (left speed) | PA0 | TIM2 channel 1, PWM 1 kHz | Planned: not wired, ENA bridged to 5 V (`SOFT_PWM 1`) |
 | L298N ENB (right speed) | PA1 | TIM2 channel 2, PWM 1 kHz | Planned: not wired, ENB bridged to 5 V (`SOFT_PWM 1`) |
-| Ultrasonic Trig | PA11 | GPIO output, 10 µs pulse | Tested 2026-12-15 |
-| Ultrasonic Echo | PA8 | TIM1 channel 1, input capture (1 µs) | Tested 2026-12-15 |
+| Ultrasonic Trig | PA11 | GPIO output, 10 µs pulse | Tested 2026-12-15, on the car 2026-12-17 |
+| Ultrasonic Echo | PA8 | TIM1 channel 1, input capture (1 µs) | Tested 2026-12-15, on the car 2026-12-17 |
 | Line sensor S1 to S5 (left to right) | PA15, PB3, PB4, PB5, PB8 | GPIO input | Wired 2026-12-15 |
 | Servo signal | PA6 | TIM3 channel 1, PWM 50 Hz | Planned |
 | OLED SCL / SDA | PB6 / PB7 | I2C1 | Planned |
