@@ -19,7 +19,7 @@ Status words used below: **Done**, **Partly done**, **Waiting for parts**, **Not
 | Waiting for parts | 4, 5 | |
 | Not started | 6, 7, 10 | mode menu, Obstacle mode, Line mode, Follow-me mode |
 
-**The main blocker** is power and motors (connections 3, 4 and 5). They all wait on the RoboticsBD delivery (ordered).
+**The main blocker** is power and motors (connections 3, 4 and 5). The RoboticsBD power parts arrived 2026-12-16, so these can start now.
 
 
 ## Connections
@@ -29,8 +29,8 @@ Status words used below: **Done**, **Partly done**, **Waiting for parts**, **Not
 | 1 | ST-LINK to STM32 | Done | none |
 | 2 | T-SIMCam and STM32 (UART) | Done | solder the T-SIMCam header |
 | 3 | STM32 to L298N to motors | Partly done | wire the speed pins, test on battery |
-| 4 | Battery and power wiring | Waiting for parts | ordered; wire it when it arrives |
-| 5 | 5 V to the T-SIMCam | Waiting for parts | comes with the order |
+| 4 | Battery and power wiring | Parts here | charge cells, solder BMS, wire it |
+| 5 | 5 V to the T-SIMCam | Parts here | USB-C lead arrived |
 | 6 | OLED screen | Not started | need the OLED size and pins |
 | 7 | 4x4 keypad | Not started | after the OLED |
 | 8 | Ultrasonic sensor and servo | Partly done | add the servo |
@@ -51,13 +51,13 @@ Flashing and live debugging over SWD.
 - Done: direction pins IN1 to IN4 on B12 to B15, tested 2026-12-14.
 - To do: find which ENA/ENB pin is the input, wire A0 and A1 (speed), check each wheel's direction on the battery.
 
-**4. Battery and power wiring** (waiting for parts)
+**4. Battery and power wiring** (parts arrived 2026-12-16)
 - Plan: 2S 18650 battery, BMS, switch, then the L298N and the 5 V buck converter.
-- Parts ordered from RoboticsBD (1,734 BDT), waiting for delivery.
+- Parts from RoboticsBD (1,734 BDT) arrived 2026-12-16.
 - After delivery: charge the cells to 4.2 V, set the buck to 5.0 V.
 
 **5. 5 V to the T-SIMCam** (waiting for parts)
-The USB-C power lead is in the cart.
+The USB-C power lead arrived 2026-12-16.
 
 **6. OLED screen** (not started)
 I2C on B6 and B7.
@@ -98,7 +98,7 @@ A divider made from 10 kΩ resistors into A4. Needs the battery.
 ## To do
 
 1. Solder the T-SIMCam header pins IO45, IO46 and GND.
-2. Receive the RoboticsBD order (placed, waiting for delivery).
+2. ~~Receive the RoboticsBD order~~ (arrived 2026-12-16).
 3. Find a soldering iron. The BMS needs soldering too.
 4. Buy locally: zip ties and a bright green band.
 
@@ -119,3 +119,6 @@ A divider made from 10 kΩ resistors into A4. Needs the battery.
 - Wrote `wiring-tested.md`.
 - Multi-phone fix on the T-SIMCam: one driver at a time, latched E-STOP. Tested with two simulated pages.
 - T-SIMCam can join a phone hotspot (second known network); with no known network it runs its own WiFi only.
+
+### 2026-12-16
+- RoboticsBD power order arrived (cells, 2S holder, BMS, USB-C lead, power wire, servo bracket, foam tape).

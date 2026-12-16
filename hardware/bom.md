@@ -3,7 +3,7 @@
 ## Summary
 
 - **Have:** the boards, motor driver, chassis, sensors, display, keypad, buck converter, wiring parts and a charger.
-- **Ordered:** the battery and power parts from RoboticsBD (**1,734 BDT** including shipping). Waiting for delivery.
+- **Power parts:** the battery and power order from RoboticsBD (**1,734 BDT** including shipping) arrived 2026-12-16.
 - **Buy locally:** zip ties and a coloured band.
 - **Spent so far:** **9,806 BDT** on the parts with known prices, about **12,542 BDT** with the estimates for the rest. See [Costs](#costs).
 
@@ -17,7 +17,7 @@ All prices are in BDT (taka). Add a row here whenever something is bought.
 | LilyGO T-SIMCam V1.3 (ESP32-S3 camera board) | | | 4,620 | have |
 | ESP32-CAM, spare (RBD-1407); its GC2145 camera is now on the T-SIMCam | RoboticsBD | | 1,140 | have |
 | Chassis, line sensor, buck converter and wiring parts (order PPYSGEQAS) | RoboticsBD | 2026-12-12 | 2,312 | have |
-| Battery and power parts (1,679 + 55 shipping) | RoboticsBD | 2026-12-15 | 1,734 | ordered |
+| Battery and power parts (1,679 + 55 shipping) | RoboticsBD | 2026-12-15 | 1,734 | have (arrived 2026-12-16) |
 | **Total known** | | | **9,806** | |
 
 ### Estimated prices (looked up 2026-12-15)
@@ -89,7 +89,7 @@ RoboticsBD's pages often show different prices for the same item. Replace an est
 
 ## Parts to buy
 
-### Ordered from RoboticsBD (waiting for delivery)
+### Power order from RoboticsBD (arrived 2026-12-16)
 
 Cart total: 1,679 BDT plus 55 shipping = **1,734 BDT** (checked 2026-12-14).
 
