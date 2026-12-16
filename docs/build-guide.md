@@ -180,7 +180,8 @@ Everything below is ordered from RoboticsBD (**1,734 BDT**, see [bom.md](../hard
 - [x] Safety stops tested: E-STOP, phone page closed, and link lost (no valid message for 200 ms).
 - [ ] **Solder the T-SIMCam header** (IO45, IO46, GND). Unsoldered, the contact drops and the car stops with "link lost".
 - [ ] Power the T-SIMCam from the 5 V rail through the USB-C lead (needs Phase 2).
-- [ ] **Milestone: drive the car from the phone** (needs the battery and Phase 5).
+- [x] **Milestone: drive the car over WiFi** (2026-12-16, on its own battery, wheels lifted, full speed only).
+      Forward, back, spin both ways and E-STOP all worked, driven from the laptop with `tsimcam/tools/drive.py`.
 
 
 ## Phase 7: Sensors and modes, one at a time

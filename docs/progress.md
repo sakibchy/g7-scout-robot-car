@@ -30,7 +30,7 @@ Status words used below: **Done**, **Partly done**, **Waiting for parts**, **Not
 | 2 | T-SIMCam and STM32 (UART) | Done | none (header soldered 2026-12-16, 0 errors) |
 | 3 | STM32 to L298N to motors | Partly done | wire the speed pins (motors tested on battery) |
 | 4 | Battery and power wiring | Partly done | works without the BMS (buck OUT 5.00 V); BMS gave no output |
-| 5 | 5 V to the T-SIMCam | Parts here | USB-C lead arrived |
+| 5 | 5 V to the T-SIMCam | Done | runs from the buck's 5 V rail through the USB-C lead (2026-12-16) |
 | 6 | OLED screen | Not started | need the OLED size and pins |
 | 7 | ~~4x4 keypad~~ | Dropped | too cumbersome (2026-12-16); modes from the phone |
 | 8 | Ultrasonic sensor and servo | Partly done | add the servo |
@@ -57,8 +57,8 @@ Flashing and live debugging over SWD.
 - Parts from RoboticsBD (1,734 BDT) arrived 2026-12-16.
 - After delivery: charge the cells to 4.2 V, set the buck to 5.0 V.
 
-**5. 5 V to the T-SIMCam** (waiting for parts)
-The USB-C power lead arrived 2026-12-16.
+**5. 5 V to the T-SIMCam** (done 2026-12-16)
+USB-C power lead on the 5 V rail. Don't plug it into the laptop at the same time.
 
 **6. OLED screen** (not started)
 I2C on B6 and B7.
@@ -83,7 +83,7 @@ A divider made from 10 kΩ resistors into A4. Needs the battery.
 | Feature | Status | Notes |
 |---|---|---|
 | T-SIMCam firmware | Done | camera, WiFi, phone page, colour tracker, updates over WiFi |
-| Manual mode (drive from the phone) | Done | tested up to the motor outputs; real driving needs connections 2, 3 and 4 |
+| Manual mode (drive from the phone) | Done | **drove on its own battery 2026-12-16** (wheels lifted, full speed only until A0/A1 are wired) |
 | Safety stops | Done | E-STOP, phone page closed, link lost for 200 ms: all three tested |
 | Several phones at once | Done | one driver at a time, takeover after 1 s idle, E-STOP latched until released (2026-12-15) |
 | Obstacle rule in Manual | Done | no forward driving under 20 cm, slower from 50 cm; reverse still allowed |
@@ -128,3 +128,4 @@ A divider made from 10 kΩ resistors into A4. Needs the battery.
 - T-SIMCam header soldered. UART link clean in both directions (0 errors in 60 s) once the GND wire was connected.
 - BMS soldered (pads 0V/4.2V/8.4V = green/orange/yellow; P+ = **blue**, P- = **red**, colours swapped and labelled). Voltages not measured yet.
 - Power wired without the BMS (it gave no output): battery, switch, splitters, L298N and buck all power up. Buck IN 8.36 V, OUT set to 5.00 V.
+- **First drive on battery:** Blue Pill and T-SIMCam on the 5 V rail, link 10/s with 0 errors, Manual mode over WiFi: forward, back, spins and E-STOP all work (wheels lifted).
