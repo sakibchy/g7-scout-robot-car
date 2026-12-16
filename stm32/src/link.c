@@ -64,7 +64,9 @@ void linkInit(void) {
 
   // USART1 is on APB2 (72 MHz): BRR = 72e6 / 115200 = 625 -> exactly 115200.
   USART1->BRR = HAL_RCC_GetPCLK2Freq() / 115200;
-  USART1->CR1 = USART_CR1_UE | USART_CR1_TE | USART_CR1_RE | USART_CR1_RXNEIE;
+  USART1->CR2 = 0;                    // 1 stop bit (also undoes the ROM loader's settings after a WiFi flash)
+  USART1->CR3 = 0;
+  USART1->CR1 = USART_CR1_UE | USART_CR1_TE | USART_CR1_RE | USART_CR1_RXNEIE; // 8N1, no parity
   HAL_NVIC_SetPriority(USART1_IRQn, 1, 0);
   HAL_NVIC_EnableIRQ(USART1_IRQn);
 }

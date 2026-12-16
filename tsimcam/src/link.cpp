@@ -11,6 +11,19 @@
 #include "state.h"
 #include "mem.h"
 #include "sound.h"
+#include <WiFi.h>
+
+// ---- WiFi flashing of the STM32 (tools/stm32_flash.py) ----
+// The laptop connects to TCP STM_BRIDGE_PORT and sends one byte: 'B' = first ask the STM32 to jump into its
+// ROM serial loader (mode_req 0xB0, honoured only in Idle), 'R' = raw (the STM32 is already in the loader,
+// e.g. BOOT0 = 1 after a failed flash). The link then turns into a transparent 8E1 pipe until the laptop
+// disconnects or goes quiet for BRIDGE_IDLE_MS, and normal frames resume at 8N1.
+#define STM_BRIDGE_PORT  2323
+#define BRIDGE_IDLE_MS   15000
+#define MODE_REQ_BOOT    0xB0
+static WiFiServer *s_bridgeSrv;
+static volatile bool s_bridging;
+bool linkBridging() { return s_bridging; }
 
 static HardwareSerial &LinkSerial = Serial1;
 
@@ -23,7 +36,7 @@ uint8_t crc8(const uint8_t *d, size_t n) {
   return c;
 }
 
-static void sendFrame(uint8_t seq) {
+static void sendFrame(uint8_t seq, uint8_t forceModeReq = 0) {
   uint32_t now = millis();
   lock();
   Target t = g.target;
@@ -42,6 +55,7 @@ static void sendFrame(uint8_t seq) {
   if (c.mode_req && (now - c.mode_t_ms) < MODE_REQ_MS &&
       !(tl.valid && tl.mode == c.mode_req))
     modeReq = c.mode_req;
+  if (forceModeReq) modeReq = forceModeReq;
 
   uint8_t f[13];
   f[0] = 0xAA; f[1] = 0x55;
@@ -96,10 +110,54 @@ static void pollRx() {
   unlock();
 }
 
+static void bridge(WiFiClient cl, uint8_t &seq) {
+  cl.setNoDelay(true);
+  uint32_t t0 = millis();
+  while (!cl.available() && millis() - t0 < 2000) delay(5);
+  int mode = cl.available() ? cl.read() : -1;
+  if (mode != 'B' && mode != 'R') { cl.stop(); return; }
+  s_bridging = true;
+  Serial.printf("[link] STM32 flash bridge from %s (%c)\n", cl.remoteIP().toString().c_str(), mode);
+  if (mode == 'B') {                       // ask the STM32 to jump into its ROM loader (it must be in Idle)
+    for (int i = 0; i < 6; i++) { sendFrame(seq++, MODE_REQ_BOOT); delay(LINK_PERIOD_MS); }
+    LinkSerial.flush();
+    delay(100);                            // let it jump and the ROM loader start
+  }
+  LinkSerial.end();
+  LinkSerial.begin(LINK_BAUD, SERIAL_8E1, LINK_RX_PIN, LINK_TX_PIN);
+  while (LinkSerial.available()) LinkSerial.read();
+  cl.write('K');                           // pipe ready
+  uint8_t buf[512];
+  uint32_t lastAct = millis();
+  while (cl.connected() && millis() - lastAct < BRIDGE_IDLE_MS) {
+    bool any = false;
+    int n = cl.available();
+    if (n > 0) { n = cl.read(buf, n > (int)sizeof buf ? sizeof buf : n); if (n > 0) { LinkSerial.write(buf, n); any = true; } }
+    n = LinkSerial.available();
+    if (n > 0) { n = LinkSerial.readBytes(buf, n > (int)sizeof buf ? sizeof buf : n); if (n > 0) { cl.write(buf, n); any = true; } }
+    if (any) lastAct = millis(); else delay(1);
+  }
+  cl.stop();
+  LinkSerial.flush();
+  LinkSerial.end();
+  LinkSerial.begin(LINK_BAUD, SERIAL_8N1, LINK_RX_PIN, LINK_TX_PIN);
+  while (LinkSerial.available()) LinkSerial.read();
+  s_bridging = false;
+  Serial.println("[link] flash bridge closed, link frames resume");
+}
+
 static void linkTask(void *) {
   uint8_t seq = 0;
   TickType_t last = xTaskGetTickCount();
   for (;;) {
+    if (!s_bridgeSrv && WiFi.getMode() != WIFI_MODE_NULL) {   // WiFi comes up after the link starts
+      s_bridgeSrv = new WiFiServer(STM_BRIDGE_PORT);
+      s_bridgeSrv->begin();
+    }
+    if (s_bridgeSrv && s_bridgeSrv->hasClient()) {
+      bridge(s_bridgeSrv->available(), seq);
+      last = xTaskGetTickCount();
+    }
     pollRx();
     sendFrame(seq++);
     vTaskDelayUntil(&last, pdMS_TO_TICKS(LINK_PERIOD_MS));

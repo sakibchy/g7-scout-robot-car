@@ -50,6 +50,14 @@ The T-SIMCam repeats a mode request for up to 1 second, or until the STM32 repor
 After that it sends 0. This way a mode the STM32 changes by itself (a safety stop, for example) is not overridden.
 
 
+
+### WiFi flashing of the STM32 (mode_req 0xB0)
+
+`mode_req = 0xB0` is not a mode. Three frames in a row with it, while the STM32 is in **Idle**, make the STM32 stop the
+motors and jump into its built-in ROM serial loader (USART1 at 8E1). The T-SIMCam sends it when the laptop connects to
+TCP port **2323** with `B`, then passes bytes straight through. Laptop side: `stm32/tools/stm32_flash.py` (AN3155:
+sync, get ID, erase, write, verify, Go). With `R` instead of `B` the T-SIMCam skips the request (recovery: BOOT0 = 1).
+
 ## STM32 to T-SIMCam
 
 10 bytes, about every 100 ms (10 times a second). The phone page shows these values.

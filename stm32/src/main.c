@@ -12,8 +12,11 @@
 #include "obstacle.h"
 
 static void clockInit(void);
+static void jumpToBootloader(void);
 
 enum { MODE_IDLE = 1, MODE_MANUAL = 2, MODE_OBSTACLE = 4 }; // numbers match docs/protocol.md
+#define MODE_REQ_BOOTLOADER 0xB0   // not a mode: "jump to the ROM serial loader" (WiFi flashing, docs/protocol.md)
+#define BOOT_REQ_FRAMES     3      // need this many frames in a row asking for it, and only in Idle
 
 // ---- Manual mode tuning ----
 #define LINK_TIMEOUT_MS 200   // no valid frame for this long -> stop (camera/app disconnected)
@@ -160,6 +163,9 @@ int main(void) {
     if (g_link.frames != seenFrames) {
       seenFrames = g_link.frames;
       uint8_t req = linkLast()->modeReq;
+      static uint8_t bootReqs;
+      bootReqs = (req == MODE_REQ_BOOTLOADER && g_drive.mode == MODE_IDLE) ? bootReqs + 1 : 0;
+      if (bootReqs >= BOOT_REQ_FRAMES) jumpToBootloader();   // does not return
       if ((req == MODE_IDLE || req == MODE_MANUAL || req == MODE_OBSTACLE) && req != g_drive.mode) {
         g_drive.mode = req;
         g_drive.obstacle = 0;
@@ -202,6 +208,24 @@ int main(void) {
       linkSendTelemetry(&t);
     }
   }
+}
+
+// WiFi flashing: hand the chip to the STM32F1's built-in ROM loader (AN2606/AN3155), which listens on USART1
+// (PA9/PA10 = our T-SIMCam link) at 8E1. The T-SIMCam then passes the laptop's bytes through. The loader's Go command
+// starts the new firmware afterwards. Everything is put back close to reset state first, as the ROM expects.
+static void jumpToBootloader(void) {
+  motorSet(0, 0);                                   // all IN pins low: motors stopped
+  __disable_irq();
+  SysTick->CTRL = 0; SysTick->LOAD = 0; SysTick->VAL = 0;
+  for (int i = 0; i < 8; i++) { NVIC->ICER[i] = 0xFFFFFFFF; NVIC->ICPR[i] = 0xFFFFFFFF; }
+  __HAL_RCC_USART1_FORCE_RESET(); __HAL_RCC_USART1_RELEASE_RESET();
+  __HAL_RCC_TIM1_FORCE_RESET();   __HAL_RCC_TIM1_RELEASE_RESET();
+  HAL_RCC_DeInit();                                 // back to the 8 MHz internal clock, PLL off
+  __enable_irq();
+  const uint32_t *rom = (const uint32_t *)0x1FFFF000; // F103 system memory: [0] stack pointer, [1] reset handler
+  __set_MSP(rom[0]);
+  ((void (*)(void))rom[1])();
+  for (;;) {}
 }
 
 // 8 MHz crystal (HSE) x9 PLL = 72 MHz SYSCLK. APB1 is limited to 36 MHz, APB2 runs at 72 MHz.
