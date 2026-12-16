@@ -97,3 +97,12 @@ Live GC2145 frames at 320x240. The firmware now uses Espressif's fast encoder `e
 - 640x480 is not worth it: capture itself drops to 12.4 fps, which would slow tracking too.
 - Technical notes: RGB565 frames from the driver are big-endian (high byte first) and 16-byte aligned.
 - The video server on port 81 serves up to 3 viewers at once, and drops viewers that stop reading.
+
+## Flip bug (found 2026-12-17)
+
+The camera library's `set_vflip()` for the GC2145 does nothing: it calls `set_reg_bits(.., 0x17, offset 0, mask 0x02, 1)`,
+which always writes 0. Mirror works. Our firmware now writes page-0 register **0x17** directly (bit0 mirror, bit1 upside down)
+in `visionApplySensor()` (`tsimcam/src/vision.cpp`).
+
+The camera is mounted upside down, so the saved setting is **Flip + Mirror** (a 180° turn, left and right stay correct for
+follow-me). Checked with a photo: upright, text reads the right way, colours normal.

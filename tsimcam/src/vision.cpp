@@ -125,6 +125,12 @@ void visionApplySensor() {
   if (s) {
     s->set_vflip(s, st.vflip);
     s->set_hmirror(s, st.hmirror);
+    if (s->id.PID == GC2145_PID) {
+      // esp32-camera's gc2145 set_vflip() is broken: set_reg_bits(.., 0x17, offset 0, mask 0x02, 1) always writes 0,
+      // so Flip did nothing (2026-12-17). Write P0 reg 0x17 (analog mode 1) directly: bit0 = mirror, bit1 = upside down.
+      s->set_reg(s, 0xfe, 0xff, 0x00);                                   // register page 0
+      s->set_reg(s, 0x17, 0x03, (st.vflip ? 0x02 : 0) | (st.hmirror ? 0x01 : 0));
+    }
     if (s_hwJpeg) {                  // raw sensors stay at 320x240: the GC2145 only does 12 fps at VGA
       framesize_t fs = st.hd ? FRAMESIZE_VGA : FRAMESIZE_QVGA;
       if (s->status.framesize != fs) s->set_framesize(s, fs);
