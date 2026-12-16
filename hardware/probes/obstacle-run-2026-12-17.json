@@ -1,0 +1,2952 @@
+[
+{
+"t": 0.07,
+"dist": 22,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 0.15,
+"dist": 22,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 0.23,
+"dist": 21,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 0.31,
+"dist": 21,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 0.39,
+"dist": 21,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 0.5,
+"dist": 21,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 0.67,
+"dist": 22,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 0.84,
+"dist": 22,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 0.91,
+"dist": 25,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 0.97,
+"dist": 25,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 1.04,
+"dist": 24,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 1.11,
+"dist": 23,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 1.18,
+"dist": 24,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 1.26,
+"dist": 25,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 1.34,
+"dist": 25,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 1.42,
+"dist": 22,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 1.49,
+"dist": 23,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 1.57,
+"dist": 25,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 1.64,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 1.71,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 1.79,
+"dist": 23,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 1.87,
+"dist": 23,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 1.95,
+"dist": 23,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 2.05,
+"dist": 23,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 2.13,
+"dist": 23,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 2.22,
+"dist": 22,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 2.33,
+"dist": 22,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 2.95,
+"dist": 22,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 3.13,
+"dist": 22,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 3.42,
+"dist": 22,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 3.72,
+"dist": 23,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 4.07,
+"dist": 21,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 4.39,
+"dist": 23,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 4.54,
+"dist": 21,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 4.85,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 5.12,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 5.67,
+"dist": 25,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 6.04,
+"dist": 25,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 6.34,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 6.48,
+"dist": 25,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 6.57,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 6.67,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 6.74,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 6.92,
+"dist": 25,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 7.09,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 7.16,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 7.26,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 7.33,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 7.41,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 7.48,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 7.55,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 7.62,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 7.69,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 7.78,
+"dist": 22,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 7.84,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 7.92,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 7.99,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 8.06,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 8.13,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 8.21,
+"dist": 25,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 8.29,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 8.35,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 8.43,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 8.49,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 8.58,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 8.64,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 8.71,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 8.78,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 8.85,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 8.93,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 9.0,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 9.07,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 9.14,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 9.22,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 9.28,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 9.36,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 9.42,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 9.5,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 9.58,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 9.66,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 9.75,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 9.83,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 9.92,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 9.98,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 10.06,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 10.13,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 10.2,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 10.28,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 10.34,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 10.42,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 10.49,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 10.56,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 10.64,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 10.72,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 10.79,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 10.86,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 10.93,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 11.0,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 11.08,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 11.15,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 11.22,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 11.29,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 11.36,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 11.44,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 11.51,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 11.59,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 11.66,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 11.73,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 11.8,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 11.89,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 11.96,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 12.03,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 12.1,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 12.17,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 12.24,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 12.32,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 12.4,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 12.47,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 12.55,
+"dist": 27,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 12.61,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 12.69,
+"dist": 27,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 12.76,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 12.83,
+"dist": 26,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 12.9,
+"dist": 27,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 12.97,
+"dist": 27,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 13.05,
+"dist": 15,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 13.14,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 13.21,
+"dist": 12,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 13.3,
+"dist": 11,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 13.38,
+"dist": 11,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 13.46,
+"dist": 11,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 13.52,
+"dist": 13,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 13.59,
+"dist": 13,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 13.66,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 13.76,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 13.84,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 13.91,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 13.99,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 14.06,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 14.13,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 14.2,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 14.27,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 14.34,
+"dist": 13,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 14.42,
+"dist": 13,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 14.49,
+"dist": 13,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 14.57,
+"dist": 13,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 14.64,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 14.7,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 14.78,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 14.84,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 14.92,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 14.99,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 15.06,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 15.13,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 15.21,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 15.28,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 15.35,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 15.43,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 15.51,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 15.58,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 15.66,
+"dist": 15,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 15.74,
+"dist": 15,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 15.82,
+"dist": 16,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 15.9,
+"dist": 18,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 15.98,
+"dist": 19,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 16.04,
+"dist": 17,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 16.11,
+"dist": 18,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 16.19,
+"dist": 17,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 16.25,
+"dist": 17,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 16.33,
+"dist": 17,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 16.4,
+"dist": 17,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 16.47,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 16.54,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 16.61,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 16.68,
+"dist": 15,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 16.76,
+"dist": 15,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 16.83,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 16.9,
+"dist": 13,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 16.96,
+"dist": 13,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 17.04,
+"dist": 13,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 17.11,
+"dist": 13,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 17.18,
+"dist": 13,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 17.25,
+"dist": 15,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 17.33,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 17.4,
+"dist": 15,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 17.51,
+"dist": 19,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 17.59,
+"dist": 19,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 17.67,
+"dist": 20,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 17.75,
+"dist": 20,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 17.82,
+"dist": 20,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 17.89,
+"dist": 19,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 17.96,
+"dist": 20,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 18.03,
+"dist": 20,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 18.11,
+"dist": 19,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 18.19,
+"dist": 19,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 18.27,
+"dist": 19,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 18.36,
+"dist": 19,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 18.44,
+"dist": 22,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 18.51,
+"dist": 22,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 18.58,
+"dist": 20,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 18.65,
+"dist": 19,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 18.74,
+"dist": 20,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 18.81,
+"dist": 20,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 18.89,
+"dist": 20,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 18.98,
+"dist": 20,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 19.06,
+"dist": 19,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 19.14,
+"dist": 19,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 19.23,
+"dist": 19,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 19.31,
+"dist": 19,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 19.38,
+"dist": 19,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 19.45,
+"dist": 19,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 19.52,
+"dist": 19,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 19.59,
+"dist": 19,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 19.67,
+"dist": 19,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 19.73,
+"dist": 19,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 19.81,
+"dist": 19,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 19.88,
+"dist": 19,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 19.95,
+"dist": 18,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 20.02,
+"dist": 17,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 20.1,
+"dist": 17,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 20.19,
+"dist": 17,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 20.26,
+"dist": 17,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 20.34,
+"dist": 16,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 20.42,
+"dist": 16,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 20.49,
+"dist": 16,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 20.56,
+"dist": 16,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 20.63,
+"dist": 16,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 20.71,
+"dist": 16,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 20.79,
+"dist": 15,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 20.87,
+"dist": 15,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 20.94,
+"dist": 15,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 21.01,
+"dist": 15,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 21.08,
+"dist": 15,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 21.15,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 21.23,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 21.3,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 21.37,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 21.44,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 21.52,
+"dist": 13,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 21.59,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 21.67,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 21.75,
+"dist": 13,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 21.84,
+"dist": 13,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 21.94,
+"dist": 13,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 22.03,
+"dist": 13,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 22.12,
+"dist": 12,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 22.18,
+"dist": 12,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 22.27,
+"dist": 12,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 22.35,
+"dist": 12,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 22.46,
+"dist": 12,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 22.56,
+"dist": 12,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 22.7,
+"dist": 12,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 22.83,
+"dist": 12,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 22.9,
+"dist": 12,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 22.98,
+"dist": 12,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 23.06,
+"dist": 13,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 23.13,
+"dist": 13,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 23.22,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 23.29,
+"dist": 13,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 23.36,
+"dist": 13,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 23.45,
+"dist": 14,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 23.51,
+"dist": 15,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 23.58,
+"dist": 16,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 23.65,
+"dist": 16,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 23.73,
+"dist": 17,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 23.83,
+"dist": 16,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 23.94,
+"dist": 17,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 24.01,
+"dist": 18,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 24.17,
+"dist": 17,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 24.35,
+"dist": 18,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 24.49,
+"dist": 18,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 24.56,
+"dist": 18,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 24.64,
+"dist": 18,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 24.72,
+"dist": 18,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 24.84,
+"dist": 18,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 24.9,
+"dist": 18,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 25.03,
+"dist": 19,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 25.13,
+"dist": 19,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 25.25,
+"dist": 20,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 25.43,
+"dist": 19,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 25.59,
+"dist": 21,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 25.65,
+"dist": 20,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 25.74,
+"dist": 19,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 25.81,
+"dist": 19,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 25.89,
+"dist": 20,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 25.98,
+"dist": 20,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 26.06,
+"dist": 19,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 26.16,
+"dist": 20,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 26.34,
+"dist": 19,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 26.43,
+"dist": 19,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 26.51,
+"dist": 19,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 26.66,
+"dist": 19,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 26.82,
+"dist": 19,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 26.89,
+"dist": 19,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+},
+{
+"t": 26.97,
+"dist": 20,
+"state": "CRUISE",
+"L": 0,
+"R": 0,
+"reason": "ok",
+"avoids": 0,
+"turn": 0
+}
+]

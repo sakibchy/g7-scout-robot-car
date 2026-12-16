@@ -1,0 +1,543 @@
+{
+ "date": "2026-12-17 04:01:16",
+ "snapshot": {
+  "stm32": {
+   "drive": {
+    "mode": "Idle",
+    "left": 0,
+    "right": 0,
+    "reason": "ok",
+    "obstacle": 0
+   },
+   "link": {
+    "bytes": 124579,
+    "frames": 9583,
+    "crc": 0,
+    "framing": 0,
+    "noise": 0,
+    "overrun": 0
+   },
+   "sonar": {
+    "echo_us": 0,
+    "dist_cm": 255,
+    "readings": 0,
+    "timeouts": 7988,
+    "alive_ms": 0
+   },
+   "line": {
+    "raw": "10111",
+    "bits": "10111",
+    "changes": 1
+   },
+   "tick_ms": 479354
+  },
+  "tsimcam": {
+   "fps": 0.0,
+   "tfps": 34.5,
+   "tgt": {
+    "v": 0,
+    "x": 0,
+    "sz": 0,
+    "px": 28,
+    "b": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "det": {
+    "v": 0,
+    "cls": 0,
+    "x": 0,
+    "sz": 0,
+    "conf": 0
+   },
+   "app": {
+    "alive": 0,
+    "t": 0,
+    "s": 0,
+    "e": 0,
+    "m": 0,
+    "agent": 0,
+    "drv": 0
+   },
+   "stm": {
+    "v": 1,
+    "mode": 1,
+    "flags": 0,
+    "dist": 255,
+    "batt": 0.0,
+    "servo": 255,
+    "line": 23,
+    "ok": 5210,
+    "bad": 5
+   },
+   "tx": 12189,
+   "cfg": {
+    "hmin": 45,
+    "hmax": 85,
+    "smin": 90,
+    "vmin": 60,
+    "minpx": 60,
+    "ir": 1,
+    "vflip": 1,
+    "hmirror": 1,
+    "hd": 1
+   },
+   "cam": {
+    "name": "GC2145",
+    "hwjpeg": 0
+   },
+   "wifi": {
+    "clients": 0,
+    "sta": "192.168.0.200",
+    "rssi": -77
+   },
+   "res": {
+    "heap": 168248,
+    "heapT": 334392,
+    "heapMin": 159408,
+    "ps": 7272851,
+    "psT": 8385639,
+    "app": 943376,
+    "appT": 6553600,
+    "up": 631,
+    "temp": 49.5
+   },
+   "snd": {
+    "ok": 1,
+    "db": -64.9,
+    "pk": -60.2,
+    "bg": -66.2,
+    "parked": 1,
+    "lis": 1,
+    "guard": 0,
+    "th": 20,
+    "ev": 0,
+    "evAge": -1
+   },
+   "feed": {
+    "on": 0,
+    "ok": 0,
+    "fail": 0,
+    "skip": 0,
+    "code": 0,
+    "ms": 0,
+    "conn": 0,
+    "heapBefore": 0,
+    "heapAfter": 0,
+    "lowest": 0,
+    "pauses": 0,
+    "video": 0
+   }
+  },
+  "tsimcam_mem": {
+   "internal": {
+    "total": 345336,
+    "free": 168248,
+    "minFree": 159408,
+    "largest": 159732
+   },
+   "psram": {
+    "total": 8388607,
+    "free": 7266691
+   },
+   "marks": [
+    {
+     "at": "boot",
+     "ms": 1715,
+     "int": 315372,
+     "ps": 8386295
+    },
+    {
+     "at": "STM32 link",
+     "ms": 1717,
+     "int": 309328,
+     "ps": 8386019
+    },
+    {
+     "at": "camera",
+     "ms": 2638,
+     "int": 274568,
+     "ps": 7483259
+    },
+    {
+     "at": "encoder/tracker tasks",
+     "ms": 2638,
+     "int": 249240,
+     "ps": 7384939
+    },
+    {
+     "at": "sound (mic)",
+     "ms": 2639,
+     "int": 239904,
+     "ps": 7384763
+    },
+    {
+     "at": "WiFi AP+STA, mDNS",
+     "ms": 15865,
+     "int": 187300,
+     "ps": 7272987
+    },
+    {
+     "at": "OTA",
+     "ms": 15876,
+     "int": 185012,
+     "ps": 7272987
+    },
+    {
+     "at": "web + video servers",
+     "ms": 15962,
+     "int": 168504,
+     "ps": 7272987
+    }
+   ],
+   "tasks": [
+    {
+     "name": "loop (vision+OTA)",
+     "stack": 8192,
+     "stackFree": 5612
+    },
+    {
+     "name": "STM32 link",
+     "stack": 4096,
+     "stackFree": 1660
+    },
+    {
+     "name": "jpeg encoder 0",
+     "stack": 12288,
+     "stackFree": 11512
+    },
+    {
+     "name": "jpeg encoder 1",
+     "stack": 12288,
+     "stackFree": 11512
+    },
+    {
+     "name": "sound (mic)",
+     "stack": 4096,
+     "stackFree": 3092
+    },
+    {
+     "name": "video accept loop",
+     "stack": 3072,
+     "stackFree": 2064
+    }
+   ]
+  }
+ },
+ "link": {
+  "seconds": 5.02,
+  "to_stm32_frames_per_s": 19.93,
+  "to_stm32_bytes_per_s": 259.1,
+  "to_stm32_errors": {
+   "crc": 0,
+   "framing": 0,
+   "noise": 0,
+   "overrun": 0
+  },
+  "to_tsimcam_ok_per_s": 9.97,
+  "to_tsimcam_bad": 0
+ },
+ "sensors": {
+  "sonar": {
+   "readings_in_5s": 0,
+   "timeouts_in_5s": 84,
+   "last_dist_cm": 255,
+   "alive": false
+  },
+  "line": {
+   "patterns_seen": [
+    "10111"
+   ],
+   "changes_in_5s": 0,
+   "last": {
+    "raw": "10111",
+    "bits": "10111",
+    "changes": 1
+   }
+  }
+ },
+ "motor_sweep": [
+  {
+   "cmd_pct": 20,
+   "IN1": 0.0,
+   "IN2": 0.21,
+   "IN3": 0.0,
+   "IN4": 0.21,
+   "samples": 300
+  },
+  {
+   "cmd_pct": 30,
+   "IN1": 0.0,
+   "IN2": 0.31,
+   "IN3": 0.0,
+   "IN4": 0.31,
+   "samples": 300
+  },
+  {
+   "cmd_pct": 40,
+   "IN1": 0.0,
+   "IN2": 0.42,
+   "IN3": 0.0,
+   "IN4": 0.42,
+   "samples": 300
+  },
+  {
+   "cmd_pct": 50,
+   "IN1": 0.0,
+   "IN2": 0.51,
+   "IN3": 0.0,
+   "IN4": 0.51,
+   "samples": 300
+  },
+  {
+   "cmd_pct": 60,
+   "IN1": 0.0,
+   "IN2": 0.6,
+   "IN3": 0.0,
+   "IN4": 0.6,
+   "samples": 300
+  },
+  {
+   "cmd_pct": 70,
+   "IN1": 0.0,
+   "IN2": 0.69,
+   "IN3": 0.0,
+   "IN4": 0.69,
+   "samples": 300
+  },
+  {
+   "cmd_pct": 80,
+   "IN1": 0.0,
+   "IN2": 0.8,
+   "IN3": 0.0,
+   "IN4": 0.8,
+   "samples": 300
+  },
+  {
+   "cmd_pct": 90,
+   "IN1": 0.0,
+   "IN2": 0.9,
+   "IN3": 0.0,
+   "IN4": 0.9,
+   "samples": 300
+  },
+  {
+   "cmd_pct": 100,
+   "IN1": 0.0,
+   "IN2": 1.0,
+   "IN3": 0.0,
+   "IN4": 1.0,
+   "samples": 300
+  },
+  {
+   "cmd_pct": -50,
+   "IN1": 0.5,
+   "IN2": 0.0,
+   "IN3": 0.5,
+   "IN4": 0.0,
+   "samples": 300
+  }
+ ],
+ "manual": {
+  "mode_after_request": "Manual",
+  "drive": [
+   {
+    "test": "forward 40",
+    "throttle": 40,
+    "steer": 0,
+    "motor_left": 400,
+    "motor_right": 400,
+    "reason": "ok",
+    "IN1..4 duty": [
+     0.0,
+     0.4,
+     0.0,
+     0.4
+    ]
+   },
+   {
+    "test": "reverse 40",
+    "throttle": -40,
+    "steer": 0,
+    "motor_left": -400,
+    "motor_right": -400,
+    "reason": "ok",
+    "IN1..4 duty": [
+     0.41,
+     0.0,
+     0.41,
+     0.0
+    ]
+   },
+   {
+    "test": "spin right 50",
+    "throttle": 0,
+    "steer": 50,
+    "motor_left": 500,
+    "motor_right": -500,
+    "reason": "ok",
+    "IN1..4 duty": [
+     0.0,
+     0.49,
+     0.49,
+     0.0
+    ]
+   },
+   {
+    "test": "curve left",
+    "throttle": 40,
+    "steer": -30,
+    "motor_left": 100,
+    "motor_right": 700,
+    "reason": "ok",
+    "IN1..4 duty": [
+     0.0,
+     0.1,
+     0.0,
+     0.69
+    ]
+   }
+  ],
+  "estop": {
+   "stop_latency_ms": 19,
+   "reason": "E-STOP"
+  },
+  "page_closed": {
+   "stop_latency_ms": 406,
+   "reason": "page closed",
+   "expected": "about 500 ms (T-SIMCam app timeout) + up to 50 ms frame"
+  }
+ },
+ "obstacle_mode": [
+  {
+   "mode": "Obstacle",
+   "left": 0,
+   "right": 0,
+   "reason": "ultrasonic silent",
+   "obstacle": 0,
+   "state": "CRUISE",
+   "turn": -1,
+   "avoids": 0,
+   "dist": 255
+  },
+  {
+   "mode": "Obstacle",
+   "left": 0,
+   "right": 0,
+   "reason": "ultrasonic silent",
+   "obstacle": 0,
+   "state": "CRUISE",
+   "turn": -1,
+   "avoids": 0,
+   "dist": 255
+  },
+  {
+   "mode": "Obstacle",
+   "left": 0,
+   "right": 0,
+   "reason": "ultrasonic silent",
+   "obstacle": 0,
+   "state": "CRUISE",
+   "turn": -1,
+   "avoids": 0,
+   "dist": 255
+  },
+  {
+   "mode": "Obstacle",
+   "left": 0,
+   "right": 0,
+   "reason": "ultrasonic silent",
+   "obstacle": 0,
+   "state": "CRUISE",
+   "turn": -1,
+   "avoids": 0,
+   "dist": 255
+  },
+  {
+   "mode": "Obstacle",
+   "left": 0,
+   "right": 0,
+   "reason": "ultrasonic silent",
+   "obstacle": 0,
+   "state": "CRUISE",
+   "turn": -1,
+   "avoids": 0,
+   "dist": 255
+  },
+  {
+   "mode": "Obstacle",
+   "left": 0,
+   "right": 0,
+   "reason": "ultrasonic silent",
+   "obstacle": 0,
+   "state": "CRUISE",
+   "turn": -1,
+   "avoids": 0,
+   "dist": 255
+  },
+  {
+   "mode": "Obstacle",
+   "left": 0,
+   "right": 0,
+   "reason": "ultrasonic silent",
+   "obstacle": 0,
+   "state": "CRUISE",
+   "turn": -1,
+   "avoids": 0,
+   "dist": 255
+  },
+  {
+   "mode": "Obstacle",
+   "left": 0,
+   "right": 0,
+   "reason": "ultrasonic silent",
+   "obstacle": 0,
+   "state": "CRUISE",
+   "turn": -1,
+   "avoids": 0,
+   "dist": 255
+  },
+  {
+   "mode": "Obstacle",
+   "left": 0,
+   "right": 0,
+   "reason": "ultrasonic silent",
+   "obstacle": 0,
+   "state": "CRUISE",
+   "turn": -1,
+   "avoids": 0,
+   "dist": 255
+  },
+  {
+   "mode": "Obstacle",
+   "left": 0,
+   "right": 0,
+   "reason": "ultrasonic silent",
+   "obstacle": 0,
+   "state": "CRUISE",
+   "turn": -1,
+   "avoids": 0,
+   "dist": 255
+  }
+ ],
+ "end": {
+  "drive": {
+   "mode": "Idle",
+   "left": 0,
+   "right": 0,
+   "reason": "ok",
+   "obstacle": 0
+  },
+  "link": {
+   "bytes": 136994,
+   "frames": 10538,
+   "crc": 0,
+   "framing": 0,
+   "noise": 0,
+   "overrun": 0
+  }
+ }
+}
