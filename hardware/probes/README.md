@@ -31,5 +31,5 @@ Then copy anything new into the matching summary file in `hardware/`.
 | 2026-12-17 | [obstacle-run-2026-12-17.json](obstacle-run-2026-12-17.json): Obstacle mode, wheels lifted: brake, spin, STUCK after 4 s |
 | 2026-12-17 | `stm32-20261217-0521.txt`, `tsimcam-20261217-0522.txt`: ID sweeps on the car (same chips as 2026-12-14; T-SIMCam not on USB, so its runtime part only) |
 | 2026-12-17 | [hwprobe-2026-12-17.json](hwprobe-2026-12-17.json): live probe. All pins as the pin map says, flash = build, clock exact, link 0 errors, ultrasonic 16.7/s. Found: ADC readings scatter about 20 % (supply itself fine), T-SIMCam at 62 °C, an orange object at the camera's left edge nearly passes as the target |
-| 2026-12-17 | [motors-2026-12-17.json](motors-2026-12-17.json): motors lifted. All 4 directions on the right pins; duty = command; wheels start turning between 20 and 30 % |
+| 2026-12-17 | [motors-2026-12-17.json](motors-2026-12-17.json): motors lifted. All 4 directions on the right pins; duty = command; wheels start turning at 30 % (seen) |
 | 2026-12-17 | WiFi-flash byte errors (no file): ROM-loader reads of 16 / 128 / 256 bytes were refused 1 of 200, 2 of 100, 4 of 60 times: about one damaged byte per 4 to 6 KB the Blue Pill sends |
