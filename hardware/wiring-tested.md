@@ -188,6 +188,9 @@ Pins on the sensor's front, left to right: VCC, Trig, Echo, GND.
 - **Replugging the 5 V wire on the bench can reset the STM32**, because the ST-LINK's supply dips. The counters start again from 0. Harmless.
 - **Fitted on the car 2026-12-17** (buck 5 V rail): 16.7 readings per second, 0 timeouts. Wiring it pulled the IO45 → A10
   link wire half out (A8 and A11 sit either side of A9/A10): check the link after touching those pins.
+- **The IO45 → A10 wire came loose again** (2026-12-17, when the ST-LINK was unplugged). Symptom: the page shows the
+  STM32 connected and its readings update, but mode buttons do nothing, because the Blue Pill still sends but no longer
+  hears the T-SIMCam. Fix: reseat the wire. Hold the link wires down (zip tie or a dab of hot glue).
 - **"0 cm" readings while the motors ran:** electrical noise on the echo wire. The firmware now ignores echoes under 2 cm.
 - **It sees anything about 15 cm ahead** (wall, laptop, stand on the desk). In Manual that used to block forward driving;
   now Manual only warns.
