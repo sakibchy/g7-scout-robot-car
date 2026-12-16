@@ -3,10 +3,15 @@
 
 #define PWM_TOP 1000 // duty steps; 1 MHz timer tick / 1000 = 1 kHz PWM
 
+// Wheel direction fix in software (tested 2026-12-16 on the 2S battery: both wheels ran backwards
+// for a positive speed with the motors as wired). -1 flips that wheel; 1 keeps it.
+#define LEFT_DIR  (-1)
+#define RIGHT_DIR (-1)
+
 static TIM_HandleTypeDef tim2;
 
 // One motor: direction pins + PWM channel. Positive = forward (INa high, INb low).
-// If a wheel turns the wrong way, swap that motor's wires at the L298N (or flip the sign here).
+// If a wheel turns the wrong way, flip its LEFT_DIR / RIGHT_DIR above (or swap its wires at the L298N).
 static void setOne(uint16_t inA, uint16_t inB, uint32_t channel, int16_t speed) {
   if (speed > PWM_TOP) speed = PWM_TOP;
   if (speed < -PWM_TOP) speed = -PWM_TOP;
@@ -24,8 +29,8 @@ static void setOne(uint16_t inA, uint16_t inB, uint32_t channel, int16_t speed) 
 }
 
 void motorSet(int16_t left, int16_t right) {
-  setOne(GPIO_PIN_12, GPIO_PIN_13, TIM_CHANNEL_1, left);
-  setOne(GPIO_PIN_14, GPIO_PIN_15, TIM_CHANNEL_2, right);
+  setOne(GPIO_PIN_12, GPIO_PIN_13, TIM_CHANNEL_1, (int16_t)(LEFT_DIR * left));
+  setOne(GPIO_PIN_14, GPIO_PIN_15, TIM_CHANNEL_2, (int16_t)(RIGHT_DIR * right));
 }
 
 void motorBrake(void) {

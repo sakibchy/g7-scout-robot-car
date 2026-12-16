@@ -110,7 +110,10 @@ They matched every time, so there are no shorts or swapped wires.
 
 - On the 9 V PP3 battery, the right motor spun under STM32 control.
 - The left motor only hummed. The 9 V battery is too weak; this is not a wiring fault.
-- **Retest both motors on the 2S 18650 battery.**
+- **2026-12-16, on the 2S 18650 battery (uncharged, no BMS yet):** both motors spin under STM32 control,
+  forward and reverse, alone and together, in runs of 20 to 30 s. The left motor first did nothing: its wires were loose.
+- Both wheels ran backwards for a positive speed. Fixed in software (`LEFT_DIR` / `RIGHT_DIR` = -1 in `stm32/src/motor.c`),
+  not by swapping wires. Now positive = forward (towards the caster) for both. **If a motor is rewired, change its setting back.**
 
 ### Not done yet
 
@@ -123,7 +126,6 @@ Each ENA/ENB header has 2 pins: one is the input, the other is 5 V. Before wirin
 
 **Never connect A0 or A1 to the 5 V pin.** PA0 and PA1 are not 5 V tolerant.
 
-**Motor direction is not confirmed.** One wheel ran backwards once. To fix it, swap that motor's two wires at OUT1/OUT2 or OUT3/OUT4.
 
 
 ## 4. L298N power and jumpers

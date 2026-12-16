@@ -28,7 +28,7 @@ Status words used below: **Done**, **Partly done**, **Waiting for parts**, **Not
 |---|---|---|---|
 | 1 | ST-LINK to STM32 | Done | none |
 | 2 | T-SIMCam and STM32 (UART) | Done | solder the T-SIMCam header |
-| 3 | STM32 to L298N to motors | Partly done | wire the speed pins, test on battery |
+| 3 | STM32 to L298N to motors | Partly done | wire the speed pins (motors tested on battery) |
 | 4 | Battery and power wiring | Parts here | charge cells, solder BMS, wire it |
 | 5 | 5 V to the T-SIMCam | Parts here | USB-C lead arrived |
 | 6 | OLED screen | Not started | need the OLED size and pins |
@@ -49,7 +49,8 @@ Flashing and live debugging over SWD.
 
 **3. STM32 to L298N to motors** (partly done)
 - Done: direction pins IN1 to IN4 on B12 to B15, tested 2026-12-14.
-- To do: find which ENA/ENB pin is the input, wire A0 and A1 (speed), check each wheel's direction on the battery.
+- Done: both motors on the 2S battery, forward and reverse, 2026-12-16. Direction fixed in software (`motor.c`).
+- To do: find which ENA/ENB pin is the input, wire A0 and A1 (speed).
 
 **4. Battery and power wiring** (parts arrived 2026-12-16)
 - Plan: 2S 18650 battery, BMS, switch, then the L298N and the 5 V buck converter.
@@ -122,3 +123,4 @@ A divider made from 10 kΩ resistors into A4. Needs the battery.
 
 ### 2026-12-16
 - RoboticsBD power order arrived (cells, 2S holder, BMS, USB-C lead, power wire, servo bracket, foam tape).
+- Motor test on the 2S battery: both wheels spin forward and reverse (left motor's loose wires fixed). Both were reversed; flipped in `motor.c`.

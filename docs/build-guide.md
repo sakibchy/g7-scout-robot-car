@@ -137,7 +137,7 @@ Everything below is ordered from RoboticsBD (**1,734 BDT**, see [bom.md](../hard
       Battery positive on **+12V**, negative on GND, 5V-EN jumper **on** (the red LED lights).
 - [x] ENA and ENB bridged to 5 V with female-female jumpers. We have only one jumper cap, and it stays on 5V-EN.
 - [x] The right motor spins through the L298N.
-- [ ] The left motor only hummed: the 9 V battery is too weak. Retest both motors on the 18650 battery.
+- [x] Both motors spin on the 18650 battery, forward and reverse (2026-12-16). The left one first failed: loose wires.
 - [ ] Find which pin of each ENA/ENB header is the input (the other pin is 5 V).
       Take the bridge off, set that side's IN pin high, then touch a jumper from the L298N's +5V terminal to each pin in turn.
       The pin that makes the motor spin is the input. Details: [wiring-tested.md](../hardware/wiring-tested.md), section 3.
@@ -161,7 +161,7 @@ Everything below is ordered from RoboticsBD (**1,734 BDT**, see [bom.md](../hard
 - [x] Test pulses from the laptop over the ST-LINK: `stm32/tools/motor.sh LEFT RIGHT [MS]`
       (speeds from -1000 to 1000, at most 3 seconds).
 - [ ] Wire the ENA/ENB input pins to PA0/PA1, with the bridges removed. Never connect PA0 or PA1 to the 5 V pin.
-- [ ] On the battery: check each wheel spins forward for a positive speed. If not, swap that motor's wires.
+- [x] On the battery: each wheel spins forward for a positive speed. Both were reversed; fixed with `LEFT_DIR`/`RIGHT_DIR` in `motor.c`.
 - [ ] Try forward, reverse, turn, spin and stop. Find the lowest speed at which the wheels still turn (TT motors: often 30 to 40%).
 
 
