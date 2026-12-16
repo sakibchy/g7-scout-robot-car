@@ -82,7 +82,14 @@ Both directions worked cleanly at 115200 baud, as long as the header pins made c
 4. **Fixed 2026-12-16: header soldered**, 0 errors in 60 s. Before that (2026-12-15) contact came and went.
    When it goes, the STM32 counts framing errors and the T-SIMCam stops receiving.
    Pressing or tilting the header fixes it for a while. **Solder IO45, IO46 and GND before the car drives.**
-5. **IO45 is a boot strapping pin** on the ESP32-S3: at power-up it selects the flash voltage.
+5. **2026-12-17: IO45 → A10 wire half pulled out** while the ultrasonic was wired next to it (A8 and A11 sit either side
+   of A9/A10). Frames stopped for 5 to 80 s at a time, 629 framing errors, and mode changes never arrived. Reseated: 0 errors.
+   **After touching any wire near A8 to A11, check the link** (`stm32/tools/link.sh`).
+6. **About one damaged byte per 4 to 6 KB** the Blue Pill sends in a long burst (measured 2026-12-17 through the ROM
+   loader during WiFi flashing). Normal driving is not affected: the Blue Pill only sends 10-byte telemetry bursts, and
+   it received exactly 13 bytes per frame. Probably noise from the A9 wire into A10, or a weak GND jumper. If it ever
+   gets worse: shorter wires, the GND wire twisted with the two data wires, GND straight from the T-SIMCam to the Blue Pill's G.
+7. **IO45 is a boot strapping pin** on the ESP32-S3: at power-up it selects the flash voltage.
    It may only connect to the STM32's receive pin (an input), never to anything that drives it high during power-up.
    For the same reason, the STM32 firmware leaves A10 as a floating input with no pull-up.
 

@@ -25,3 +25,6 @@ Then copy anything new into the matching summary file in `hardware/`.
 | 2026-12-15 | [line-sensor-2026-12-15.md](line-sensor-2026-12-15.md): 5-channel line sensor |
 | 2026-12-16 | [uart-link-2026-12-16-after-solder.md](uart-link-2026-12-16-after-solder.md): link after soldering the T-SIMCam header. Failing at first (missing GND wire), then 0 errors in 60 s |
 | 2026-12-17 | ROM loader during WiFi flashing (no file, see [stm32/README.md](../../stm32/README.md)): direct jump locked the loader to ~2,800 baud (BRR 0x218C at 24 MHz); going through a reset fixed it |
+| 2026-12-17 | [system-2026-12-17.json](system-2026-12-17.json): whole-car live test (`stm32/tools/systest.py`): link, sensors, speed duty sweep, Manual mixing, E-STOP 19 ms, page closed 0.4 s |
+| 2026-12-17 | [obstacle-run-2026-12-17.json](obstacle-run-2026-12-17.json): Obstacle mode, wheels lifted: brake, spin, STUCK after 4 s |
+| 2026-12-17 | WiFi-flash byte errors (no file): ROM-loader reads of 16 / 128 / 256 bytes were refused 1 of 200, 2 of 100, 4 of 60 times: about one damaged byte per 4 to 6 KB the Blue Pill sends |

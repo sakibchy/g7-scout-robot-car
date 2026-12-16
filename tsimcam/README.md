@@ -105,7 +105,7 @@ so it scans again. To find the car's address, look in the hotspot's list of conn
 | `:81/stream` | the video stream |
 | `/capture.jpg` | a single photo |
 | `/mask.bmp` | what the tracker sees: white where the band's colour matches |
-| TCP `:2323` | **STM32 flash bridge**: send `B` (or `R`), get `K`, then raw bytes to and from the STM32's ROM loader at 8E1. Used by `stm32/tools/stm32_flash.py`. Link frames pause meanwhile |
+| TCP `:2323` | **STM32 flash bridge**: send `B` (or `R`), get `K`, then raw bytes to and from the STM32's ROM loader at 8E1. Used by `stm32/tools/stm32_flash.py`. Link frames pause meanwhile. The UART receive buffer is 4 KB so a loader burst can't overflow it while WiFi is slow |
 
 ### Page themes
 

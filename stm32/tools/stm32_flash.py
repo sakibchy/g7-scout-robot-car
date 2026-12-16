@@ -8,12 +8,14 @@
 How it works: the T-SIMCam (tsimcam/src/link.cpp) opens TCP port 2323. We send 'B' and it asks the STM32 to jump into
 its built-in ROM serial loader (only accepted in Idle), then passes bytes straight through at 8E1. We speak ST's
 USART bootloader protocol (AN3155): sync, get ID, erase, write, read back to verify, Go.
-If anything fails after the erase, the Blue Pill has no program: run this again with --raw after setting BOOT0 to 1
-and power-cycling it (then BOOT0 back to 0), or flash with the ST-LINK.
+Lost bytes on the UART are handled: a failed block is retried, and if that is not enough the whole flash starts over
+(up to 3 times). If it still fails, the Blue Pill stays in its ROM loader with no program running: just run this again
+(it finds the loader already waiting). Last resort: the ST-LINK.
 """
 import argparse, os, socket, sys, time
 
 ACK, NACK = 0x79, 0x1F
+VERIFY_BLOCK = 128
 FLASH = 0x08000000
 F103C6_PID = 0x412
 
@@ -22,6 +24,7 @@ class Loader:
     def __init__(self, host, port, raw):
         self.s = socket.create_connection((host, port), timeout=5)
         self.s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        self.retries = 0
         self.s.sendall(b"R" if raw else b"B")
         if self.read(1, 5) != b"K":
             raise SystemExit("T-SIMCam did not open the bridge")
@@ -50,17 +53,6 @@ class Loader:
     def cmd(self, c, what):
         self.s.sendall(bytes([c, c ^ 0xFF]))
         self.ack(what=what)
-
-    def sync(self):
-        for _ in range(10):
-            self.s.sendall(b"\x7f")
-            try:
-                b = self.read(1, 0.5)[0]
-            except TimeoutError:
-                continue
-            if b in (ACK, NACK):          # NACK: already synced from an earlier attempt
-                return
-        raise SystemExit("no answer from the STM32 ROM loader (is the car in Idle? wiring A9/A10/GND?)")
 
     @staticmethod
     def addr(a):
@@ -99,6 +91,50 @@ class Loader:
         self.s.sendall(bytes([n]) + data + bytes([x]))
         self.ack(timeout=3, what=f"write 0x{a:08x}")
 
+    def drain(self):
+        self.s.settimeout(0.15)
+        try:
+            while self.s.recv(4096): pass
+        except (socket.timeout, BlockingIOError):
+            pass
+
+    def retry(self, fn, what, tries=6):
+        # A damaged byte on the UART (seen 2026-12-17: the loader answered NACK 0x1f) fails one block, not
+        # the flash: drain what's left, wait for the loader to go back to waiting for a command, try again.
+        for i in range(tries):
+            try:
+                return fn()
+            except (RuntimeError, TimeoutError) as e:
+                if i == tries - 1:
+                    raise
+                self.retries += 1
+                print(f"\n  retry {what}: {e}", flush=True)
+                self.resync()
+
+    def resync(self):
+        # Get the loader back to "waiting for a command". After a lost byte it can be one byte out of step (it
+        # then refuses every 2-byte command), or still waiting for the rest of a write block.
+        # Single 0x7F bytes until it answers: in step, two bytes make a bad command (NACK); out of step, one
+        # completes the pair (NACK); a fresh loader takes the first as its baud-rate sync (ACK). Any answer
+        # means it is back at the start of a command. A loader still inside a write block swallows up to 258
+        # bytes, so after a few silent probes send a burst to finish that block, then probe again.
+        self.drain()
+        for burst in (False, True, True):
+            if burst:
+                self.s.sendall(b"\x7f" * 300)
+                time.sleep(0.3)
+                self.drain()
+            for _ in range(6):
+                self.s.sendall(b"\x7f")
+                try:
+                    b = self.read(1, 0.4)[0]
+                except TimeoutError:
+                    continue
+                if b in (ACK, NACK):
+                    self.drain()
+                    return
+        raise SystemExit("no answer from the STM32 ROM loader (is the car in Idle? wiring A9/A10/GND?)")
+
     def readmem(self, a, n):
         self.cmd(0x11, "READ")
         self.s.sendall(self.addr(a)); self.ack(what="read addr")
@@ -108,6 +144,27 @@ class Loader:
     def go(self, a):
         self.cmd(0x21, "GO")
         self.s.sendall(self.addr(a)); self.ack(what="go addr")
+
+
+class VerifyError(Exception):
+    pass
+
+
+def flash_once(ld, img, cmds):
+    ld.retry(lambda: ld.erase_all(cmds), "erase")
+    print("erased")
+    for off in range(0, len(img), 256):
+        ld.retry(lambda: ld.write(FLASH + off, img[off:off + 256]), f"write 0x{FLASH + off:08x}", tries=2)
+        print(f"\rwrite {off + min(256, len(img) - off):6}/{len(img)}", end="", flush=True)
+    print()
+    # Read back in 128-byte blocks (smaller bursts through the T-SIMCam's UART buffer).
+    for off in range(0, len(img), VERIFY_BLOCK):
+        n = min(VERIFY_BLOCK, len(img) - off)
+        if ld.retry(lambda: ld.readmem(FLASH + off, n), f"read 0x{FLASH + off:08x}") != img[off:off + n]:
+            raise VerifyError(f"verify failed at 0x{FLASH + off:08x}")
+        print(f"\rverify {off + n:6}/{len(img)}", end="", flush=True)
+    print()
+    ld.retry(lambda: ld.go(FLASH), "go")
 
 
 def main():
@@ -124,7 +181,7 @@ def main():
     print(f"{a.bin}: {len(img)} bytes")
     t0 = time.time()
     ld = Loader(a.host, a.port, a.raw)
-    ld.sync()
+    ld.resync()
     ver, cmds = ld.get()
     pid = ld.pid()
     print(f"ROM loader v{ver >> 4}.{ver & 15}, chip ID 0x{pid:03x}")
@@ -133,20 +190,19 @@ def main():
     if len(img) > 32 * 1024:
         raise SystemExit("image larger than 32 KB")
 
-    ld.erase_all(cmds)
-    print("erased")
-    for off in range(0, len(img), 256):
-        ld.write(FLASH + off, img[off:off + 256])
-        print(f"\rwrite {off + min(256, len(img) - off):6}/{len(img)}", end="", flush=True)
-    print()
-    for off in range(0, len(img), 256):
-        n = min(256, len(img) - off)
-        if ld.readmem(FLASH + off, n) != img[off:off + n]:
-            raise SystemExit(f"VERIFY FAILED at 0x{FLASH + off:08x}")
-        print(f"\rverify {off + n:6}/{len(img)}", end="", flush=True)
-    print()
-    ld.go(FLASH)
-    print(f"done in {time.time() - t0:.1f} s, new firmware started")
+    # Bytes still get lost now and then on the UART (about one per few KB, 2026-12-17). Single blocks are
+    # retried; if that is not enough, start over from the erase. Up to 3 full attempts.
+    for attempt in range(1, 4):
+        try:
+            flash_once(ld, img, cmds)
+            break
+        except (RuntimeError, TimeoutError, VerifyError) as e:
+            if attempt == 3:
+                raise
+            print(f"\n  attempt {attempt} failed ({e}); starting over from the erase", flush=True)
+            ld.retries += 1
+            ld.resync()
+    print(f"done in {time.time() - t0:.1f} s ({ld.retries} retries), new firmware started")
 
 
 if __name__ == "__main__":

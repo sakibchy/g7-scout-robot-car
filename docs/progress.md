@@ -15,13 +15,13 @@ Status words used below: **Done**, **Partly done**, **Written, not tested**, **N
 
 | Status | Connections | Features |
 |---|---|---|
-| Done | 1, 2, 5, 9 | T-SIMCam firmware, Manual mode (drives on battery), safety stops, Idle mode, WiFi flashing of both boards |
+| Done | 1, 2, 5, 9 | T-SIMCam firmware, Manual mode (drives on battery), safety stops, obstacle warnings, Idle mode, WiFi flashing of both boards, software speed control |
 | Partly done | 3, 4, 8 | radar view, battery level |
-| Written, not tested | | software speed control, Obstacle mode |
+| Written, tested lifted | | Obstacle mode |
 | Not started | 6, 10 | Line mode, Follow-me mode, OLED |
 | Dropped | 7 (keypad) | |
 
-**Next:** the speed sweep (lowest speed the wheels still turn), then mount the front ultrasonic and try Obstacle mode.
+**Next:** Obstacle mode on the floor; find the lowest speed the wheels still turn.
 
 
 ## Connections
@@ -35,7 +35,7 @@ Status words used below: **Done**, **Partly done**, **Written, not tested**, **N
 | 5 | 5 V to the T-SIMCam | Done | none |
 | 6 | OLED screen | Not started | check the OLED size and driver |
 | 7 | ~~4x4 keypad~~ | Dropped | too cumbersome (2026-12-16); modes come from the phone |
-| 8 | Ultrasonic sensor and servo | Partly done | refit the front HC-SR04 (tested 2026-12-15, not on the car now), then the servo |
+| 8 | Ultrasonic sensor and servo | Partly done | front HC-SR04 fitted 2026-12-17; next the servo |
 | 9 | Line sensor | Done | mount it firmly, about 3 mm above the floor |
 | 10 | Battery voltage reading | Not started | divider into A4 |
 
@@ -53,7 +53,8 @@ Status words used below: **Done**, **Partly done**, **Written, not tested**, **N
 
 **3. STM32 to L298N to motors** (partly done)
 - Done: IN1 to IN4 on B12 to B15. Both motors forward and reverse on the battery (2026-12-16). Direction fixed in software (`LEFT_DIR`/`RIGHT_DIR` in `motor.c`).
-- ENA/ENB are still bridged to 5 V. Speed now comes from pulsing IN1 to IN4 at 100 Hz (`SOFT_PWM` in `motor.c`, flashed 2026-12-17, **not tested yet**).
+- ENA/ENB are still bridged to 5 V. Speed now comes from pulsing IN1 to IN4 at 100 Hz (`SOFT_PWM` in `motor.c`).
+  Measured on the pins 2026-12-17: 20% to 100% asked, duty within 2% of that every step. Lowest speed that turns the wheels: not found yet.
 - Later: wire A0 to ENA and A1 to ENB (bridges off, never to the 5 V pin), set `SOFT_PWM 0`, and the 1 kHz hardware PWM takes over.
 
 **4. Battery and power wiring** (partly done 2026-12-16)
@@ -71,7 +72,8 @@ I2C on B6 and B7.
 Too cumbersome. Modes are chosen from the phone page; its 8 pins are spare now.
 
 **8. Ultrasonic sensor and servo** (partly done)
-- Done: HC-SR04 on A11 (Trig) and A8 (Echo), tested 2026-12-15, accurate to about 1 cm. It must run on 5 V. Not fitted on the car right now.
+- Done: HC-SR04 on A11 (Trig) and A8 (Echo), tested 2026-12-15, accurate to about 1 cm. It must run on 5 V.
+  Fitted on the car 2026-12-17: 16.7 readings per second, 0 timeouts. Echoes under 2 cm are ignored (motor noise read as "0 cm").
 - Since 2026-12-17 the firmware tells "nothing in range" from "sensor not answering", so Obstacle mode never drives blind.
 - To do: servo on A6 to sweep the sensor for the radar view.
 
@@ -93,9 +95,9 @@ A divider made from 10 kΩ resistors into A4.
 | Several phones at once | Done | one driver at a time, takeover after 1 s idle, E-STOP latched until released (2026-12-15) |
 | Obstacle warning in Manual | Done | Manual never blocks (driver in charge): amber from 50 cm, flashing red under 20 cm, BRAKE when closing in under 1 s, beeps while driving forward. Optional *Brake assist* checkbox brings back the old stop (no forward under 20 cm, slower from 50 cm) (2026-12-17) |
 | Idle mode and laptop motor test | Done | `stm32/tools/motor.sh` (ST-LINK), `tsimcam/tools/drive.py` (WiFi) |
-| WiFi flashing of the Blue Pill | Done | `stm32/tools/stm32_flash.py`, about 3.5 s, tested twice 2026-12-17 |
-| Software speed control | Written, not tested | the page Speed slider (20 to 100%) scales WASD and the joystick |
-| Obstacle mode | Written, not tested | simulated on the laptop; needs the front ultrasonic fitted |
+| WiFi flashing of the Blue Pill | Done | `stm32/tools/stm32_flash.py`, 4 to 8 s. Retries the odd lost byte and starts over if needed: 10 of 10 good after that fix (2026-12-17) |
+| Software speed control | Done | the page Speed slider (20 to 100%) scales WASD and the joystick. Duty measured within 2% (2026-12-17) |
+| Obstacle mode | Written, tested lifted | 2026-12-17, wheels lifted: brakes under 30 cm, spins, gives up after 4 s as designed. Next: on the floor |
 | Camera orientation | Done | Flip + Mirror (the library's flip is broken on the GC2145; fixed in our firmware) |
 | Colour tracking | Partly done | works; hue min raised to 45 so the floor is ignored. Calibrate with the real band |
 | Radar view on the phone | Partly done | phone page ready; needs the servo (connection 8) |
@@ -107,7 +109,7 @@ A divider made from 10 kΩ resistors into A4.
 ## To do
 
 1. Speed sweep with the wheels lifted: find the lowest speed the wheels still turn, and set it as the minimum.
-2. Refit the front ultrasonic, then try Obstacle mode (wheels lifted first, then the floor).
+2. Obstacle mode on the floor (the lifted test passed). Mount the ultrasonic so nothing of the car is in its view.
 3. Calibrate the colour with the real green band.
 4. Servo for the radar sweep; OLED; battery voltage on A4.
 5. Line mode, then Follow-me.
@@ -147,3 +149,15 @@ A divider made from 10 kΩ resistors into A4.
 - Software speed control on IN1-IN4 (100 Hz) flashed; not tested on the wheels yet.
 - ST-LINK got stuck; replugging it fixed it.
 - **WiFi flashing for the Blue Pill** through the T-SIMCam: `python3 tools/stm32_flash.py` in `stm32/`, about 3.5 s.
+- Whole-car live test (`stm32/tools/systest.py`, wheels lifted): link 0 errors both ways, speed duty within 2% at every step,
+  joystick mixing correct, E-STOP stops in 19 ms, closed page in 0.4 s ([results](../hardware/probes/system-2026-12-17.json)).
+- Front ultrasonic fitted: 16.7 readings per second. While wiring it the IO45 → A10 wire got half pulled out
+  (frames stopping for seconds, 629 framing errors); reseated, 0 errors.
+- Obstacle mode tried with the wheels lifted: brake, spin, give up after 4 s, as designed.
+- Forward "not working" in Manual was the obstacle rule (something 15 cm in front of the sensor). Changed: **Manual now
+  only warns** (banner on the video, beeps, buzz) and *Brake assist* is an opt-in checkbox. Echoes under 2 cm ignored
+  (motor noise read as 0 cm). W A S D light up the pad buttons.
+- WiFi flashing hardened: the Blue Pill → T-SIMCam direction loses about one byte per 4 to 6 KB the Blue Pill sends
+  (measured: failures grow with read size, not with the number of commands). The script now retries single blocks,
+  gets the loader back in step, and starts over from the erase if needed; 10 of 10 good after that. A failed run leaves
+  the Blue Pill in its loader, and simply running the script again recovers it (no ST-LINK, no BOOT0).

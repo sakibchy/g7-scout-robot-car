@@ -171,6 +171,10 @@ static void linkTask(void *) {
 }
 
 void linkInit() {
+  // 4 KB receive buffer (default 256): in the flash bridge the ROM loader answers a read with a whole block at
+  // once, and with weak WiFi the TCP write can stall long enough to overflow 256 bytes (lost byte, failed
+  // verify, 2026-12-17). Must be set before begin().
+  LinkSerial.setRxBufferSize(4096);
   LinkSerial.begin(LINK_BAUD, SERIAL_8N1, LINK_RX_PIN, LINK_TX_PIN);
   // Core 0, above the Arduino loop: frames keep flowing even if vision stalls,
   // so the STM32 can rely on them as a heartbeat.

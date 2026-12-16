@@ -20,7 +20,10 @@ pio run && python3 tools/stm32_flash.py --host 192.168.4.1 # laptop on the car's
 
 - The car must be **in Idle** and the UART link to the T-SIMCam working. In any other mode the request is ignored,
   so it can never happen while driving.
-- Takes about 3.5 s for 7 KB: sync, chip ID check (must be 0x412), erase, write, read back and compare, start.
+- Takes 4 to 8 s for 7 KB: sync, chip ID check (must be 0x412), erase, write, read back and compare, start.
+- About one byte per 4 to 6 KB gets damaged on the wires (2026-12-17), so the script retries a failed block, gets the
+  loader back in step, and starts over from the erase if that is not enough (up to 3 times). Every byte is read back
+  and compared, so a run that says `done` has flashed exactly the new firmware.
 - How it works: the script connects to the T-SIMCam's TCP port 2323. The T-SIMCam sends 3 frames with `mode_req 0xB0`.
   The STM32 stops the motors, waits for the line to go quiet, writes 0xB007 to backup register BKP_DR1 and resets.
   First thing after the reset (`bootloaderCheck()` in `main.c`) it sees the note, clears it and jumps into the chip's
@@ -29,9 +32,9 @@ pio run && python3 tools/stm32_flash.py --host 192.168.4.1 # laptop on the car's
 - Jumping straight into the loader from the running program did **not** work: the ROM then mis-timed the 0x7F probe
   and locked to about 2,800 baud. That is why it goes through a reset.
 
-**If a WiFi flash fails halfway**, the Blue Pill has no program. Either flash it with the ST-LINK, or:
-set BOOT0 to 1, power-cycle, run `python3 tools/stm32_flash.py --raw`, then BOOT0 back to 0 and press RESET.
-(`--raw` is untested, and the T-SIMCam's normal frames may confuse the loader before the script connects.)
+**If a WiFi flash fails**, the Blue Pill stays in its ROM loader (LED off, page shows "no STM32"). **Just run the same
+command again:** it finds the loader still waiting and carries on (tested 3 times 2026-12-17). Don't power-cycle first:
+that starts the old (or half-written) program instead. Last resort: the ST-LINK.
 If it fails before the erase (for example "no answer from the STM32 ROM loader"), the old program is still there:
 power-cycle the car and it runs again.
 
