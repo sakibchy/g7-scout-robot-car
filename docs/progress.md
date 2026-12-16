@@ -17,7 +17,7 @@ Status words used below: **Done**, **Partly done**, **Waiting for parts**, **Not
 | Done | 1, 2, 9 | T-SIMCam firmware, Manual mode, safety stops, obstacle rule, Idle mode |
 | Partly done | 3, 8 | radar view, battery level |
 | Waiting for parts | 4, 5 | |
-| Not started | 6, 7, 10 | mode menu, Obstacle mode, Line mode, Follow-me mode |
+| Not started | 6, 10 | mode menu, Obstacle mode, Line mode, Follow-me mode |
 
 **The main blocker** is power and motors (connections 3, 4 and 5). The RoboticsBD power parts arrived 2026-12-16, so these can start now.
 
@@ -32,7 +32,7 @@ Status words used below: **Done**, **Partly done**, **Waiting for parts**, **Not
 | 4 | Battery and power wiring | Parts here | charge cells, solder BMS, wire it |
 | 5 | 5 V to the T-SIMCam | Parts here | USB-C lead arrived |
 | 6 | OLED screen | Not started | need the OLED size and pins |
-| 7 | 4x4 keypad | Not started | after the OLED |
+| 7 | ~~4x4 keypad~~ | Dropped | too cumbersome (2026-12-16); modes from the phone |
 | 8 | Ultrasonic sensor and servo | Partly done | add the servo |
 | 9 | Line sensor | Done | mount it firmly, about 3 mm above the floor |
 | 10 | Battery voltage reading | Not started | needs the battery |
@@ -63,8 +63,8 @@ The USB-C power lead arrived 2026-12-16.
 **6. OLED screen** (not started)
 I2C on B6 and B7.
 
-**7. 4x4 keypad** (not started)
-Used to choose the mode on the car.
+**7. 4x4 keypad** (dropped 2026-12-16)
+Too cumbersome. Modes are chosen from the phone page; the OLED shows the current mode.
 
 **8. Ultrasonic sensor and servo** (partly done)
 - Done: HC-SR04 on A11 (Trig) and A8 (Echo), tested 2026-12-15, accurate to about 1 cm. It must run on 5 V.
@@ -90,7 +90,7 @@ A divider made from 10 kΩ resistors into A4. Needs the battery.
 | Idle mode and laptop motor test | Done | `stm32/tools/motor.sh` |
 | Radar view on the phone | Partly done | phone page ready; needs the servo (connection 8) |
 | Battery level on the phone | Partly done | phone page ready; needs connection 10 |
-| Mode menu | Not started | needs the OLED and keypad (6 and 7) |
+| Mode menu | Not started | on the phone page; the OLED shows the current mode (6) |
 | Obstacle mode | Not started | needs the servo (8) |
 | Line mode | Not started | sensor ready (9); needs the motors |
 | Follow-me mode | Not started | colour tracking works on the T-SIMCam; the STM32 steering code is not written |
@@ -124,3 +124,4 @@ A divider made from 10 kΩ resistors into A4. Needs the battery.
 ### 2026-12-16
 - RoboticsBD power order arrived (cells, 2S holder, BMS, USB-C lead, power wire, servo bracket, foam tape).
 - Motor test on the 2S battery: both wheels spin forward and reverse (left motor's loose wires fixed). Both were reversed; flipped in `motor.c`.
+- Keypad dropped (too cumbersome). Modes come from the phone only; its 8 pins are spare now.

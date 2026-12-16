@@ -47,7 +47,7 @@ If you change this protocol, change this file and both firmwares in the same com
 ### Mode requests
 
 The T-SIMCam repeats a mode request for up to 1 second, or until the STM32 reports that mode.
-After that it sends 0. This way a mode chosen on the car's keypad is not overridden.
+After that it sends 0. This way a mode the STM32 changes by itself (a safety stop, for example) is not overridden.
 
 
 ## STM32 to T-SIMCam

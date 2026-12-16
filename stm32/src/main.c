@@ -2,7 +2,7 @@
 // Modes so far:
 //   Idle   — motors stopped. The laptop can still pulse the motors over the ST-LINK (tools/motor.sh, g_cmd).
 //   Manual — the phone drives: throttle/steer from the T-SIMCam link (link.c) mixed into left/right speeds.
-// Mode changes come from the phone (mode_req in the link frame); the keypad comes later.
+// Mode changes come from the phone (mode_req in the link frame). No keypad (dropped 2026-12-16).
 #include "stm32f1xx_hal.h"
 #include "motor.h"
 #include "link.h"

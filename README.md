@@ -27,7 +27,7 @@ There are two boards, joined by a 3-wire serial (UART) link.
 
 ```
   phone  --WiFi--  T-SIMCam  --UART--  STM32  --  motors, servo, OLED,
-                                                  ultrasonic, line sensor, keypad
+                                                  ultrasonic, line sensor
 ```
 
 The STM32 makes every driving decision. The camera board only reports where the band is and what the phone asked for.

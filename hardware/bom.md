@@ -2,7 +2,7 @@
 
 ## Summary
 
-- **Have:** the boards, motor driver, chassis, sensors, display, keypad, buck converter, wiring parts and a charger.
+- **Have:** the boards, motor driver, chassis, sensors, display, buck converter, wiring parts and a charger.
 - **Power parts:** the battery and power order from RoboticsBD (**1,734 BDT** including shipping) arrived 2026-12-16.
 - **Buy locally:** zip ties and a coloured band.
 - **Spent so far:** **9,806 BDT** on the parts with known prices, about **12,542 BDT** with the estimates for the rest. See [Costs](#costs).
@@ -65,7 +65,7 @@ RoboticsBD's pages often show different prices for the same item. Replace an est
 | Ultrasonic sensor | HC-SR04, **3 of them** | one tested 2026-12-15. Needs 5 V. Layout still open: see the build guide |
 | Line sensor | 5-channel array, RBD-1207 | tested 2026-12-15. Very short range: mount about 3 mm above the floor. Details: [probes/line-sensor-2026-12-15.md](probes/line-sensor-2026-12-15.md) |
 | Display | OLED (size and driver not checked yet) | most are SSD1306 over I2C |
-| Keypad | 4x4 matrix | |
+| Keypad | 4x4 matrix | not used: dropped 2026-12-16 (too cumbersome) |
 | Servo | probably SG90 | |
 | IR sensor | model not checked yet | |
 

@@ -79,7 +79,7 @@ The buck output goes to the breadboard's 5 V rail, with a 1000 µF capacitor acr
 | T-SIMCam | the USB-C power lead (red = 5 V, black = ground) |
 | Servo, ultrasonic, line sensor, IR sensor | their VCC pins |
 
-The Blue Pill's 3.3 V pin feeds the OLED. The keypad needs no power.
+The Blue Pill's 3.3 V pin feeds the OLED.
 
 **Ground rail:** buck output negative, Blue Pill G, T-SIMCam GND, L298N GND and every sensor, all joined.
 
@@ -195,7 +195,6 @@ Everything below is ordered from RoboticsBD (**1,734 BDT**, see [bom.md](../hard
 - [ ] Extra ultrasonic sensors (see "Decisions still open").
 - [ ] IR sensor (PB9) as a close-range backup stop.
 - [ ] Obstacle avoidance mode.
-- [ ] Keypad (rows PA2, PA3, PA12, PB10; columns PA5, PA7, PB0, PB1) for choosing the mode.
 - [ ] Battery voltage (PA4, through a 20k/10k divider) on the OLED. Warn at 7.0 V, stop the motors at 6.6 V.
 - [ ] Guard mode: hold the servo at 90 degrees while the T-SIMCam's guard mode is on.
 
@@ -210,7 +209,7 @@ Everything below is ordered from RoboticsBD (**1,734 BDT**, see [bom.md](../hard
 ## Phase 9: Finish
 
 - [ ] Move from the breadboard to perfboard, or secure everything with zip ties and tape.
-- [ ] Rehearse the demo: every mode, the safety stop, and switching modes from the keypad and the phone.
+- [ ] Rehearse the demo: every mode, the safety stop, and switching modes from the phone.
 - [ ] Report: photos, wiring diagram, pin map, and how each course topic is used (GPIO, timers and PWM, interrupts, I2C, UART).
 
 
@@ -220,7 +219,7 @@ Everything below is ordered from RoboticsBD (**1,734 BDT**, see [bom.md](../hard
 - **Lower deck:** battery holder low over the rear wheels; L298N near the motors; buck converter with its display facing up;
   power switch at the edge; line sensor underneath at the front, 3 to 6 mm above the floor.
 - **Upper deck,** on 30 to 40 mm M3 standoffs: the breadboard with the Blue Pill (keep the ST-LINK reachable);
-  the OLED and keypad where you can reach them; servo and ultrasonic at the front edge; IR sensor at the front;
+  the OLED where you can see it; servo and ultrasonic at the front edge; IR sensor at the front;
   the T-SIMCam on a 10 to 15 cm mast, tilted slightly up.
 - Mount the T-SIMCam on foam tape: it picks up less motor noise in the microphone.
 - Twist each motor's wire pair, and keep them away from the T-SIMCam.
@@ -253,12 +252,14 @@ The motors slow down as the battery drains (the L298N loses about 2 V), so tune 
 **Ultrasonic layout** (we have 3 HC-SR04 sensors).
 - **Recommended:** the front one on the servo (straight ahead when driving, sweeping for the radar),
   plus two fixed at the front corners, angled 45 degrees.
-  The corners share Trig on PB1, with Echo on PB11 and PB10. The keypad becomes 3x3 (keys 1 to 9).
+  The corners share Trig on PB1, with Echo on PB11 and PB10.
 - **Alternative:** the front one on the servo, plus one fixed at the rear.
-  They share Trig on PA11, with the rear Echo on PB11. The keypad stays 4x4.
+  They share Trig on PA11, with the rear Echo on PB11.
 
 **HC-05 Bluetooth (optional):** backup control or a debug console on USART2 (PA2/PA3).
-It needs the keypad rows moved, so it conflicts with the corner-ultrasonic layout.
+USART2 is free now that the keypad is dropped, so it no longer conflicts with the corner-ultrasonic layout.
+
+**Keypad:** dropped 2026-12-16 (too cumbersome). Modes are chosen from the phone page only.
 
 **Multi-phone control:** fixed 2026-12-15. One driver at a time, and E-STOP stays latched until someone presses Release.
 

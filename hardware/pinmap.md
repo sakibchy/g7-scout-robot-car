@@ -28,12 +28,10 @@ The chip is an STM32F103**C6** (32 KB flash, 10 KB RAM). Compared with the usual
 | Line sensor S1 to S5 (left to right) | PA15, PB3, PB4, PB5, PB8 | GPIO input | Wired 2026-12-15 |
 | Servo signal | PA6 | TIM3 channel 1, PWM 50 Hz | Planned |
 | OLED SCL / SDA | PB6 / PB7 | I2C1 | Planned |
-| Keypad rows R1 to R4 | PA2, PA3, PA12, PB10 | GPIO output | Planned |
-| Keypad columns C1 to C4 | PA5, PA7, PB0, PB1 | GPIO input with pull-up, interrupts | Planned |
 | IR sensor | PB9 | GPIO input | Planned |
 | Battery voltage | PA4 | ADC channel 4, through a 20k/10k divider | Planned |
 | Status LED (onboard) | PC13 | GPIO output, on when low | Tested 2026-12-14 |
-| Spare | PB11 | | |
+| Spare | PA2, PA3, PA5, PA7, PA12, PB0, PB1, PB10, PB11 | | freed when the keypad was dropped (2026-12-16) |
 
 ### 5 V signals
 
@@ -69,9 +67,7 @@ PA15, PB3 and PB4 are JTAG pins after reset. The firmware turns JTAG off (SWD st
 
 ### Optional HC-05 Bluetooth (later)
 
-Only USART2 is free (PA2 TX, PA3 RX), and it takes keypad rows R1 and R2. Then either:
-- move those rows to PB11 and use a 4x3 keypad (enough for the mode keys), or
-- drop the IR sensor.
+USART2 (PA2 TX, PA3 RX) is free for it. The HC-05's TX is 3.3 V, so it is safe on PA3.
 
 
 ## T-SIMCam (ESP32-S3, V1.3)
