@@ -363,6 +363,7 @@ padding:15px;font-size:15px;font-weight:600;letter-spacing:2px;text-transform:up
       <div class="stick" id="stick" aria-label="Joystick: drag to drive"><div class="knob" id="knob"></div></div>
       <div class="side">
         <label class="sl">Speed<input id="spd" type="range" min="20" max="100" value="60"><span id="spdV">60%</span></label>
+        <label class="hint"><input id="obst" type="checkbox" checked> Obstacle stop (Manual). Off: W drives even with something close</label>
         <div class="hint" id="padHint">Hold to drive. Let go to stop.</div>
         <div class="hint kbd">Keys: W A S D &middot; 1&ndash;5 modes &middot; Space stop &middot; M mask &middot; T theme</div>
       </div>
@@ -575,7 +576,7 @@ $('bGClear').onclick=async()=>{await fetch('/guard?clear=1');gSeen=Math.max(gEv,
 
 async function tick(){
   try{
-    let q=`/cmd?t=${thr}&s=${st}&c=${CID}`;
+    let q=`/cmd?t=${thr}&s=${st}&c=${CID}`+($('obst').checked?'':'&o=1');
     if(estopReq===1)q+='&e=1';else if(estopReq===2)q+='&r=1';estopReq=0;
     if(pendMode){q+=`&m=${pendMode}`;pendMode=0;}
     const r=await fetch(q,{cache:'no-store'});render(await r.json());

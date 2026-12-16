@@ -115,7 +115,8 @@ static esp_err_t hIndex(httpd_req_t *req) {
 // E-STOP is latched: a heartbeat never clears it, only an explicit r=1.
 static esp_err_t hCmd(httpd_req_t *req) {
   char q[112]; getQuery(req, q, sizeof q);
-  int t = 0, s = 0, e = 0, r = 0, m = 0, c = 0;
+  int t = 0, s = 0, e = 0, r = 0, m = 0, c = 0, o = 0;
+  qInt(q, "o", &o);
   qInt(q, "t", &t); qInt(q, "s", &s); qInt(q, "e", &e); qInt(q, "r", &r); qInt(q, "c", &c);
   bool hasMode = qInt(q, "m", &m) && m >= MODE_IDLE && m <= MODE_FOLLOW;
   uint32_t id = c ? (uint32_t)c : 0xFFFFFFFFu;           // pages without an id share one slot
@@ -136,12 +137,13 @@ static esp_err_t hCmd(httpd_req_t *req) {
     k.drv_seen = now;
     if (wants) k.drv_input = now;
     k.throttle = t; k.steer = s;
+    k.no_obst = o == 1;
     k.t_ms = now;
     if (wants) k.agent_until = 0;                          // a human driving cancels any agent pulse
     if (hasMode) { k.mode_req = m; k.mode_t_ms = now; }
     drv = 1;
   } else if (gone) {                                       // nobody drives: keep the app alive, stopped
-    k.driver = 0; k.throttle = 0; k.steer = 0;
+    k.driver = 0; k.throttle = 0; k.steer = 0; k.no_obst = false;
     k.t_ms = now;
     if (hasMode) { k.mode_req = m; k.mode_t_ms = now; }
     drv = 0;

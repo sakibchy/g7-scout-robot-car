@@ -17,6 +17,7 @@ typedef struct {        // ESP32 -> STM32 frame, decoded
 #define LINK_APP_ALIVE    0x02
 #define LINK_ESTOP        0x04
 #define LINK_GUARD        0x08
+#define LINK_NO_OBST      0x10   // Manual mode: obstacle stop switched off on the page
 
 typedef struct {        // telemetry STM32 -> ESP32
   uint8_t mode, flags, distCm, batt01V, servoDeg, lineBits;

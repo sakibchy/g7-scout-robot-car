@@ -43,6 +43,7 @@ If you change this protocol, change this file and both firmwares in the same com
 | 1 | the phone is connected (it sent a command in the last 500 ms) |
 | 2 | E-STOP pressed on the phone |
 | 3 | guard mode is on: keep the servo still, so the microphone can listen |
+| 4 | obstacle stop off: in Manual mode only, ignore the ultrasonic (bench testing). Set only while the page that switched it off is connected; Obstacle mode always uses the sensor |
 
 ### Mode requests
 

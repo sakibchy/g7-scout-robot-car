@@ -65,7 +65,8 @@ static void sendFrame(uint8_t seq, uint8_t forceModeReq = 0) {
   f[0] = 0xAA; f[1] = 0x55;
   f[2] = seq;
   f[3] = (targetOk ? 0x01 : 0) | (appAlive ? 0x02 : 0) | (c.estop ? 0x04 : 0) |
-         (soundGuardArmed() ? 0x08 : 0);   // guard: STM32 keeps the servo still (no radar sweep)
+         (soundGuardArmed() ? 0x08 : 0) |
+         (appAlive && c.no_obst ? 0x10 : 0);  // Manual-mode obstacle stop off (bench testing)   // guard: STM32 keeps the servo still (no radar sweep)
   f[4] = modeReq;
   f[5] = (uint8_t)(targetOk ? t.x : 0);
   f[6] = targetOk ? t.size : 0;

@@ -98,7 +98,8 @@ static void manualStep(uint32_t dtMs) {
   // Reverse and turning on the spot stay allowed so the driver can get away. 255 = nothing in range.
   uint32_t d = sonarDistCm();
   g_drive.obstacle = 0;
-  if (t > 0 && d < OBSTACLE_SLOW_CM) {
+  // The page can switch this rule off for bench testing (flag only set while that page is connected).
+  if (t > 0 && d < OBSTACLE_SLOW_CM && !(f->flags & LINK_NO_OBST)) {
     g_drive.obstacle = 1;
     t = d <= OBSTACLE_STOP_CM ? 0 : t * (int32_t)(d - OBSTACLE_STOP_CM) / (OBSTACLE_SLOW_CM - OBSTACLE_STOP_CM);
   }
