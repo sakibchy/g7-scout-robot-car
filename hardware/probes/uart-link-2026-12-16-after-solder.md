@@ -1,4 +1,4 @@
-# UART link after soldering the T-SIMCam header (2026-12-16): FAILING
+# UART link after soldering the T-SIMCam header (2026-12-16): fixed, it was a missing ground
 
 Run with `stm32/tools/probe_link.py`: 10.5 s, both boards powered from the laptop over USB (so ground is shared through the laptop too).
 Raw data: [uart-link-2026-12-16-after-solder.json](uart-link-2026-12-16-after-solder.json).
@@ -33,3 +33,19 @@ The T-SIMCam still received nothing valid from the STM32 (0 good, about 0.7 bad 
 A healthy UART line idles high (6 of 400 low on 2026-12-15). Reading low 28 to 50% of the time, and doing better with a pull-up,
 looks like IO45 is being dragged towards ground: a solder bridge, flux residue or a touching jumper between IO45 and a neighbouring
 pin (most likely GND), rather than a wire that is simply off. The pull-up was switched back off after each test.
+
+## Cause and fix: the GND wire was not connected
+
+The T-SIMCam was not powered from the laptop (it never showed up on USB), so without the GND wire the two boards had no common ground.
+Everything above is what a UART does with no shared ground. Once GND was connected
+([raw data](uart-link-2026-12-16-fixed.json)):
+
+| Measure | Result | Expected |
+|---|---|---|
+| T-SIMCam to STM32 | 20.0 messages, 260 bytes per second | 20, 260 |
+| STM32 to T-SIMCam | 10.0 valid per second, 0 bad | 10 |
+| Framing, noise, CRC, overrun errors | 0 | 0 |
+| A10 read low | 8 of 400 | about 1% |
+| 60 s soak, nobody touching the header | 1,206 messages, 15,678 bytes, **0 errors**; T-SIMCam got 603 good, 0 bad | |
+
+**The soldered header works.** The 2026-12-15 dropouts are gone.

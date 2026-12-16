@@ -27,7 +27,7 @@ Status words used below: **Done**, **Partly done**, **Waiting for parts**, **Not
 | # | Connection | Status | Next step |
 |---|---|---|---|
 | 1 | ST-LINK to STM32 | Done | none |
-| 2 | T-SIMCam and STM32 (UART) | Done | solder the T-SIMCam header |
+| 2 | T-SIMCam and STM32 (UART) | Done | none (header soldered 2026-12-16, 0 errors) |
 | 3 | STM32 to L298N to motors | Partly done | wire the speed pins (motors tested on battery) |
 | 4 | Battery and power wiring | Parts here | charge cells, solder BMS, wire it |
 | 5 | 5 V to the T-SIMCam | Parts here | USB-C lead arrived |
@@ -45,7 +45,7 @@ Flashing and live debugging over SWD.
 **2. T-SIMCam and STM32** (done 2026-12-15)
 - Wires: T-SIMCam IO45 to A10, IO46 to A9, GND to G.
 - Measured 20 frames per second in, 10 out, with no errors.
-- The header pins are not soldered yet, so the link drops unless the header is pressed.
+- Header soldered 2026-12-16: 60 s with 0 errors in both directions. **The GND wire is required** (without it: about 2,000 errors per second).
 
 **3. STM32 to L298N to motors** (partly done)
 - Done: direction pins IN1 to IN4 on B12 to B15, tested 2026-12-14.
@@ -125,3 +125,4 @@ A divider made from 10 kΩ resistors into A4. Needs the battery.
 - RoboticsBD power order arrived (cells, 2S holder, BMS, USB-C lead, power wire, servo bracket, foam tape).
 - Motor test on the 2S battery: both wheels spin forward and reverse (left motor's loose wires fixed). Both were reversed; flipped in `motor.c`.
 - Keypad dropped (too cumbersome). Modes come from the phone only; its 8 pins are spare now.
+- T-SIMCam header soldered. UART link clean in both directions (0 errors in 60 s) once the GND wire was connected.

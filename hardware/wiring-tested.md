@@ -67,10 +67,11 @@ Both directions worked cleanly at 115200 baud, as long as the header pins made c
    The setting is in `tsimcam/src/config.h` (`LINK_TX_PIN 45`, `LINK_RX_PIN 46`).
    If a modem card is ever fitted, the link has to move.
 2. **No ground wire:** nothing worked in either direction. Both boards need a GND wire between them,
-   even when both are powered over USB.
+   even when both are powered over USB. Hit again 2026-12-16 (T-SIMCam on a separate charger): it looks like a wiring fault,
+   with a few messages getting through, about 2,000 errors per second and A10 low half the time. Check GND first.
 3. **Data wires crossed the wrong way** (IO45 on A9): nothing worked in either direction.
    Found by sampling the pins over the ST-LINK: the data showed up on A9. Fixed by swapping the two wires at the Blue Pill end.
-4. **The T-SIMCam header pins are not soldered** (as of 2026-12-15). Contact comes and goes.
+4. **Fixed 2026-12-16: header soldered**, 0 errors in 60 s. Before that (2026-12-15) contact came and went.
    When it goes, the STM32 counts framing errors and the T-SIMCam stops receiving.
    Pressing or tilting the header fixes it for a while. **Solder IO45, IO46 and GND before the car drives.**
 5. **IO45 is a boot strapping pin** on the ESP32-S3: at power-up it selects the flash voltage.
