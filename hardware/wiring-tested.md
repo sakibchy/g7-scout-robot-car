@@ -40,8 +40,12 @@ Used for flashing and debugging. The Blue Pill's 4-pin SWD header is at its shor
 - **How it was checked:** `pio run -t upload` in `stm32/` flashes the board, and OpenOCD reads chip ID 0x412 (STM32F103C6).
 - **On battery power, leave the 3.3V wire off.** Connect only SWDIO, SWCLK and GND, so the ST-LINK and the buck
   converter don't both try to power the board.
-- **If it stops connecting:** check the wires and the header's solder joints. Or set BOOT0 to 1, press RESET, flash,
-  then set BOOT0 back to 0.
+- **If it stops connecting: first unplug the ST-LINK from USB and plug it back in.** On 2026-12-17 it stopped answering
+  (`init mode failed`, errors changing between DP_FAULT, DP_ERROR and IDCODE_ERROR on every try) and nothing else helped:
+  not swapping wires, fresh jumpers, slow clock, BOOT0, holding RESET, or taking the Blue Pill off the car.
+  Replugging the ST-LINK fixed it at once. While it was stuck, its 3.3V pin did not power the board either.
+- Otherwise check the wires and the header's solder joints, or set BOOT0 to 1, press RESET, flash, then set BOOT0 back to 0.
+- **Bench flashing with the Blue Pill on its own USB** works: USB for power, ST-LINK with SWDIO, SWCLK and GND only.
 
 
 ## 2. Blue Pill and T-SIMCam (UART link)
