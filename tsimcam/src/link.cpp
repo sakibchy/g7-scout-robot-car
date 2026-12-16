@@ -12,6 +12,7 @@
 #include "mem.h"
 #include "sound.h"
 #include <WiFi.h>
+#include "driver/uart.h"
 
 // ---- WiFi flashing of the STM32 (tools/stm32_flash.py) ----
 // The laptop connects to TCP STM_BRIDGE_PORT and sends one byte: 'B' = first ask the STM32 to jump into its
@@ -21,6 +22,9 @@
 #define STM_BRIDGE_PORT  2323
 #define BRIDGE_IDLE_MS   15000
 #define MODE_REQ_BOOT    0xB0
+#define BOOT_REQ_FRAMES  3      // exactly the STM32's BOOT_REQ_FRAMES: it jumps right after the 3rd, and the ROM
+                                // loader takes the FIRST byte it sees as the 0x7F baud probe, so nothing may follow
+#define LINK_UART        UART_NUM_1   // Serial1
 static WiFiServer *s_bridgeSrv;
 static volatile bool s_bridging;
 bool linkBridging() { return s_bridging; }
@@ -119,12 +123,13 @@ static void bridge(WiFiClient cl, uint8_t &seq) {
   s_bridging = true;
   Serial.printf("[link] STM32 flash bridge from %s (%c)\n", cl.remoteIP().toString().c_str(), mode);
   if (mode == 'B') {                       // ask the STM32 to jump into its ROM loader (it must be in Idle)
-    for (int i = 0; i < 6; i++) { sendFrame(seq++, MODE_REQ_BOOT); delay(LINK_PERIOD_MS); }
+    for (int i = 0; i < BOOT_REQ_FRAMES; i++) { sendFrame(seq++, MODE_REQ_BOOT); delay(LINK_PERIOD_MS); }
     LinkSerial.flush();
-    delay(100);                            // let it jump and the ROM loader start
   }
-  LinkSerial.end();
-  LinkSerial.begin(LINK_BAUD, SERIAL_8E1, LINK_RX_PIN, LINK_TX_PIN);
+  delay(300);                              // silence: the STM32 jumps and the ROM loader starts listening
+  // Switch to 8E1 in place. end()/begin() would release the TX pin for a moment, and the glitch would reach
+  // the ROM loader as a bogus first byte.
+  uart_set_parity(LINK_UART, UART_PARITY_EVEN);
   while (LinkSerial.available()) LinkSerial.read();
   cl.write('K');                           // pipe ready
   uint8_t buf[512];
@@ -139,8 +144,8 @@ static void bridge(WiFiClient cl, uint8_t &seq) {
   }
   cl.stop();
   LinkSerial.flush();
-  LinkSerial.end();
-  LinkSerial.begin(LINK_BAUD, SERIAL_8N1, LINK_RX_PIN, LINK_TX_PIN);
+  delay(200);                              // the new STM32 firmware starts (after Go) and sets up its UART
+  uart_set_parity(LINK_UART, UART_PARITY_DISABLE);
   while (LinkSerial.available()) LinkSerial.read();
   s_bridging = false;
   Serial.println("[link] flash bridge closed, link frames resume");

@@ -215,6 +215,10 @@ int main(void) {
 // starts the new firmware afterwards. Everything is put back close to reset state first, as the ROM expects.
 static void jumpToBootloader(void) {
   motorSet(0, 0);                                   // all IN pins low: motors stopped
+  // Wait for the line to go quiet (the T-SIMCam stops sending), so the ROM loader's first byte is the 0x7F probe.
+  uint32_t t0 = HAL_GetTick(), quiet = t0, seen = g_link.bytes;
+  while (HAL_GetTick() - quiet < 100 && HAL_GetTick() - t0 < 1000)
+    if (g_link.bytes != seen) { seen = g_link.bytes; quiet = HAL_GetTick(); }
   __disable_irq();
   SysTick->CTRL = 0; SysTick->LOAD = 0; SysTick->VAL = 0;
   for (int i = 0; i < 8; i++) { NVIC->ICER[i] = 0xFFFFFFFF; NVIC->ICPR[i] = 0xFFFFFFFF; }
@@ -223,6 +227,8 @@ static void jumpToBootloader(void) {
   HAL_RCC_DeInit();                                 // back to the 8 MHz internal clock, PLL off
   __enable_irq();
   const uint32_t *rom = (const uint32_t *)0x1FFFF000; // F103 system memory: [0] stack pointer, [1] reset handler
+  SCB->VTOR = 0x1FFFF000;                           // its own vector table, as after a real BOOT0 = 1 reset
+  __DSB(); __ISB();
   __set_MSP(rom[0]);
   ((void (*)(void))rom[1])();
   for (;;) {}
