@@ -23,3 +23,5 @@ Then copy anything new into the matching summary file in `hardware/`.
 | 2026-12-14 | `tsimcam-20261214-0149.txt`: T-SIMCam raw probe |
 | 2026-12-15 | [uart-link-2026-12-15.md](uart-link-2026-12-15.md): UART link measured from both ends |
 | 2026-12-15 | [line-sensor-2026-12-15.md](line-sensor-2026-12-15.md): 5-channel line sensor |
+| 2026-12-16 | [uart-link-2026-12-16-after-solder.md](uart-link-2026-12-16-after-solder.md): link after soldering the T-SIMCam header. Failing at first (missing GND wire), then 0 errors in 60 s |
+| 2026-12-17 | ROM loader during WiFi flashing (no file, see [stm32/README.md](../../stm32/README.md)): direct jump locked the loader to ~2,800 baud (BRR 0x218C at 24 MHz); going through a reset fixed it |
