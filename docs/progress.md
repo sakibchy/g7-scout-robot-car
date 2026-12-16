@@ -91,7 +91,7 @@ A divider made from 10 kΩ resistors into A4.
 | Manual mode (drive from the phone or PC) | Done | drove on its own battery 2026-12-16 (wheels lifted). PC: WASD on the control page |
 | Safety stops | Done | E-STOP, phone page closed, link lost for 200 ms: all three tested |
 | Several phones at once | Done | one driver at a time, takeover after 1 s idle, E-STOP latched until released (2026-12-15) |
-| Obstacle rule in Manual | Done | no forward driving under 20 cm, slower from 50 cm; reverse still allowed |
+| Obstacle warning in Manual | Done | Manual never blocks (driver in charge): amber from 50 cm, flashing red under 20 cm, BRAKE when closing in under 1 s, beeps while driving forward. Optional *Brake assist* checkbox brings back the old stop (no forward under 20 cm, slower from 50 cm) (2026-12-17) |
 | Idle mode and laptop motor test | Done | `stm32/tools/motor.sh` (ST-LINK), `tsimcam/tools/drive.py` (WiFi) |
 | WiFi flashing of the Blue Pill | Done | `stm32/tools/stm32_flash.py`, about 3.5 s, tested twice 2026-12-17 |
 | Software speed control | Written, not tested | the page Speed slider (20 to 100%) scales WASD and the joystick |

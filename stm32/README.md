@@ -52,7 +52,7 @@ The phone page (or W A S D and keys 1 to 5 on a PC) picks the mode. Numbers matc
 | Mode | What it does | Status |
 |---|---|---|
 | 1 Idle | motors stopped. The laptop can pulse the motors over the ST-LINK (`tools/motor.sh`) | done |
-| 2 Manual | phone throttle and steer, 200 ms speed-up ramp, small dead zone, obstacle rule (no forward under 20 cm, slower from 50 cm) | done, driven on battery |
+| 2 Manual | phone throttle and steer, 200 ms speed-up ramp, small dead zone. The driver is in charge: obstacles only warn on the page, unless *Brake assist* is ticked (then no forward under 20 cm, slower from 50 cm) | done, driven on battery |
 | 3 Line | | not written |
 | 4 Obstacle | cruise, brake under 30 cm, back up if under 15 cm, spin until clear, give up after 4 s (`obstacle.c`) | written and simulated, not tried on the car |
 | 5 Follow | | not written |

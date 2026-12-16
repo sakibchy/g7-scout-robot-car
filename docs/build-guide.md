@@ -215,6 +215,7 @@ The 5V-EN jumper stays on. The +5V terminal stays empty.
 
 - [x] Front ultrasonic (Trig PA11, Echo PA8): distance measured and sent to the phone (2026-12-15).
 - [x] Obstacle rule in Manual mode: no forward driving under 20 cm, slower from 50 cm, reverse still allowed (2026-12-15).
+      Since 2026-12-17 it is opt-in (*Brake assist* on the page); by default Manual only warns: on-video banner, beeps, buzz.
 - [x] Line sensor (PA15, PB3, PB4, PB5, PB8) wired and tested (2026-12-15).
 - [ ] Line following mode.
 - [ ] Servo (PA6) sweeping the front ultrasonic, for the **radar view**. Show it on the OLED (I2C on PB6/PB7) in Idle.

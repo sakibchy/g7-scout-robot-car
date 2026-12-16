@@ -62,6 +62,11 @@ main{max-width:1100px;margin:auto;padding:12px;display:grid;gap:12px}
 .view{position:relative;width:100%;aspect-ratio:4/3;background:#000;border-radius:calc(var(--r) - 2px);overflow:hidden}
 .view img,.view canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
 #mask{image-rendering:pixelated}
+.prox{position:absolute;inset:0;pointer-events:none;z-index:2;display:none;border:5px solid transparent;border-radius:inherit}
+.prox span{position:absolute;top:36px;left:50%;transform:translateX(-50%);padding:6px 14px;border-radius:6px;font-weight:700;font-size:16px;letter-spacing:.5px;white-space:nowrap}
+.prox.amber{display:block;border-color:#f5a623}.prox.amber span{background:#f5a623;color:#111}
+.prox.red{display:block;border-color:#e5383b;animation:proxblink .35s steps(2) infinite}.prox.red span{background:#e5383b;color:#fff}
+@keyframes proxblink{50%{border-color:transparent}}
 .hud{position:absolute;padding:3px 7px;border-radius:4px;background:var(--hud);color:var(--hudfg);font-size:11px;font-weight:500;letter-spacing:.3px;font-variant-numeric:tabular-nums;pointer-events:none;z-index:1}
 .tl{top:8px;left:8px}.tr{top:8px;right:8px}.bl{bottom:8px;left:8px}.br{bottom:8px;right:8px}
 .live::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--bad);margin-right:6px;vertical-align:1px}
@@ -271,6 +276,7 @@ padding:15px;font-size:15px;font-weight:600;letter-spacing:2px;text-transform:up
       <div class="hud tr live" id="hFps">-- fps</div>
       <div class="hud bl" id="hTgt">no target</div>
       <div class="hud br" id="hDist">-- cm</div>
+      <div class="prox" id="prox"><span id="proxT"></span></div>
     </div>
     <div class="alerts" id="alerts"></div>
     <div class="tools">
@@ -363,7 +369,8 @@ padding:15px;font-size:15px;font-weight:600;letter-spacing:2px;text-transform:up
       <div class="stick" id="stick" aria-label="Joystick: drag to drive"><div class="knob" id="knob"></div></div>
       <div class="side">
         <label class="sl">Speed<input id="spd" type="range" min="20" max="100" value="60"><span id="spdV">60%</span></label>
-        <label class="hint"><input id="obst" type="checkbox" checked> Obstacle stop (Manual). Off: W drives even with something close</label>
+        <label class="hint"><input id="assist" type="checkbox"> Brake assist: stop forward driving under 20 cm (Manual)</label>
+        <label class="hint"><input id="beep" type="checkbox"> Obstacle beeps</label>
         <div class="hint" id="padHint">Hold to drive. Let go to stop.</div>
         <div class="hint kbd">Keys: W A S D &middot; 1&ndash;5 modes &middot; Space stop &middot; M mask &middot; T theme</div>
       </div>
@@ -458,6 +465,29 @@ function drawSonar(){
 
 // ---- status render (10 Hz)
 const CID=(()=>{try{let v=+sessionStorage.getItem('rc.cid');if(!v){v=(crypto.getRandomValues(new Uint32Array(1))[0]%2000000000)+1;sessionStorage.setItem('rc.cid',v);}return v;}catch(e){return (Date.now()%2000000000)+1;}})();
+// ---- obstacle warning (Manual and Obstacle modes). Manual never blocks unless Brake assist is ticked;
+// instead: amber from 50 cm, flashing red under 20 cm, BRAKE when closing in under 1 s, parking-sensor beeps.
+const WARN_CM=50,DANGER_CM=20;let distHist=[],proxLevel=0,beepT=0,actx=null;
+$('beep').checked=load('rc.beep')!=='0';$('beep').onchange=()=>{store('rc.beep',$('beep').checked?1:0);audio();};
+function audio(){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();}catch(e){}}
+['pointerdown','keydown'].forEach(ev=>addEventListener(ev,audio,{once:true}));   // browsers allow sound only after a tap or key
+function beep(){if(!actx||actx.state!=='running')return;const o=actx.createOscillator(),g=actx.createGain();
+  o.frequency.value=1900;g.gain.setValueAtTime(.15,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+.07);
+  o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.08);}
+function proximity(dist,mode,now){
+  const on=(mode===2||mode===4)&&dist!=null;
+  distHist.push([now,dist]);distHist=distHist.filter(x=>now-x[0]<700);
+  let ttc=Infinity;const old=distHist[0];
+  if(on&&old&&old[1]!=null&&now-old[0]>300){const v=(old[1]-dist)*1000/(now-old[0]);if(v>15)ttc=dist/v;}   // closing speed, cm/s
+  const lvl=!on||dist>=WARN_CM?0:dist<DANGER_CM||ttc<1?2:1;
+  const p=$('prox');p.className='prox'+(lvl===2?' red':lvl===1?' amber':'');
+  $('proxT').textContent=lvl===0?'':ttc<1&&dist>=DANGER_CM?`BRAKE · ${dist} cm`:lvl===2?`TOO CLOSE · ${dist} cm`:`Obstacle · ${dist} cm`;
+  if(lvl===2&&proxLevel<2)buzz();
+  proxLevel=lvl;
+  // beeps only while driving forward: faster the closer it is, continuous-ish under 20 cm
+  if(on&&$('beep').checked&&thr>0&&dist<WARN_CM){const gap=dist<DANGER_CM?130:150+(dist-DANGER_CM)*18;
+    if(now-beepT>=gap){beepT=now;beep();}}
+}
 function render(j){
   if(!estopReq&&!!j.app.e!==!!estop){estop=j.app.e?1:0;showStop();}
   drvState=j.app.drv||0;
@@ -477,6 +507,7 @@ function render(j){
   $('hFps').textContent=j.fps.toFixed(0)+' fps';
   $('hTgt').textContent=j.tgt.v?(theme==='cockpit'?`x ${j.tgt.x>0?'+':''}${j.tgt.x} · ${j.tgt.sz}`:`target x ${j.tgt.x>0?'+':''}${j.tgt.x}  size ${j.tgt.sz}`):'no target';
   $('hDist').textContent=dist==null?'-- cm':dist+' cm';
+  proximity(dist,mode,now);
   $('sMode').textContent=j.stm.v?NAMES[mode]||mode:'--';
   $('sDist').textContent=dist==null?'--':dist+' cm';
   $('sBatt').textContent=v==null?'--':`${v.toFixed(1)} V`;
@@ -576,7 +607,7 @@ $('bGClear').onclick=async()=>{await fetch('/guard?clear=1');gSeen=Math.max(gEv,
 
 async function tick(){
   try{
-    let q=`/cmd?t=${thr}&s=${st}&c=${CID}`+($('obst').checked?'':'&o=1');
+    let q=`/cmd?t=${thr}&s=${st}&c=${CID}`+($('assist').checked?'':'&o=1');
     if(estopReq===1)q+='&e=1';else if(estopReq===2)q+='&r=1';estopReq=0;
     if(pendMode){q+=`&m=${pendMode}`;pendMode=0;}
     const r=await fetch(q,{cache:'no-store'});render(await r.json());
