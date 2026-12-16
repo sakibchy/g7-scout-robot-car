@@ -29,7 +29,7 @@ Status words used below: **Done**, **Partly done**, **Waiting for parts**, **Not
 | 1 | ST-LINK to STM32 | Done | none |
 | 2 | T-SIMCam and STM32 (UART) | Done | none (header soldered 2026-12-16, 0 errors) |
 | 3 | STM32 to L298N to motors | Partly done | wire the speed pins (motors tested on battery) |
-| 4 | Battery and power wiring | Parts here | charge cells, solder BMS, wire it |
+| 4 | Battery and power wiring | Partly done | works without the BMS (buck OUT 5.00 V); BMS gave no output |
 | 5 | 5 V to the T-SIMCam | Parts here | USB-C lead arrived |
 | 6 | OLED screen | Not started | need the OLED size and pins |
 | 7 | ~~4x4 keypad~~ | Dropped | too cumbersome (2026-12-16); modes from the phone |
@@ -127,3 +127,4 @@ A divider made from 10 kΩ resistors into A4. Needs the battery.
 - Keypad dropped (too cumbersome). Modes come from the phone only; its 8 pins are spare now.
 - T-SIMCam header soldered. UART link clean in both directions (0 errors in 60 s) once the GND wire was connected.
 - BMS soldered (pads 0V/4.2V/8.4V = green/orange/yellow; P+ = **blue**, P- = **red**, colours swapped and labelled). Voltages not measured yet.
+- Power wired without the BMS (it gave no output): battery, switch, splitters, L298N and buck all power up. Buck IN 8.36 V, OUT set to 5.00 V.

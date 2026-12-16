@@ -19,7 +19,8 @@ Use this file when rewiring the car. The plan for every pin, including untested 
 | 5 | Ultrasonic sensor (HC-SR04) | 2026-12-15 |
 | 6 | Line sensor (5 channels) | 2026-12-15 |
 | 7 | Bench power, until the battery arrives | |
-| 8 | Battery BMS (2S, RBD-1536) | soldered 2026-12-16, voltages not measured yet |
+| 8 | Battery BMS (2S, RBD-1536) | soldered 2026-12-16, **not in use**: nothing powered up through it |
+| 9 | Battery power, without the BMS | 2026-12-16 |
 
 A checklist to run before rewiring is at the end.
 
@@ -242,6 +243,31 @@ Still to check, with the cells in:
 
 If 0V to 4.2V reads about 7 to 8 V or 0 V, BM is on the wrong point: take the cells out.
 If P- to P+ reads 0 V, the BMS is asleep: touch 0V to P- briefly.
+
+
+## 9. Battery power, without the BMS (2026-12-16)
+
+The BMS gave no output (nothing powered up through it, even after switching), so it was taken out of the circuit for now.
+The cells feed the switch directly:
+
+```
+Holder + (red) ──► rocker switch ──► splitter 1 ──► L298N +12V
+                                                └─► buck IN+
+Holder − (black) ──────────────────► splitter 2 ──► L298N GND
+                                                └─► buck IN−
+```
+
+| Check | Result |
+|---|---|
+| Switch on | L298N LED on, buck display on |
+| Buck IN | 8.36 V (cells charged) |
+| Buck OUT | 5.00 V, set with the trimmer (it came set to 8.08 V) |
+
+- **The switch goes only in the + line.** Both its pins are on the + side. Wiring one pin to each splitter shorts the battery.
+- The buck display stayed dark the first time: its IN wires were not gripping in the splitter. Re-seated, it works.
+  Its push button switches the display between IN and OUT.
+- **No battery protection now.** Switch off after use, keep bare ends apart, charge the cells out of the holder.
+- The wire from the switch to splitter 1 is black but carries +: labelled.
 
 
 ## Checklist before rewiring
