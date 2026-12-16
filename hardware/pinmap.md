@@ -96,5 +96,7 @@ microphone GPIO2, 41, 42, USB GPIO19/20. Full map: [tsimcam-board.md](tsimcam-bo
 
 - **5V-EN jumper:** keep it on. It powers the L298N's own logic.
 - **+5V screw terminal:** leave it empty. Never connect it to our 5 V rail or to a battery.
-- **ENA and ENB jumpers:** take them off once PA0/PA1 are wired, so the STM32 controls speed.
+- **ENA and ENB jumpers:** take the bridges off **before** wiring PA0/PA1, so the STM32 controls speed.
+  The firmware already drives PA0/PA1 as PWM outputs, and they are **not 5 V tolerant**: a wire from PA0 to an ENA
+  that is still bridged to 5 V would push 5 V into the pin.
 - **Motors:** left on OUT1/OUT2, right on OUT3/OUT4. If a wheel spins backwards, swap that motor's two wires.

@@ -1,0 +1,272 @@
+{
+ "date": "2026-12-17 05:28:15",
+ "clock": {
+  "RCC_CR": "0x3036283",
+  "RCC_CFGR": "0x1d040a",
+  "HSE_ready": true,
+  "PLL_ready": true,
+  "system_clock_from": "PLL",
+  "PLL_source": "HSE (8 MHz crystal)",
+  "PLL_mul": 9,
+  "SYSCLK_MHz": 72,
+  "APB1_MHz": 36.0,
+  "APB2_MHz": 72.0
+ },
+ "reset": {
+  "RCC_CSR": "0x1c000000",
+  "flags_since_power_on": [
+   "software",
+   "power-on",
+   "reset pin"
+  ],
+  "BKP_DR1": "0x0",
+  "note": "flags add up until cleared (the firmware never clears them)"
+ },
+ "pins": {
+  "used": {
+   "A8": {
+    "function": "ultrasonic Echo (TIM1 CH1 input)",
+    "config": "input floating",
+    "ok": true
+   },
+   "A9": {
+    "function": "UART TX to T-SIMCam IO46",
+    "config": "AF out 50 MHz",
+    "ok": true
+   },
+   "A10": {
+    "function": "UART RX from T-SIMCam IO45",
+    "config": "input floating",
+    "ok": true
+   },
+   "A11": {
+    "function": "ultrasonic Trig (output)",
+    "config": "output 2 MHz",
+    "ok": true
+   },
+   "A13": {
+    "function": "SWDIO",
+    "config": "input pull",
+    "ok": true
+   },
+   "A14": {
+    "function": "SWCLK",
+    "config": "input pull",
+    "ok": true
+   },
+   "A15": {
+    "function": "line S1",
+    "config": "input floating",
+    "ok": true
+   },
+   "B3": {
+    "function": "line S2",
+    "config": "input floating",
+    "ok": true
+   },
+   "B4": {
+    "function": "line S3",
+    "config": "input floating",
+    "ok": true
+   },
+   "B5": {
+    "function": "line S4",
+    "config": "input floating",
+    "ok": true
+   },
+   "B8": {
+    "function": "line S5",
+    "config": "input floating",
+    "ok": true
+   },
+   "B12": {
+    "function": "L298N IN1",
+    "config": "output 2 MHz",
+    "ok": true
+   },
+   "B13": {
+    "function": "L298N IN2",
+    "config": "output 2 MHz",
+    "ok": true
+   },
+   "B14": {
+    "function": "L298N IN3",
+    "config": "output 2 MHz",
+    "ok": true
+   },
+   "B15": {
+    "function": "L298N IN4",
+    "config": "output 2 MHz",
+    "ok": true
+   },
+   "C13": {
+    "function": "onboard LED",
+    "config": "output 2 MHz",
+    "ok": true
+   }
+  },
+  "mismatches": [],
+  "spare": {
+   "A0": "AF out 2 MHz",
+   "A1": "AF out 2 MHz",
+   "A2": "input floating",
+   "A3": "input floating",
+   "A4": "input floating",
+   "A5": "input floating",
+   "A6": "input floating",
+   "A7": "input floating",
+   "A12": "input floating",
+   "B0": "input floating",
+   "B1": "input floating",
+   "B6": "input floating",
+   "B7": "input floating",
+   "B9": "input floating",
+   "B10": "input floating",
+   "B11": "input floating"
+  },
+  "levels": {
+   "A": "1101011010111100",
+   "B": "0000111111011011",
+   "C13": 1
+  }
+ },
+ "peripherals": {
+  "USART1": {
+   "BRR": "0x271",
+   "baud": 115200,
+   "CR1": "0x202c",
+   "enabled": true,
+   "tx": true,
+   "rx": true,
+   "rx_irq": true,
+   "CR2": "0x0",
+   "CR3": "0x0"
+  },
+  "TIM1_sonar": {
+   "CR1": "0x1",
+   "running": true,
+   "SMCR": "0x54",
+   "CCMR1": "0x3231",
+   "CCER": "0x31",
+   "PSC": 71,
+   "tick_us": 1.0,
+   "ARR": "0xffff"
+  },
+  "TIM2": {
+   "CR1": "0x81",
+   "running": true,
+   "note": "hardware PWM for ENA/ENB, unused while SOFT_PWM 1"
+  },
+  "SysTick": {
+   "CTRL": "0x10007",
+   "LOAD": 71999,
+   "period_ms": 1.0
+  },
+  "NVIC_enabled_irqs": [
+   37
+  ]
+ },
+ "power": {
+  "VREFINT_raw_quantiles_0_10_50_90_100": [
+   1567,
+   1591,
+   1728,
+   1879,
+   1891
+  ],
+  "spread_pct": 18.8,
+  "VDD_V_cleanest_reading": 3.136,
+  "VDD_V_median": 2.844,
+  "VDD_note": "from the internal 1.20 V reference (typ., 1.16 to 1.24 V). The ADC readings on this board scatter by about 20 % (see stm32-blue-pill.md); the cleanest one matches the ST-LINK",
+  "chip_temp_C": 29.6,
+  "temp_note": "uncalibrated sensor: V25 1.34 to 1.52 V, so +-20 C; good for changes, not absolute"
+ },
+ "flash": {
+  "build_bytes": 7872,
+  "matches_build": true,
+  "first_difference": null
+ },
+ "live": {
+  "seconds": 10.1,
+  "mcu_ms_per_host_s": 1000.0,
+  "ultrasonic": {
+   "readings_per_s": 16.7,
+   "timeouts": 0,
+   "glitches_ignored": 0,
+   "distance_cm": {
+    "min": 23,
+    "median": 25,
+    "max": 29
+   },
+   "nothing_in_range_samples": 0
+  },
+  "line_sensor": {
+   "patterns_seen": [
+    "10111"
+   ],
+   "changes": 0,
+   "raw_now": "10111"
+  },
+  "link_to_stm32": {
+   "frames_per_s": 20.0,
+   "crc": 0,
+   "framing": 0,
+   "noise": 0,
+   "overrun": 0,
+   "stray_bytes": 3,
+   "longest_gap_ms": 48
+  },
+  "link_to_tsimcam": {
+   "frames_per_s": 10.0,
+   "bad": 0
+  },
+  "led_states_seen": [
+   0,
+   1
+  ],
+  "drive": {
+   "mode": "Idle",
+   "left": 0,
+   "right": 0,
+   "reason": "ok",
+   "obstacle": 0
+  }
+ },
+ "tsimcam": {
+  "uptime_s": 765,
+  "temp_C": 61.8,
+  "camera": "GC2145",
+  "video_fps": 16.8,
+  "tracker_fps": 34.5,
+  "heap_free": 79208,
+  "heap_min": 51260,
+  "psram_free": 7241111,
+  "wifi_rssi": -74,
+  "wifi_clients": 0,
+  "target": {
+   "v": 1,
+   "x": 0,
+   "sz": 37,
+   "px": 421,
+   "b": [
+    53,
+    72,
+    92,
+    95
+   ]
+  },
+  "tracker_cfg": {
+   "hmin": 172,
+   "hmax": 18,
+   "smin": 150,
+   "vmin": 90,
+   "minpx": 40,
+   "ir": 1,
+   "vflip": 1,
+   "hmirror": 1,
+   "hd": 1,
+   "fsz": 40
+  },
+  "sound_db": -61.7
+ }
+}

@@ -99,6 +99,13 @@ never to anything that drives it high while the board powers up.
 | Power | USB-C 5 V only, regulated to 3.3 V. There is also a 1-cell Li-Po connector with a charger |
 
 
+## Health on the car (2026-12-17)
+
+- Chip temperature **62 °C** after 12 minutes of camera, tracker and WiFi (49.5 °C earlier the same day). The ESP32-S3
+  is rated to 105 °C, and its own sensor is rough, so this is fine; watch it if the board gets closed in a box.
+- Video 15 to 19 fps, tracker 34.5 fps, internal heap 79 KB free (lowest 51 KB), WiFi -74 to -77 dBm on the home network.
+- Of the frames the STM32 sends to it, 3 in 3,950 failed their check since boot (the known Blue Pill → T-SIMCam byte errors).
+
 ## Quirks
 
 - **esptool's reset can leave the board stuck in download mode** (no app, no WiFi).

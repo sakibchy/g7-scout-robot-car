@@ -169,5 +169,10 @@ A divider made from 10 kΩ resistors into A4.
 - **Follow target is now a red key fob** (instead of a green band): measured from a camera photo, it reads red-orange
   (hue 1 to 15) and the fingers holding it are a similar hue but darker. Tracker set to hue 172 to 18, saturation 150+,
   brightness 90+, min size 40 px (saved). Mask: one solid blob, fingers excluded.
+- Full hardware probe on the car (`stm32/tools/hwprobe.py`): everything as designed. Notes: the Blue Pill's ADC
+  readings scatter about 20 % (matters later for the battery input), the T-SIMCam runs at 62 °C, and an orange
+  object at the left edge of the camera view reads 37 to 44 px against the tracker's minimum of 40, so it could pull
+  Follow mode sideways. Keep orange or red things out of view, or raise the minimum to 60 (range drops from about
+  1.8 m to 1.5 m).
 - Warning sounds on the page in every driving mode, spoken warnings, a two-tone "brake" alarm, one Sounds switch.
   Car-side buzzer ideas saved in [ideas.md](ideas.md) for later.

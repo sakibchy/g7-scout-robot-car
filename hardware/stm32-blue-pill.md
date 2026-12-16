@@ -39,6 +39,24 @@ The memory tests show it really is a 32 KB / 10 KB chip.
 Its stack pointer (`0x20002800`) showed it was built for this 10 KB chip.
 
 
+## Live check on the car (2026-12-17)
+
+`stm32/tools/hwprobe.py` reads the running chip through the ST-LINK; nothing moves. Raw data:
+[hwprobe-2026-12-17.json](probes/hwprobe-2026-12-17.json).
+
+- **Same chip and same ST-LINK as on 2026-12-14** (unique ID, IDs and option bytes unchanged). Flash holds exactly the current build.
+- **Clock:** 72 MHz from the crystal (PLL x9), APB1 36 MHz, APB2 72 MHz. Over 10 s the chip's millisecond counter kept
+  time with the laptop to within 0.1 %.
+- **All 16 used pins are set up as the pin map says.** USART1 115200 baud with its receive interrupt (the only interrupt
+  enabled), TIM1 capturing the echo with a 1 µs tick, SysTick 1 ms, TIM2 running PWM on PA0/PA1 (nothing wired there yet).
+- **Reset flags since power-on:** power-on, reset pin, software (the WiFi-flash resets). Backup register clear (no flash pending).
+- **ADC readings are noisy on this board.** The internal 1.20 V reference read 1563 to 1896 (about 20 % spread) instead
+  of a steady value, even with the core halted. The cleanest readings give **3.14 V, matching the ST-LINK**, so the
+  supply is fine. Readings taken 30 µs apart don't move together, and they bunch at codes like 0x63F/0x640 and 0x6FF/0x700:
+  noise upsetting single conversions, not a sagging rail. Cause not found (board noise, or this chip).
+  Nothing uses the ADC yet. **For the battery input on PA4:** add a 100 nF capacitor from PA4 to GND, take the median
+  of 32 or more readings, and check against a multimeter.
+
 ## Programmer: ST-LINK V2 (clone)
 
 | Item | Value |
@@ -46,7 +64,7 @@ Its stack pointer (`0x20002800`) showed it was built for this 10 KB chip.
 | USB ID | `0483:3748` |
 | Firmware | `V2J37S7` |
 | Serial | `B55B5A1A000000009F19F001` |
-| Target voltage | 3.18 V |
+| Target voltage | 3.18 V on its own (2026-12-14), 3.15 V with the car powered (2026-12-17) |
 | Reset wire | not connected; software reset is used instead |
 | Tools | `st-info` and `st-flash` 1.9.0, OpenOCD, PlatformIO (`upload_protocol = stlink`) |
 
