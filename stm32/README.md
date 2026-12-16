@@ -58,15 +58,15 @@ The phone page (or W A S D and keys 1 to 5 on a PC) picks the mode. Numbers matc
 | 2 Manual | phone throttle and steer, 200 ms speed-up ramp, small dead zone. The driver is in charge: obstacles only warn on the page, unless *Brake assist* is ticked (then no forward under 20 cm, slower from 50 cm) | done, driven on battery |
 | 3 Line | | not written |
 | 4 Obstacle | cruise, brake under 30 cm, back up if under 15 cm, spin until clear, give up after 4 s (`obstacle.c`) | written and simulated, not tried on the car |
-| 5 Follow | | not written |
+| 5 Follow | drives after the coloured band: steers toward it, comes closer until it looks as big as at the follow distance (page: *Set follow distance*), never reverses, nothing forward under 35 cm. Band lost: 0.3 s hold, 3 s search toward its side, then wait (`follow.c`) | written and simulated (`sim/`), not tried with a real band |
 
 **Safety stops** in Manual and Obstacle: no valid link frame for 200 ms, phone page closed, E-STOP pressed.
-Obstacle mode also stops if the ultrasonic stops answering, so it never drives blind.
+Obstacle and Follow modes also stop if the ultrasonic stops answering, so they never drive blind.
 The LED is solid while driving, blinks fast when a safety rule stopped the car, and blinks slowly in Idle.
 
 **Why it stopped** is in `g_drive.stopReason` (shown by `tools/link.sh`):
 0 driving or idle, 1 link lost, 2 phone page closed, 3 E-STOP, 4 forward blocked by an obstacle,
-5 Obstacle mode gave up (no gap found), 6 ultrasonic not answering.
+5 Obstacle mode gave up (no gap found), 6 ultrasonic not answering, 7 Follow mode waiting for the band.
 
 
 ## Motors and speed
@@ -90,6 +90,8 @@ The LED is solid while driving, blinks fast when a safety rule stopped the car, 
 | `src/sonar.c` | HC-SR04 on TIM1 input capture; tells "nothing in range" from "sensor silent" |
 | `src/line.c` | 5-channel line sensor |
 | `src/obstacle.c` | Obstacle mode state machine and its tuning |
+| `src/follow.c` | Follow mode: steering, distance keeping, lost-band search, and its tuning |
+| `sim/follow_sim.c`, `sim/follow_unit.c` | laptop simulation of Follow mode (car, camera lag, stalling motors) and its edge cases. Run commands at the top of each file |
 
 ## Tools
 

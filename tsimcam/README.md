@@ -101,7 +101,7 @@ so it scans again. To find the car's address, look in the hotspot's list of conn
 | `/` | the control page |
 | `/cmd?t=&s=&c=&e=1&r=1&m=` | drive command and "still connected" signal, about every 100 ms. t and s go from -100 to 100; c is the page's own id; e=1 presses E-STOP, r=1 releases it; m is a mode from 1 to 5. Returns the status, with `app.drv`: 0 nobody drives, 1 this page drives, 2 another page drives |
 | `/status` | status as JSON |
-| `/config?hmin=&hmax=&smin=&vmin=&minpx=&ir=&vflip=&hmirror=&save=1` | tracker settings. `save=1` stores them permanently |
+| `/config?hmin=&hmax=&smin=&vmin=&minpx=&ir=&vflip=&hmirror=&fsz=&save=1` | tracker settings. `fsz` = band size at the follow distance (the page's *Set follow distance* button sets it). `save=1` stores them permanently |
 | `:81/stream` | the video stream |
 | `/capture.jpg` | a single photo |
 | `/mask.bmp` | what the tracker sees: white where the band's colour matches |

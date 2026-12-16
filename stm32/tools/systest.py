@@ -14,7 +14,7 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 ELF = os.path.join(HERE, "..", ".pio", "build", "bluepill", "firmware.elf")
 GPIOB_IDR = 0x40010C08
 MODES = {0: "none", 1: "Idle", 2: "Manual", 3: "Line", 4: "Obstacle", 5: "Follow"}
-REASONS = ["ok", "link lost", "page closed", "E-STOP", "forward blocked", "Obstacle gave up", "ultrasonic silent"]
+REASONS = ["ok", "link lost", "page closed", "E-STOP", "forward blocked", "Obstacle gave up", "ultrasonic silent", "Follow: band lost"]
 
 
 def nm():
@@ -73,7 +73,7 @@ class Car:
 
     def drive_state(self):
         m, l, r, why, ob = self.o.rd(self.y["g_drive"], 5)
-        return {"mode": MODES.get(m, m), "left": s32(l), "right": s32(r), "reason": REASONS[why] if why < 7 else why, "obstacle": ob}
+        return {"mode": MODES.get(m, m), "left": s32(l), "right": s32(r), "reason": REASONS[why] if why < len(REASONS) else why, "obstacle": ob}
 
     def link(self):
         v = self.o.rd(self.y["g_link"], 11)

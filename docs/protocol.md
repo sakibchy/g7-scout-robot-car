@@ -27,7 +27,7 @@ If you change this protocol, change this file and both firmwares in the same com
 | 3 | flags | see the next table |
 | 4 | mode_req | mode the phone asked for: 0 none, 1 Idle, 2 Manual, 3 Line, 4 Obstacle, 5 Follow |
 | 5 | target_x | where the coloured band is: -100 (far left) to +100 (far right), 0 if none |
-| 6 | target_size | how big the band looks, 0 to 255. It grows as the person comes closer |
+| 6 | target_size | how big the band looks, **scaled so that 64 = the follow distance** set on the page (*Set follow distance*). 0 if none. Bigger = closer. Raw size (in `/status`) is sqrt(blob pixels / 19200) x 255 |
 | 7 | throttle | phone joystick, -100 (full reverse) to +100 (full forward). 0 when the phone is gone |
 | 8 | steer | phone joystick, -100 (left) to +100 (right) |
 | 9 | det_class | detected sign: 0 none, 1 STOP, 2 left, 3 right, 4 U-turn. **Always 0 for now** (no model yet, see [ideas.md](ideas.md)) |
@@ -88,6 +88,8 @@ The phone page shows these as alerts.
 | 0 | obstacle rule active (forward driving limited) |
 | 1 | line lost |
 | 2 | battery low |
+| 3 | Follow mode: band lost, turning to find it |
+| 4 | Follow mode: band lost, stopped and waiting for it |
 
 The phone page draws its radar view from the distance and servo angle together.
 
@@ -99,17 +101,22 @@ The phone page draws its radar view from the distance and servo angle together.
 | No valid message for 200 ms | stop the motors (camera board or wire disconnected) | Done |
 | Manual mode, phone not connected | stop | Done |
 | Manual mode, E-STOP pressed | stop | Done |
-| Follow mode, band not seen for about 0.5 s | stop and wait | Planned |
+| Follow mode, band not seen | keep the last command 0.3 s, then turn toward where it was last seen for up to 3 s, then stop and wait. No turning if it vanished in the middle or very close | Done (simulated) |
+| Follow and Obstacle modes, ultrasonic silent | stop | Done |
+| Follow mode, anything under 35 cm ahead | no forward driving (turning still allowed) | Done (simulated) |
 | Guard flag set, in Idle | hold the servo at 90 degrees instead of sweeping | Planned |
 
 
-## Follow-me idea (STM32 side)
+## Follow mode (STM32 side, `stm32/src/follow.c`)
 
-Steering turns toward the band. Speed depends on how big the band looks: drive closer until it looks the right size.
+Written 2026-12-17, simulated on the laptop (`stm32/sim/`), not yet tried with a real band.
 
-```
-steer    = Kp_s * target_x                        turn toward the band
-throttle = Kp_d * (SIZE_SETPOINT - target_size)   come closer until it looks this big
-throttle = limit(throttle, 0, MAX)                 never reverse toward the person
-                                                   and stop if the ultrasonic reads under 30 cm
-```
+- **Distance:** drive forward while the band looks smaller than 64 (the follow distance): speed 22 per size unit
+  missing, between 380 and 700 (of 1000). Within 5 of 64, or bigger: stand still. **Never reverses.**
+- **Steering while driving:** the outer wheel goes 3 x target_x faster (up to 450). The inner wheel keeps the forward
+  speed, so it never drops into the range where a TT motor stalls (that made the car pivot and weave in the simulation).
+  Over |x| 50 the forward speed fades out: turn first, then drive.
+- **Steering while standing:** offsets under 18 are ignored, 18 to 45 are corrected in pulses (70 ms on every 200 ms,
+  because the camera image is about 100 ms behind), over 45 it spins continuously.
+- **Ultrasonic:** no forward driving with anything under 35 cm in front.
+- **Band lost:** see the safety table above.

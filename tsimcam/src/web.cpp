@@ -2,7 +2,7 @@
 //   port 80:  /            control page
 //             /cmd?t=&s=&e=&m=   app heartbeat + drive command (returns status JSON)
 //             /status      status JSON
-//             /config?hmin=&hmax=&smin=&vmin=&minpx=&ir=&vflip=&hmirror=&hd=&save=1
+//             /config?hmin=&hmax=&smin=&vmin=&minpx=&ir=&vflip=&hmirror=&hd=&fsz=&save=1   (fsz: Follow distance)
 //             /capture.jpg latest frame
 //             /mask.bmp    tracker mask (160x120, white = band colour)
 //             /agent?t=&s=&ms=&m=  timed drive pulse for a remote agent (capped; see config.h)
@@ -70,7 +70,7 @@ static esp_err_t sendStatus(httpd_req_t *req, int drv = 0) {
     "\"app\":{\"alive\":%d,\"t\":%d,\"s\":%d,\"e\":%d,\"m\":%u,\"agent\":%ld,\"drv\":%d},"
     "\"stm\":{\"v\":%d,\"mode\":%u,\"flags\":%u,\"dist\":%u,\"batt\":%.1f,\"servo\":%u,\"line\":%u,\"ok\":%lu,\"bad\":%lu},"
     "\"tx\":%lu,"
-    "\"cfg\":{\"hmin\":%u,\"hmax\":%u,\"smin\":%u,\"vmin\":%u,\"minpx\":%u,\"ir\":%d,\"vflip\":%d,\"hmirror\":%d,\"hd\":%d},"
+    "\"cfg\":{\"hmin\":%u,\"hmax\":%u,\"smin\":%u,\"vmin\":%u,\"minpx\":%u,\"ir\":%d,\"vflip\":%d,\"hmirror\":%d,\"hd\":%d,\"fsz\":%u},"
     "\"cam\":{\"name\":\"%s\",\"hwjpeg\":%d},"
     "\"wifi\":{\"clients\":%d,\"sta\":\"%s\",\"rssi\":%d},"
     "\"res\":{\"heap\":%u,\"heapT\":%u,\"heapMin\":%u,\"ps\":%u,\"psT\":%u,\"app\":%u,\"appT\":%u,\"up\":%lu,\"temp\":%.1f}}",
@@ -82,7 +82,7 @@ static esp_err_t sendStatus(httpd_req_t *req, int drv = 0) {
     s.tele.valid, s.tele.mode, s.tele.flags, s.tele.dist_cm, s.tele.batt_dv / 10.0f, s.tele.servo_deg, s.tele.line,
     (unsigned long)s.tele.rx_ok, (unsigned long)s.tele.rx_bad,
     (unsigned long)s.tx_frames,
-    s.set.hmin, s.set.hmax, s.set.smin, s.set.vmin, s.set.min_px, s.set.ir, s.set.vflip, s.set.hmirror, s.set.hd,
+    s.set.hmin, s.set.hmax, s.set.smin, s.set.vmin, s.set.min_px, s.set.ir, s.set.vflip, s.set.hmirror, s.set.hd, s.set.follow_sz,
     visionSensorName(), visionHwJpeg(),
     WiFi.softAPgetStationNum(),
     WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString().c_str() : "",
@@ -239,6 +239,7 @@ static esp_err_t hConfig(httpd_req_t *req) {
   if (qInt(q, "vflip", &v))   st.vflip = v != 0;
   if (qInt(q, "hmirror", &v)) st.hmirror = v != 0;
   if (qInt(q, "hd", &v))      st.hd = v != 0;
+  if (qInt(q, "fsz", &v))     st.follow_sz = constrain(v, 8, 200);
   unlock();
   visionApplySensor();
   if (qInt(q, "save", &v) && v) settingsSave();

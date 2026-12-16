@@ -33,6 +33,7 @@ void settingsLoad() {
   s.vflip   = prefs.getBool("vflip", s.vflip);
   s.hmirror = prefs.getBool("hmirror", s.hmirror);
   s.hd      = prefs.getBool("hd", s.hd);
+  s.follow_sz = prefs.getUChar("fsz", s.follow_sz);
   prefs.end();
   lock(); g.set = s; unlock();
 }
@@ -48,6 +49,7 @@ void settingsSave() {
   prefs.putBool("ir", s.ir);
   prefs.putBool("vflip", s.vflip);
   prefs.putBool("hmirror", s.hmirror);
+  prefs.putUChar("fsz", s.follow_sz);
   prefs.putBool("hd", s.hd);
   prefs.end();
 }

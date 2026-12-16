@@ -402,9 +402,11 @@ padding:15px;font-size:15px;font-weight:600;letter-spacing:2px;text-transform:up
         <label id="hdRow"><input data-k="hd" type="checkbox">HD video</label>
       </div>
     </div>
-    <div class="tools"><button class="sm" id="bSave">Save settings</button><button class="sm" id="bMask2">Show mask</button></div>
+    <div class="tools"><button class="sm" id="bSave">Save settings</button><button class="sm" id="bMask2">Show mask</button><button class="sm" id="bFollow">Set follow distance</button></div>
+    <div class="hint" id="fInfo"></div>
     <div class="foot">Pick a preset and turn on the mask: white is the blob being followed, grey is other matching colour that is ignored. Adjust until the band is one solid white blob. Raise Sat min if background
-    colours leak in; lower Bright min in dim light. Save keeps the settings after a restart.</div>
+    colours leak in; lower Bright min in dim light. Save keeps the settings after a restart.
+    <b>Set follow distance:</b> stand where the car should stop, band in view, and press it. Follow mode drives until the band looks that big.</div>
   </details>
 </div>
 </main>
@@ -535,7 +537,9 @@ function render(j){
   if(j.stm.v&&(j.stm.flags&1))a.push(['Obstacle — stopped',0]);
   if(j.stm.v&&(j.stm.flags&2))a.push(['Line lost',1]);
   if(j.stm.v&&((j.stm.flags&4)||(v!=null&&v<6.8)))a.push(['Battery low',0]);
-  if(mode===5&&!j.tgt.v)a.push(['Follow: band not in view',1]);
+  if(mode===5&&j.stm.v&&(j.stm.flags&8))a.push(['Follow: band lost \u2014 turning to find it',1]);
+  else if(mode===5&&j.stm.v&&(j.stm.flags&16))a.push(['Follow: waiting \u2014 show the band to the camera',1]);
+  else if(mode===5&&!j.tgt.v)a.push(['Follow: band not in view',1]);
   const sn=j.snd;
   if(sn&&sn.ok){if(sn.ev<gSeen)gSeen=0;                       // board restarted: event ids start again
     if(sn.ev>gSeen&&sn.evAge>=0)a.push([`Guard: sound detected ${ago(sn.evAge)} \u2014 see Sound`,0]);
@@ -546,7 +550,7 @@ function render(j){
   document.querySelectorAll('#modes button').forEach(b=>{const m=+b.dataset.m;
     b.classList.toggle('on',j.stm.v&&m===mode);b.classList.toggle('pend',m===pendShow&&m!==mode);});
   $('mInfo').textContent=!j.stm.v?'STM32 not connected: mode buttons and driving need it.':
-    {1:'Idle: motors off.',2:'Manual: drive with the controls below.',3:'Line: following the line.',4:'Avoid: driving around obstacles.',5:'Follow: following the coloured band.'}[mode]||'';
+    {1:'Idle: motors off.',2:'Manual: drive with the controls below.',3:'Line: following the line.',4:'Avoid: driving around obstacles.',5:'Follow: following the coloured band. Stand where it should stop and press Set follow distance (Tracking).'}[mode]||'';
   const dimCtl=j.stm.v&&mode!==2;
   $('pad').classList.toggle('dim',dimCtl);$('stick').classList.toggle('dim',dimCtl);
   $('padHint').innerHTML=dimCtl?'<b>Switch to Manual</b> to drive.':'Hold to drive. Let go to stop.';
@@ -561,6 +565,7 @@ function render(j){
       [[b0,b1,1,1],[b2,b1,-1,1],[b0,b3,1,-1],[b2,b3,-1,-1]].forEach(([x,y,sx,sy])=>{c.moveTo(x+sx*L,y);c.lineTo(x,y);c.lineTo(x,y+sy*L);});c.stroke();}
     else c.strokeRect(b0,b1,b2-b0,b3-b1);}
   if(!tuneInit){tuneInit=true;fillTune(j.cfg);}
+  lastTgt=j.tgt;if(!fMsgT||now-fMsgT>3000)$('fInfo').textContent=j.cfg.fsz?`Follow distance: band size ${j.cfg.fsz}`+(j.tgt.v?` (now ${j.tgt.sz})`:''):'';
 }
 // ---- System card: bars turn amber at 70 % and red at 85 %
 const KB=b=>Math.round(b/1024)+' KB',MB=b=>(b/1048576).toFixed(1)+' MB';
@@ -669,7 +674,11 @@ function toggleMask(){showMask=!showMask;$('mask').hidden=!showMask;
 $('bMask').onclick=toggleMask;$('bMask2').onclick=toggleMask;
 function maskLoop(){if(!showMask)return;const m=$('mask');m.onload=m.onerror=()=>setTimeout(maskLoop,250);m.src='/mask.bmp?'+Date.now();}
 // ---- colour tuning
-let tuneInit=false,tuneTimer=0;
+let tuneInit=false,tuneTimer=0,lastTgt=null,fMsgT=0;
+$('bFollow').onclick=async()=>{fMsgT=Date.now();
+  if(!lastTgt||!lastTgt.v){$('fInfo').textContent='Hold the band in view first.';return;}
+  const sz=lastTgt.sz;await fetch('/config?fsz='+sz+'&save=1');buzz();
+  $('fInfo').textContent=`Follow distance set: the car stops when the band looks this big (size ${sz}).`;};
 const tin=k=>document.querySelector(`#tune input[data-k=${k}]`);
 function hueBar(){const a=+tin('hmin').value,b=+tin('hmax').value,p=h=>h/180*100,s1=$('hs1'),s2=$('hs2');
   if(a<=b){s1.style.left=p(a)+'%';s1.style.width=Math.max(1,p(b-a))+'%';s2.hidden=true;}

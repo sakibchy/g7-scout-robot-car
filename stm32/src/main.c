@@ -3,6 +3,7 @@
 //   Idle   — motors stopped. The laptop can still pulse the motors over the ST-LINK (tools/motor.sh, g_cmd).
 //   Manual — the phone drives: throttle/steer from the T-SIMCam link (link.c) mixed into left/right speeds.
 //   Obstacle — drives itself: forward until the front ultrasonic sees something, then back off and spin (obstacle.c).
+//   Follow — drives after the coloured band the T-SIMCam tracks; stops short of anything in front (follow.c).
 // Mode changes come from the phone (mode_req in the link frame). No keypad (dropped 2026-12-16).
 #include "stm32f1xx_hal.h"
 #include "motor.h"
@@ -10,12 +11,13 @@
 #include "sonar.h"
 #include "line.h"
 #include "obstacle.h"
+#include "follow.h"
 
 static void clockInit(void);
 static void jumpToBootloader(void);
 static void bootloaderCheck(void);
 
-enum { MODE_IDLE = 1, MODE_MANUAL = 2, MODE_OBSTACLE = 4 }; // numbers match docs/protocol.md
+enum { MODE_IDLE = 1, MODE_MANUAL = 2, MODE_OBSTACLE = 4, MODE_FOLLOW = 5 }; // numbers match docs/protocol.md
 #define MODE_REQ_BOOTLOADER 0xB0   // not a mode: "jump to the ROM serial loader" (WiFi flashing, docs/protocol.md)
 #define BOOT_REQ_FRAMES     3      // need this many frames in a row asking for it, and only in Idle
 
@@ -25,6 +27,7 @@ enum { MODE_IDLE = 1, MODE_MANUAL = 2, MODE_OBSTACLE = 4 }; // numbers match doc
 #define DEADBAND        5     // joystick |value| below this (of 100) counts as 0
 #define OBSTACLE_STOP_CM 20   // closer than this: no forward driving (reverse and spinning still allowed)
 #define OBSTACLE_SLOW_CM 50   // between STOP and SLOW: forward speed scaled down linearly
+#define FOLLOW_SLEW_PER_MS 10 // Follow mode ramps faster (0 -> full in 100 ms): its turning pulses are only 70 ms long
 
 // Laptop command over SWD (tools/motor.sh). Only honoured in Idle.
 typedef struct {
@@ -40,7 +43,8 @@ typedef struct {
   volatile uint32_t mode;
   volatile int32_t left, right;   // speeds actually sent to the motors, -1000..1000
   volatile uint32_t stopReason;   // 0 driving/idle, 1 link lost, 2 app not alive, 3 E-STOP, 4 obstacle (forward blocked),
-                                  // 5 Obstacle mode gave up (no gap found), 6 ultrasonic not answering
+                                  // 5 Obstacle mode gave up (no gap found), 6 ultrasonic not answering,
+                                  // 7 Follow mode: band lost, waiting for it
   volatile uint32_t obstacle;     // 1 while the obstacle rule is limiting forward speed
 } DriveState;
 DriveState g_drive __attribute__((used));
@@ -136,6 +140,29 @@ static void obstacleModeStep(uint32_t dtMs) {
   motorSet((int16_t)g_drive.left, (int16_t)g_drive.right);
 }
 
+// Follow mode: same safety stops as Obstacle mode, then follow.c decides. The band comes from the T-SIMCam
+// (target flag, x and size in every frame, 20 per second).
+static void followModeStep(uint32_t dtMs) {
+  const LinkFrame *f = linkLast();
+  if (!linkFresh(LINK_TIMEOUT_MS))   { stopMotors(1); return; }
+  if (!(f->flags & LINK_APP_ALIVE))  { stopMotors(2); return; }
+  if (f->flags & LINK_ESTOP)         { stopMotors(3); return; }
+  if (!sonarAlive())                 { stopMotors(6); return; }
+
+  int32_t l, r;
+  int blocked;
+  followStep(HAL_GetTick(), (f->flags & LINK_TARGET_VALID) != 0, f->targetX, f->targetSize, sonarDistCm(),
+             &l, &r, &blocked);
+  g_drive.obstacle = blocked;
+  if (l == 0 && r == 0) { stopMotors(g_follow.state == FOL_WAIT ? 7 : 0); return; }
+
+  int32_t step = FOLLOW_SLEW_PER_MS * (int32_t)dtMs;
+  g_drive.left = slew(g_drive.left, l, step);
+  g_drive.right = slew(g_drive.right, r, step);
+  g_drive.stopReason = 0;
+  motorSet((int16_t)g_drive.left, (int16_t)g_drive.right);
+}
+
 int main(void) {
   bootloaderCheck();   // WiFi flashing: jump to the ROM loader if asked to before the last reset
   HAL_Init();
@@ -169,11 +196,12 @@ int main(void) {
       static uint8_t bootReqs;
       bootReqs = (req == MODE_REQ_BOOTLOADER && g_drive.mode == MODE_IDLE) ? bootReqs + 1 : 0;
       if (bootReqs >= BOOT_REQ_FRAMES) jumpToBootloader();   // does not return
-      if ((req == MODE_IDLE || req == MODE_MANUAL || req == MODE_OBSTACLE) && req != g_drive.mode) {
+      if ((req == MODE_IDLE || req == MODE_MANUAL || req == MODE_OBSTACLE || req == MODE_FOLLOW) && req != g_drive.mode) {
         g_drive.mode = req;
         g_drive.obstacle = 0;
         stopMotors(0);                 // every mode change starts from standstill
         if (req == MODE_OBSTACLE) obstacleReset(now);
+        if (req == MODE_FOLLOW) followReset(now);
       }
     }
 
@@ -184,6 +212,8 @@ int main(void) {
         manualStep(dt);
       } else if (g_drive.mode == MODE_OBSTACLE) {
         obstacleModeStep(dt);
+      } else if (g_drive.mode == MODE_FOLLOW) {
+        followModeStep(dt);
       } else {
         stopMotors(0);
         if (g_cmd.seq != seenCmd) {    // laptop pulse over SWD (Idle only, blocking, max 3 s)
@@ -198,14 +228,17 @@ int main(void) {
     }
 
     // LED: solid while driving, slow blink in Idle, fast blink when a driving mode is stopped by a safety rule.
-    int driving = g_drive.mode == MODE_MANUAL || g_drive.mode == MODE_OBSTACLE;
+    int driving = g_drive.mode == MODE_MANUAL || g_drive.mode == MODE_OBSTACLE || g_drive.mode == MODE_FOLLOW;
     if (driving && g_drive.stopReason == 0) LED_ON();
     else if (driving) { if ((now / 100) % 2) LED_ON(); else LED_OFF(); }
     else { if ((now / 1000) % 2) LED_ON(); else LED_OFF(); }
 
     if (now - lastTx >= 100) {         // telemetry, 10 Hz (sensors not wired yet: placeholders)
       lastTx = now;
-      LinkTelemetry t = {.mode = (uint8_t)g_drive.mode, .flags = g_drive.obstacle ? 0x01 : 0, /* bit0 obstacle */
+      uint8_t fl = g_drive.obstacle ? 0x01 : 0;                       // bit0 obstacle holding back forward
+      if (g_drive.mode == MODE_FOLLOW && g_follow.state == FOL_SEARCH) fl |= 0x08;   // bit3 Follow: searching
+      if (g_drive.mode == MODE_FOLLOW && g_follow.state == FOL_WAIT)   fl |= 0x10;   // bit4 Follow: waiting for band
+      LinkTelemetry t = {.mode = (uint8_t)g_drive.mode, .flags = fl,
                          .distCm = sonarDistCm(), .batt01V = 0,
                          .servoDeg = 255, .lineBits = (uint8_t)g_line.bits};
       linkSendTelemetry(&t);

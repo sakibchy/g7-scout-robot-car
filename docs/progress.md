@@ -18,7 +18,8 @@ Status words used below: **Done**, **Partly done**, **Written, not tested**, **N
 | Done | 1, 2, 5, 9 | T-SIMCam firmware, Manual mode (drives on battery), safety stops, obstacle warnings, Idle mode, WiFi flashing of both boards, software speed control |
 | Partly done | 3, 4, 8 | radar view, battery level |
 | Written, tested lifted | | Obstacle mode |
-| Not started | 6, 10 | Line mode, Follow-me mode, OLED |
+| Written, simulated | | Follow-me mode |
+| Not started | 6, 10 | Line mode, OLED |
 | Dropped | 7 (keypad) | |
 
 **Next:** Obstacle mode on the floor; find the lowest speed the wheels still turn.
@@ -103,7 +104,7 @@ A divider made from 10 kΩ resistors into A4.
 | Radar view on the phone | Partly done | phone page ready; needs the servo (connection 8) |
 | Battery level on the phone | Partly done | phone page ready; needs connection 10 |
 | Line mode | Not started | sensor ready (9) |
-| Follow-me mode | Not started | colour tracking works on the T-SIMCam; the STM32 steering code is not written |
+| Follow-me mode | Written, simulated | `stm32/src/follow.c` (2026-12-17). Simulated: settles at the follow distance, no weaving, handles 15% lost frames, stops 31 cm short of a box. Page: *Set follow distance*, lost-band alerts. Next: real band, wheels lifted, then the floor |
 
 
 ## To do
@@ -112,7 +113,7 @@ A divider made from 10 kΩ resistors into A4.
 2. Obstacle mode on the floor (the lifted test passed). Mount the ultrasonic so nothing of the car is in its view.
 3. Calibrate the colour with the real green band.
 4. Servo for the radar sweep; OLED; battery voltage on A4.
-5. Line mode, then Follow-me.
+5. Follow-me with a real band (wheels lifted, then the floor), then Line mode.
 6. Get the BMS working (find why it gave no output), or add a fuse in the battery's + lead.
 7. Buy locally: zip ties and a bright green band.
 
@@ -161,3 +162,7 @@ A divider made from 10 kΩ resistors into A4.
   (measured: failures grow with read size, not with the number of commands). The script now retries single blocks,
   gets the loader back in step, and starts over from the erase if needed; 10 of 10 good after that. A failed run leaves
   the Blue Pill in its loader, and simply running the script again recovers it (no ST-LINK, no BOOT0).
+- **Follow-me mode written** (`stm32/src/follow.c`) and simulated on the laptop (`stm32/sim/`): steering by speeding
+  up the outer wheel (slowing the inner one made the simulated car weave), pulsed corrections while standing, lost-band
+  search, 35 cm ultrasonic stop, never reverses. The T-SIMCam scales the band size so 64 = the follow distance, set with
+  the page's *Set follow distance* button. Tried on the car only without a band (it waits, as it should).

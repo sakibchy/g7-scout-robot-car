@@ -24,7 +24,7 @@ When something breaks, you then know it was the last thing you added.
 | 5 | Driving from the STM32 | Partly done: test the software speed control |
 | 6 | Link to the T-SIMCam | Done |
 | 7 | Sensors and modes | Partly done |
-| 8 | Follow-me | Not started |
+| 8 | Follow-me | Written and simulated, not tried with a band |
 | 9 | Finish and demo | Not started |
 
 
@@ -232,8 +232,11 @@ The 5V-EN jumper stays on. The +5V terminal stays empty.
 ## Phase 8: Follow-me
 
 - [ ] Tune the colour with the real band on the phone page ("Show mask", then Save).
-- [ ] Steer from the band's position and set speed from its size. Start with simple proportional control.
-- [ ] Stop when the band is lost, an obstacle is close, or the phone sends E-STOP.
+- [x] Steer from the band's position and set speed from its size (`stm32/src/follow.c`, simulated in `stm32/sim/`, 2026-12-17).
+- [x] Stop when the band is lost (after a short search), an obstacle is under 35 cm, or the phone sends E-STOP.
+- [ ] Set the follow distance: stand where the car should stop, band in view, press *Set follow distance* (Tracking card).
+- [ ] Try it with the wheels lifted (wheels follow the band's moves), then on the floor at low speed.
+- [ ] Find the lowest speed the wheels still turn; `FWD_MIN` and `SPIN_SPEED` in `follow.c` (380, 420) assume about 35%.
 
 
 ## Phase 9: Finish
