@@ -12,6 +12,7 @@ typedef struct {
   volatile uint32_t timeouts;   // no echo within the timeout
   volatile uint32_t lastMs;     // HAL tick of the last successful reading
   volatile uint32_t aliveMs;    // HAL tick the sensor last answered at all (an echo started, even with nothing in range)
+  volatile uint32_t glitches;   // echo pulses under 2 cm, ignored as electrical noise (motors)
 } SonarState;
 extern SonarState g_sonar;
 

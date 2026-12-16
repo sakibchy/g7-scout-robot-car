@@ -609,7 +609,15 @@ document.querySelectorAll('#pad button').forEach(b=>{
   ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>s.addEventListener(ev,e=>{if(e.pointerId===id)end();}));
   s.addEventListener('contextmenu',e=>e.preventDefault());})();
 const keys={};const km={w:[1,0],arrowup:[1,0],s:[-1,0],arrowdown:[-1,0],a:[0,-1],arrowleft:[0,-1],d:[0,1],arrowright:[0,1]};
-function keyDrive(){let t=0,s=0;for(const k in keys)if(keys[k]&&km[k]){t+=km[k][0];s+=km[k][1];}drive(Math.sign(t),Math.sign(s)*(t?0.6:1));}
+function keyDrive(){let t=0,s=0;for(const k in keys)if(keys[k]&&km[k]){t+=km[k][0];s+=km[k][1];}
+  const T=Math.sign(t),S=Math.sign(s);drive(T,S*(T?0.6:1));keyShow(T,S);}
+// Show held keys on screen: light the matching pad button, and move the joystick knob.
+function keyShow(T,S){
+  $('pad').querySelectorAll('button').forEach(b=>{if(b.classList.contains('stop'))return;
+    b.classList.toggle('on',(T||S)&&Math.sign(+b.dataset.t)===T&&Math.sign(+b.dataset.s)===S);});
+  const st=$('stick'),kn=$('knob');if(kn.classList.contains('drag'))return;
+  const R=st.getBoundingClientRect().width/2-24;
+  kn.style.transform=T||S?`translate(${S*R*(T?0.6:1)}px,${-T*R}px)`:'';}
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;const k=e.key.toLowerCase();
   if(km[k]){keys[k]=1;keyDrive();e.preventDefault();}
   else if(k===' '){toggleStop();e.preventDefault();}

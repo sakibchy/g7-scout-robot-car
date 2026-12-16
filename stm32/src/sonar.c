@@ -4,6 +4,7 @@
 #define PERIOD_MS   60   // HC-SR04 datasheet: at least 60 ms between triggers (echoes die out)
 #define TIMEOUT_MS  30   // 30 ms echo = ~5 m, beyond the sensor's 4 m range
 #define STALE_MS    200  // older than this -> report "none"
+#define MIN_ECHO_US 116  // 2 cm, the sensor's minimum range
 
 SonarState g_sonar __attribute__((used));
 
@@ -53,6 +54,10 @@ void sonarStep(void) {
   if (waiting) {
     if (TIM1->SR & TIM_SR_CC2IF) {          // falling edge captured: pulse finished
       uint32_t us = TIM1->CCR2;             // reading CCR2 clears CC2IF
+      // Under 2 cm (116 us) is below what the HC-SR04 can measure: a spike on the echo wire, seen while the
+      // motors run (read as "0 cm", which blocked forward driving). Ignore it and keep waiting for the real
+      // echo; its rising edge restarts the timer, so the real pulse is still measured correctly.
+      if (us < MIN_ECHO_US) { g_sonar.glitches++; return; }
       waiting = 0;
       g_sonar.echoUs = us;
       uint32_t cm = us / 58;                // sound: 343 m/s there and back -> 58 us per cm
