@@ -17,12 +17,12 @@ The chip is an STM32F103**C6** (32 KB flash, 10 KB RAM). Compared with the usual
 
 | Function | Pin | Peripheral | Status |
 |---|---|---|---|
-| UART TX, to T-SIMCam IO46 | PA9 | USART1 TX | Tested 2026-12-15 |
-| UART RX, from T-SIMCam IO45 | PA10 | USART1 RX | Tested 2026-12-15 |
-| L298N IN1 / IN2 (left direction) | PB12 / PB13 | GPIO output | Tested 2026-12-14 |
-| L298N IN3 / IN4 (right direction) | PB14 / PB15 | GPIO output | Tested 2026-12-14 |
-| L298N ENA (left speed) | PA0 | TIM2 channel 1, PWM 1 kHz | Planned |
-| L298N ENB (right speed) | PA1 | TIM2 channel 2, PWM 1 kHz | Planned |
+| UART TX, to T-SIMCam IO46 | PA9 | USART1 TX (also the ROM loader, for WiFi flashing) | Tested 2026-12-15 |
+| UART RX, from T-SIMCam IO45 | PA10 | USART1 RX (also the ROM loader, for WiFi flashing) | Tested 2026-12-15 |
+| L298N IN1 / IN2 (left direction) | PB12 / PB13 | GPIO output; also the 100 Hz software speed PWM while ENA is bridged | Tested 2026-12-14 |
+| L298N IN3 / IN4 (right direction) | PB14 / PB15 | GPIO output; also the 100 Hz software speed PWM while ENB is bridged | Tested 2026-12-14 |
+| L298N ENA (left speed) | PA0 | TIM2 channel 1, PWM 1 kHz | Planned: not wired, ENA bridged to 5 V (`SOFT_PWM 1`) |
+| L298N ENB (right speed) | PA1 | TIM2 channel 2, PWM 1 kHz | Planned: not wired, ENB bridged to 5 V (`SOFT_PWM 1`) |
 | Ultrasonic Trig | PA11 | GPIO output, 10 µs pulse | Tested 2026-12-15 |
 | Ultrasonic Echo | PA8 | TIM1 channel 1, input capture (1 µs) | Tested 2026-12-15 |
 | Line sensor S1 to S5 (left to right) | PA15, PB3, PB4, PB5, PB8 | GPIO input | Wired 2026-12-15 |
@@ -63,7 +63,9 @@ PA15, PB3 and PB4 are JTAG pins after reset. The firmware turns JTAG off (SWD st
 | TIM1 | ultrasonic echo capture |
 | TIM2 | motor speed PWM |
 | TIM3 | servo 50 Hz |
-| SysTick | 1 ms control loop tick |
+| SysTick | 1 ms control loop tick; also steps the software motor PWM (`motorTick`) |
+
+The backup register **BKP_DR1** carries the "enter the ROM loader" note across a reset (value 0xB007, WiFi flashing).
 
 ### Optional HC-05 Bluetooth (later)
 

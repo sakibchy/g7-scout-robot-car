@@ -16,13 +16,13 @@ When something breaks, you then know it was the last thing you added.
 
 | Phase | What | Status |
 |---|---|---|
-| 0 | Buy the missing parts | Ordered, waiting for delivery |
-| 1 | Assemble the chassis | Not started |
-| 2 | Power wiring | Waiting for parts |
-| 3 | Motor test without the STM32 | Partly done |
-| 4 | STM32 bring-up | Done |
-| 5 | Driving from the STM32 | Partly done |
-| 6 | Link to the T-SIMCam | Mostly done: solder the header |
+| 0 | Buy the missing parts | Done (zip ties and the green band still to buy locally) |
+| 1 | Assemble the chassis | Partly done |
+| 2 | Power wiring | Done, without the BMS |
+| 3 | Motor test without the STM32 | Done |
+| 4 | STM32 bring-up | Done (flashes over WiFi since 2026-12-17) |
+| 5 | Driving from the STM32 | Partly done: test the software speed control |
+| 6 | Link to the T-SIMCam | Done |
 | 7 | Sensors and modes | Partly done |
 | 8 | Follow-me | Not started |
 | 9 | Finish and demo | Not started |
@@ -42,8 +42,9 @@ When something breaks, you then know it was the last thing you added.
 7. **Never put a battery on the L298N's +5V terminal.** The battery goes on +12V, and the 5V-EN jumper stays on.
 8. **T-SIMCam IO45 only goes to the STM32's PA10.** IO45 is a boot strapping pin.
    Anything that drives it high at power-up can stop the T-SIMCam from booting.
-9. **The cells have no built-in protection.** Always run them through the BMS, and don't leave the car switched on.
-   The BMS cuts off at about 2.5 V per cell, but that is the last line of defence.
+9. **The cells have no built-in protection, and right now there is no BMS either** (it gave no output, so it is out of the
+   circuit). Switch off after every use, never leave the car on unattended, charge the cells out of the holder, and recharge
+   at about 7.0 V total. A fuse (about 3 A) in the battery's + lead is a good stand-in until the BMS works.
 10. **Switch off before changing any wiring.**
 
 
@@ -52,7 +53,22 @@ When something breaks, you then know it was the last thing you added.
 Battery: 2 x Doublepow 18650 2500 mAh in a 2S holder. 7.4 V normally, 8.4 V when full.
 Use the red/black power wire for every battery and motor run. Jumper wires are too thin.
 
-### Battery to BMS
+**As wired now (2026-12-16), without the BMS:**
+
+```
+Holder + (red) ──► rocker switch ──► splitter 1 ──► L298N +12V
+                                                └─► buck IN+
+Holder − (black) ──────────────────► splitter 2 ──► L298N GND
+                                                └─► buck IN−
+```
+
+The switch goes in the + line only: both its pins are on the + side. Chaining through the L298N's screw terminals
+(battery into +12V/GND, a second wire from each to the buck) works as well as the splitters.
+
+The planned BMS wiring is below, for when it works. At the BMS the output colours are swapped (P+ blue, P− red),
+see [wiring-tested.md](../hardware/wiring-tested.md) section 8.
+
+### Battery to BMS (planned)
 
 | From | To |
 |---|---|
@@ -60,7 +76,7 @@ Use the red/black power wire for every battery and motor run. Jumper wires are t
 | holder middle junction (between the two cells) | BMS BM |
 | holder positive end (B+) | BMS B+ |
 
-### BMS to the main power lines
+### BMS to the main power lines (planned)
 
 | From | To |
 |---|---|
@@ -98,16 +114,16 @@ The 5V-EN jumper stays on. The +5V terminal stays empty.
 
 ## Phase 0: Buy the missing parts
 
-Everything below is ordered from RoboticsBD (**1,734 BDT**, see [bom.md](../hardware/bom.md)), waiting for delivery.
+**Done.** The RoboticsBD power order (**1,734 BDT**, see [bom.md](../hardware/bom.md)) arrived 2026-12-16.
 
-- [ ] 2 x Doublepow 18650 2500 mAh cells and a 2S holder
-- [ ] 2S 20 A BMS. It needs soldering, including the BM wire to the holder's middle junction
-- [ ] USB-C power lead (red/black wires) for the T-SIMCam
-- [ ] 3 red/black power wire pairs, the pan-tilt bracket (servo and front ultrasonic), 1-inch foam tape
-- [ ] From a local shop: zip ties and a bright green fabric band (the tracker is set to green)
-- [ ] Access to a soldering iron (for the BMS and the T-SIMCam header)
-- [ ] Optional: 100 nF capacitors for the motors (out of stock at RoboticsBD), and a multimeter if the group has none
+- [x] 2 x Doublepow 18650 2500 mAh cells and a 2S holder
+- [x] 2S 20 A BMS (soldered, but gave no output: not in use)
+- [x] USB-C power lead (red/black wires) for the T-SIMCam
+- [x] 3 red/black power wire pairs, the pan-tilt bracket (servo and front ultrasonic), 1-inch foam tape
+- [x] Soldering iron (T-SIMCam header, BMS)
 - [x] 18650 charger (RBD-3073, received 2026-12-12)
+- [ ] From a local shop: zip ties and a bright green fabric band (the tracker is set to green)
+- [ ] Optional: 100 nF capacitors for the motors (out of stock at RoboticsBD), a 3 A fuse, and a multimeter if the group has none
 
 
 ## Phase 1: Assemble the chassis
@@ -121,24 +137,27 @@ Everything below is ordered from RoboticsBD (**1,734 BDT**, see [bom.md](../hard
 
 ## Phase 2: Power (nothing else connected)
 
-- [ ] Charge both cells. Each should read about 4.2 V when full.
-- [ ] Wire the battery, BMS, switch, splitters, buck input and L298N as described above.
-- [ ] Switch on with **nothing** on the buck output. Use its display button to show the output voltage,
-      then turn the brass screw until it reads **5.0 V**.
+**Done** (2026-12-16), without the BMS.
+
+- [x] Charge both cells. Each should read about 4.2 V when full (the pair read 8.36 V).
+- [x] Wire the battery, switch, splitters, buck input and L298N as described above.
+- [x] Switch on with **nothing** on the buck output. Use its display button to show the output voltage,
+      then turn the brass screw until it reads **5.0 V**. It came set to 8.08 V; set to 5.00 V.
+      If the display stays dark, check the buck's IN wires are gripped (they weren't, the first time).
 - [ ] Switch off, add the 1000 µF capacitors (stripe = negative), switch on, and check it still reads 5.0 V.
-- [ ] Only now connect the 5 V rail to the breadboard.
+- [x] Only now connect the 5 V rail to the breadboard.
 
 
 ## Phase 3: Motor test without the STM32
 
-**Partly done** (2026-12-14, on a 9 V battery).
+**Done** (2026-12-14 on a 9 V battery, 2026-12-16 on the 2S battery).
 
 - [x] Motors on the L298N: left on OUT1/OUT2, right on OUT3/OUT4.
       Battery positive on **+12V**, negative on GND, 5V-EN jumper **on** (the red LED lights).
 - [x] ENA and ENB bridged to 5 V with female-female jumpers. We have only one jumper cap, and it stays on 5V-EN.
 - [x] The right motor spins through the L298N.
 - [x] Both motors spin on the 18650 battery, forward and reverse (2026-12-16). The left one first failed: loose wires.
-- [ ] Find which pin of each ENA/ENB header is the input (the other pin is 5 V).
+- [ ] Later, for 1 kHz hardware PWM: find which pin of each ENA/ENB header is the input (the other pin is 5 V).
       Take the bridge off, set that side's IN pin high, then touch a jumper from the L298N's +5V terminal to each pin in turn.
       The pin that makes the motor spin is the input. Details: [wiring-tested.md](../hardware/wiring-tested.md), section 3.
 
@@ -150,6 +169,8 @@ Everything below is ordered from RoboticsBD (**1,734 BDT**, see [bom.md](../hard
 - [x] ST-LINK connected (SWDIO, SWCLK, GND, 3.3V). The chip is an **STM32F103C6**: 32 KB flash, no TIM4 or USART3.
 - [x] Tools set up: PlatformIO and STM32Cube HAL, in `stm32/`.
 - [x] LED blink at 72 MHz from the crystal, flashed with `pio run -t upload`.
+- [x] **Flashing over WiFi** through the T-SIMCam (2026-12-17): `pio run && python3 tools/stm32_flash.py` in `stm32/`.
+      The car must be in Idle. See [stm32/README.md](../stm32/README.md).
 
 
 ## Phase 5: Driving from the STM32
@@ -160,14 +181,18 @@ Everything below is ordered from RoboticsBD (**1,734 BDT**, see [bom.md](../hard
 - [x] Motor code: speed by PWM at 1 kHz on PA0/PA1, direction on PB12 to PB15 (`stm32/src/motor.c`).
 - [x] Test pulses from the laptop over the ST-LINK: `stm32/tools/motor.sh LEFT RIGHT [MS]`
       (speeds from -1000 to 1000, at most 3 seconds).
-- [ ] Wire the ENA/ENB input pins to PA0/PA1, with the bridges removed. Never connect PA0 or PA1 to the 5 V pin.
+- [x] Speed control without PA0/PA1: `SOFT_PWM` in `motor.c` pulses IN1 to IN4 at 100 Hz (10% steps) while ENA/ENB
+      stay bridged (2026-12-17, flashed, **not tested on the wheels yet**). The page's Speed slider (20 to 100%) uses it.
+- [ ] Later: wire the ENA/ENB input pins to PA0/PA1, with the bridges removed, and set `SOFT_PWM 0`.
+      Never connect PA0 or PA1 to the 5 V pin.
 - [x] On the battery: each wheel spins forward for a positive speed. Both were reversed; fixed with `LEFT_DIR`/`RIGHT_DIR` in `motor.c`.
-- [ ] Try forward, reverse, turn, spin and stop. Find the lowest speed at which the wheels still turn (TT motors: often 30 to 40%).
+- [ ] Speed sweep, wheels lifted: find the lowest speed at which the wheels still turn (TT motors: often 30 to 40%).
+- [x] Forward, reverse, spin both ways and stop, over WiFi (2026-12-16, full speed).
 
 
 ## Phase 6: Link to the T-SIMCam
 
-**Mostly done** (2026-12-15).
+**Done** (2026-12-15, header soldered 2026-12-16).
 
 - [x] Wiring on the T-SIMCam's 6-pin header: **IO45 to A10, IO46 to A9, GND to G.**
   - The first plan used the P1 header (GPIO43/44), but it is a small JST socket.
@@ -178,8 +203,8 @@ Everything below is ordered from RoboticsBD (**1,734 BDT**, see [bom.md](../hard
       Check it any time with `stm32/tools/link.sh`.
 - [x] **Manual mode:** the phone's joystick sets the wheel speeds, with a 200 ms speed-up ramp and a small dead zone.
 - [x] Safety stops tested: E-STOP, phone page closed, and link lost (no valid message for 200 ms).
-- [ ] **Solder the T-SIMCam header** (IO45, IO46, GND). Unsoldered, the contact drops and the car stops with "link lost".
-- [ ] Power the T-SIMCam from the 5 V rail through the USB-C lead (needs Phase 2).
+- [x] **T-SIMCam header soldered** (2026-12-16): 0 errors in 60 s.
+- [x] T-SIMCam powered from the 5 V rail through the USB-C lead (2026-12-16).
 - [x] **Milestone: drive the car over WiFi** (2026-12-16, on its own battery, wheels lifted, full speed only).
       Forward, back, spin both ways and E-STOP all worked, driven from the laptop with `tsimcam/tools/drive.py`.
 
@@ -195,7 +220,10 @@ Everything below is ordered from RoboticsBD (**1,734 BDT**, see [bom.md](../hard
 - [ ] Servo (PA6) sweeping the front ultrasonic, for the **radar view**. Show it on the OLED (I2C on PB6/PB7) in Idle.
 - [ ] Extra ultrasonic sensors (see "Decisions still open").
 - [ ] IR sensor (PB9) as a close-range backup stop.
-- [ ] Obstacle avoidance mode.
+- [ ] **Obstacle mode** (mode 4): written and simulated 2026-12-17 (`stm32/src/obstacle.c`), not tried on the car.
+      Cruise at 70%, slow from 60 cm; under 30 cm brake, back up if under 15 cm, spin until clear (over 60 cm), turn a
+      little extra, cruise again. Alternates turn direction, keeps it in corners. Gives up and stops after 4 s of spinning.
+      Stops if the ultrasonic stops answering. Needs the front HC-SR04 refitted.
 - [ ] Battery voltage (PA4, through a 20k/10k divider) on the OLED. Warn at 7.0 V, stop the motors at 6.6 V.
 - [ ] Guard mode: hold the servo at 90 degrees while the T-SIMCam's guard mode is on.
 
@@ -264,4 +292,5 @@ USART2 is free now that the keypad is dropped, so it no longer conflicts with th
 
 **Multi-phone control:** fixed 2026-12-15. One driver at a time, and E-STOP stays latched until someone presses Release.
 
-**Batteries:** decided 2026-12-14. 2 x Doublepow 2500 mAh with a 2S holder and a BMS (in the cart).
+**Batteries:** decided 2026-12-14. 2 x Doublepow 2500 mAh with a 2S holder. The BMS is soldered but gave no output
+(2026-12-16), so the car runs without it for now. Open: find why, or fit a fuse instead.

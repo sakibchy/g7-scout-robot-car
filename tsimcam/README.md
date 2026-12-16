@@ -105,6 +105,7 @@ so it scans again. To find the car's address, look in the hotspot's list of conn
 | `:81/stream` | the video stream |
 | `/capture.jpg` | a single photo |
 | `/mask.bmp` | what the tracker sees: white where the band's colour matches |
+| TCP `:2323` | **STM32 flash bridge**: send `B` (or `R`), get `K`, then raw bytes to and from the STM32's ROM loader at 8E1. Used by `stm32/tools/stm32_flash.py`. Link frames pause meanwhile |
 
 ### Page themes
 
@@ -171,8 +172,11 @@ The level is also in `/status` as `snd`.
 2. **IR-cut filter:** if colours look pink or washed out, toggle *IR-cut* and press Save.
    Nobody has checked yet which setting is "day" on this board.
 3. **Orientation:** set *V-flip* and *Mirror* so that when the band is on the **car's right**, `x` is **positive**.
+   Our camera is mounted upside down, so both are on (saved 2026-12-17). The camera library's V-flip does nothing on the
+   GC2145; `visionApplySensor()` writes the sensor's register 0x17 itself.
 4. **Colour tuning:** hold the band up, press *Show mask*, and adjust hue, saturation and value until only the band is white. Then press Save.
-   - The defaults suit a bright green band (hue 35 to 85).
+   - The defaults suit a bright green band (hue 35 to 85). On our floor the yellowish tiles came out at hue 29 to 37 and were
+     tracked as green, so hue min is now **45** (saved 2026-12-17). Not yet tuned with the real band.
    - Pick a band colour that doesn't appear in the room. Neon green, pink or orange work best.
 5. **Link:** with nothing connected, the log shows `stm --`. That is expected.
 
@@ -191,7 +195,8 @@ Tested 2026-12-15. Full details: [wiring-tested.md](../hardware/wiring-tested.md
 - The pins are set in `src/config.h` (`LINK_TX_PIN 45`, `LINK_RX_PIN 46`).
   The P1 header (GPIO43/44) was the first plan, but it is a small JST socket that jumpers don't fit.
 - **IO45 is a boot strapping pin.** Connect it only to the STM32's receive pin (A10).
-- The header pins are not soldered yet. Solder them before driving.
+- The header is soldered (2026-12-16). If nothing at all arrives, A9/A10 are swapped or a wire is off; if there are
+  thousands of errors, GND is missing.
 
 **Power:** WiFi and the camera together draw current in spikes. Feed the T-SIMCam from a 5 V rail that can give at least 1 A,
 with a large capacitor (about 470 µF or more) nearby. Never power it from the Blue Pill's 3.3 V pin.
@@ -209,9 +214,10 @@ Protocol: [docs/protocol.md](../docs/protocol.md).
 | `src/config.h` | WiFi names, pins, timing |
 | `src/main.cpp` | startup, WiFi, settings |
 | `src/vision.cpp` | camera (OV2640 or GC2145), JPEG handling, colour tracker |
-| `src/link.cpp` | the UART link to the STM32 |
+| `src/link.cpp` | the UART link to the STM32, and the STM32 flash bridge (TCP 2323) |
 | `src/web.cpp`, `src/page.h` | web server and the control page |
 | `src/sound.cpp` | microphone: sound meter and guard mode |
+| `tools/drive.py` | test drive from the laptop: forward, back, spins, E-STOP |
 | `tools/agent_drive.py` | driving from a program |
 | `tools/collect.py` | taking training photos for machine learning |
 | `tools/probe.sh` | board probe |
@@ -231,7 +237,7 @@ not follow-me.
 | Limit | Effect | Notes |
 |---|---|---|
 | Up to 3 video viewers | a fourth gets an error, and its page keeps retrying | each viewer gets about 15 fps with 3 watching, about 25 fps alone. A viewer that stops reading is dropped after 3 seconds |
-| GC2145 picture controls do nothing | brightness, contrast, saturation, white balance and exposure can't be changed through the driver | only mirror, flip and frame size work |
+| GC2145 picture controls do nothing | brightness, contrast, saturation, white balance and exposure can't be changed through the driver | only mirror, flip (our register fix) and frame size work. The picture has a yellow-green cast indoors |
 | No HD with the GC2145 | 320x240 only | at 640x480 the camera only captures 12.4 fps, which would also slow tracking |
 | Video uses a lot of CPU | both cores busy, and more battery used, **while someone watches** | it stops 2 seconds after the last viewer leaves, so follow-me without a viewer is unaffected |
 | Internal RAM | about 105 KB free (was about 175 KB) | the two JPEG encoders stay loaded while video runs. Enough for WiFi |

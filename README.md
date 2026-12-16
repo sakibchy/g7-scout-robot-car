@@ -39,7 +39,7 @@ If the link drops, the STM32 stops the car by itself.
 | Folder | Contents | Status |
 |---|---|---|
 | [tsimcam/](tsimcam/) | camera board firmware: vision, WiFi, phone page, sound meter, updates over WiFi | working |
-| [stm32/](stm32/) | Blue Pill firmware: motors, sensors, modes | link, Manual mode, ultrasonic and line sensor working; motors wait on the battery |
+| [stm32/](stm32/) | Blue Pill firmware: motors, sensors, modes ([how to build and flash](stm32/README.md)) | drives on battery in Manual mode; flashes over WiFi; Obstacle mode and speed control written, not tested |
 | [docs/](docs/) | proposal, guides and plans (see below) | |
 | [hardware/](hardware/) | pins, parts, tested wiring, board notes, probe records | |
 
@@ -55,7 +55,12 @@ Most useful documents:
 ## Tools (Linux)
 
 - PlatformIO (`pio`) builds and flashes both firmwares.
-- `st-flash` or `openocd` with the ST-LINK for the STM32.
+- **Both boards update over WiFi**, with the car on the home WiFi (192.168.0.200) or its own (192.168.4.1):
+  - T-SIMCam: `pio run -e ota -t upload --upload-port 192.168.0.200` in `tsimcam/`
+  - Blue Pill: `pio run && python3 tools/stm32_flash.py` in `stm32/` (car in Idle). It goes through the T-SIMCam.
+- The ST-LINK (`pio run -t upload` in `stm32/`) is the backup for the Blue Pill. If it says "unable to connect", replug it.
+- Drive from a PC: open the control page and use W A S D (Space = E-STOP, 1 to 5 = modes).
+  Scripted test drive: `python3 tsimcam/tools/drive.py`.
 - On Arch, serial ports belong to the `uucp` group. Run `sudo usermod -aG uucp $USER`, then log in again.
 
 

@@ -27,7 +27,7 @@ The pin map ([pinmap.md](pinmap.md)) is built around these limits.
 | Read protection | off | option byte RDP = `0xA5` |
 | Write protection | none | FLASH_WRPR = `0xFFFFFFFF` |
 | Watchdog | software-controlled | option byte USER = `0xFF` |
-| Built-in bootloader | present | can flash over USART1 (PA9/PA10) with BOOT0 = 1 |
+| Built-in bootloader | v2.2, present | flashes over USART1 (PA9/PA10). We use it for WiFi flashing through the T-SIMCam, entered by software (backup-register note + reset), see [stm32/README.md](../stm32/README.md). Runs at 24 MHz (HSI/2 x6) |
 | Clock | 72 MHz (8 MHz crystal, PLL x9) | RCC_CR `0x03036283`, RCC_CFGR `0x001D040A` |
 
 One oddity: the debug ROM table reports part number `0x410` (medium-density), while the device ID says `0x412`.
@@ -60,10 +60,17 @@ while still showing about 3.18 V.
 
 **Fix:** the SWD wiring and header were fixed: SWDIO to DIO, SWCLK to DCLK, GND, 3.3V.
 
+**Second time (2026-12-17):** "unable to connect" again, with the errors changing on every try (DP_FAULT, DP_ERROR,
+IDCODE_ERROR). Swapping wires, new jumpers, 100 kHz, BOOT0 = 1, holding RESET and taking the board off the car all failed.
+While stuck, the ST-LINK's 3.3V pin did not power the board either. **Unplugging the ST-LINK's USB and plugging it back
+in fixed it at once.** It happened a second time the same day, and replugging fixed it again.
+
 **If it happens again:**
-1. Check the data wires and the solder joints on the 4-pin header.
-2. Or set BOOT0 to 1 and press RESET. This stops a running program from blocking SWD.
-3. Flash, then set BOOT0 back to 0.
+1. **Replug the ST-LINK's USB.**
+2. Check the data wires and the solder joints on the 4-pin header.
+3. Or set BOOT0 to 1 and press RESET. This stops a running program from blocking SWD.
+4. Flash, then set BOOT0 back to 0.
+5. Or skip the ST-LINK: flash over WiFi (`python3 tools/stm32_flash.py` in `stm32/`).
 
 **OpenOCD tip:** OpenOCD stops at the first bus error. Wrap test reads in `catch` (the probe script does this),
 or the chip stays halted.

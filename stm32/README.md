@@ -1,0 +1,102 @@
+# STM32 Blue Pill firmware
+
+The car's main controller: motors, sensors, modes and every safety decision. The T-SIMCam only reports what the phone
+asked for and where the coloured band is (over the UART link, [docs/protocol.md](../docs/protocol.md)).
+
+Chip: **STM32F103C6** (32 KB flash, 10 KB RAM, no TIM4 or USART3), see [hardware/stm32-blue-pill.md](../hardware/stm32-blue-pill.md).
+Framework: PlatformIO with ST's STM32Cube HAL. Pins: [hardware/pinmap.md](../hardware/pinmap.md).
+
+
+## Build and flash
+
+Build: `pio run` in this folder.
+
+### Over WiFi (the normal way, since 2026-12-17)
+
+```
+pio run && python3 tools/stm32_flash.py                    # car on the home WiFi (192.168.0.200)
+pio run && python3 tools/stm32_flash.py --host 192.168.4.1 # laptop on the car's own WiFi (G7-Scout)
+```
+
+- The car must be **in Idle** and the UART link to the T-SIMCam working. In any other mode the request is ignored,
+  so it can never happen while driving.
+- Takes about 3.5 s for 7 KB: sync, chip ID check (must be 0x412), erase, write, read back and compare, start.
+- How it works: the script connects to the T-SIMCam's TCP port 2323. The T-SIMCam sends 3 frames with `mode_req 0xB0`.
+  The STM32 stops the motors, waits for the line to go quiet, writes 0xB007 to backup register BKP_DR1 and resets.
+  First thing after the reset (`bootloaderCheck()` in `main.c`) it sees the note, clears it and jumps into the chip's
+  built-in ROM serial loader on USART1. The T-SIMCam switches to 8E1 and passes bytes straight through, and the script
+  speaks ST's loader protocol (AN3155). The loader's Go command starts the new firmware.
+- Jumping straight into the loader from the running program did **not** work: the ROM then mis-timed the 0x7F probe
+  and locked to about 2,800 baud. That is why it goes through a reset.
+
+**If a WiFi flash fails halfway**, the Blue Pill has no program. Either flash it with the ST-LINK, or:
+set BOOT0 to 1, power-cycle, run `python3 tools/stm32_flash.py --raw`, then BOOT0 back to 0 and press RESET.
+(`--raw` is untested, and the T-SIMCam's normal frames may confuse the loader before the script connects.)
+If it fails before the erase (for example "no answer from the STM32 ROM loader"), the old program is still there:
+power-cycle the car and it runs again.
+
+### With the ST-LINK (backup)
+
+`pio run -t upload`. Wires: SWDIO to DIO, SWCLK to CLK, GND to GND. Add 3.3V only if nothing else powers the board
+(never together with the car's battery).
+
+- **"unable to connect": unplug the ST-LINK's USB and plug it back in first.** On 2026-12-17 nothing else helped
+  (swapped wires, new jumpers, slower clock, BOOT0, holding RESET), and replugging fixed it at once.
+- Still nothing: set BOOT0 to 1, power-cycle, flash, then BOOT0 back to 0.
+
+
+## Modes
+
+The phone page (or W A S D and keys 1 to 5 on a PC) picks the mode. Numbers match `docs/protocol.md`.
+
+| Mode | What it does | Status |
+|---|---|---|
+| 1 Idle | motors stopped. The laptop can pulse the motors over the ST-LINK (`tools/motor.sh`) | done |
+| 2 Manual | phone throttle and steer, 200 ms speed-up ramp, small dead zone, obstacle rule (no forward under 20 cm, slower from 50 cm) | done, driven on battery |
+| 3 Line | | not written |
+| 4 Obstacle | cruise, brake under 30 cm, back up if under 15 cm, spin until clear, give up after 4 s (`obstacle.c`) | written and simulated, not tried on the car |
+| 5 Follow | | not written |
+
+**Safety stops** in Manual and Obstacle: no valid link frame for 200 ms, phone page closed, E-STOP pressed.
+Obstacle mode also stops if the ultrasonic stops answering, so it never drives blind.
+The LED is solid while driving, blinks fast when a safety rule stopped the car, and blinks slowly in Idle.
+
+**Why it stopped** is in `g_drive.stopReason` (shown by `tools/link.sh`):
+0 driving or idle, 1 link lost, 2 phone page closed, 3 E-STOP, 4 forward blocked by an obstacle,
+5 Obstacle mode gave up (no gap found), 6 ultrasonic not answering.
+
+
+## Motors and speed
+
+- Direction pins IN1 to IN4 on PB12 to PB15. Both wheels ran backwards for a positive speed as wired, so
+  `LEFT_DIR` and `RIGHT_DIR` in `motor.c` are -1. If a motor is ever rewired, change its setting back.
+- ENA and ENB are still bridged to 5 V. Until PA0/PA1 drive them, `SOFT_PWM 1` in `motor.c` makes the speed by
+  pulsing the IN pins: every 1 ms tick (SysTick, `motorTick()`) each motor is driven or braked, a 100 Hz PWM with 10%
+  steps. The motors may whine at low speed. **Flashed 2026-12-17, not yet tested on the wheels.**
+- Once ENA/ENB are wired to PA0/PA1 (bridges off, never to the 5 V pin), set `SOFT_PWM 0` and the 1 kHz hardware
+  PWM on TIM2 takes over.
+
+
+## Files
+
+| File | What it does |
+|---|---|
+| `src/main.c` | clock, main loop, modes, safety stops, telemetry, WiFi-flash entry |
+| `src/motor.c` | L298N: direction, hardware and software PWM, brake |
+| `src/link.c` | UART link to the T-SIMCam (USART1, 115200 8N1, interrupt-driven parser) |
+| `src/sonar.c` | HC-SR04 on TIM1 input capture; tells "nothing in range" from "sensor silent" |
+| `src/line.c` | 5-channel line sensor |
+| `src/obstacle.c` | Obstacle mode state machine and its tuning |
+
+## Tools
+
+| Tool | Needs | What it does |
+|---|---|---|
+| `tools/stm32_flash.py` | WiFi | flash the Blue Pill through the T-SIMCam |
+| `tools/link.sh [-w]` | ST-LINK | what the STM32 receives from the T-SIMCam, the mode, motor outputs and stop reason |
+| `tools/motor.sh LEFT RIGHT [MS]` | ST-LINK | pulse the motors from the laptop (Idle only, at most 3 s) |
+| `tools/sonar.sh [-w]` | ST-LINK | ultrasonic distance |
+| `tools/line.sh [-w]` | ST-LINK | line sensor channels |
+| `tools/probe.sh` | ST-LINK | full chip identification sweep, saved to `hardware/probes/` |
+| `tools/probe_link.py` | ST-LINK + WiFi | UART link error and rate measurement |
+| `../tsimcam/tools/drive.py` | WiFi | test drive: forward, back, spins, E-STOP |
