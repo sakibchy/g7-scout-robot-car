@@ -59,9 +59,13 @@ void sonarStep(void) {
       g_sonar.distCm = cm > 254 ? 255 : cm; // >2.5 m: report "none" (fits the 1-byte telemetry)
       g_sonar.readings++;
       g_sonar.lastMs = now;
+      g_sonar.aliveMs = now;
     } else if (now - trigMs > TIMEOUT_MS) {
       waiting = 0;
       g_sonar.timeouts++;
+      // The echo started (rising edge captured) but is still high: the sensor works and sees nothing in
+      // range. No rising edge at all means the sensor did not answer (unplugged, no 5 V, broken).
+      if (TIM1->SR & TIM_SR_CC1IF) { g_sonar.aliveMs = now; g_sonar.distCm = 255; g_sonar.lastMs = now; }
     }
     return;
   }
@@ -79,3 +83,5 @@ uint8_t sonarDistCm(void) {
   if (!g_sonar.readings || HAL_GetTick() - g_sonar.lastMs > STALE_MS) return 255;
   return (uint8_t)g_sonar.distCm;
 }
+
+int sonarAlive(void) { return g_sonar.aliveMs && HAL_GetTick() - g_sonar.aliveMs < 300; }

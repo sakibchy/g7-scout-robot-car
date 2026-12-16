@@ -29,7 +29,7 @@ modes=["none","Idle","Manual","Line","Obstacle","Follow"]
 age=(now-t) if f else None
 print(f"bytes {b}  frames {f}  crc errors {e}  last frame {age} ms ago" + ("  <-- STALE (motors would stop)" if age is None or age>200 else ""))
 m,lw,rw,why=[int(x,0) for x in l[3]]; lw-= (lw>>31)<<32; rw-= (rw>>31)<<32
-why=["driving" if m==2 else "-","STOP: link lost","STOP: app not alive","STOP: E-STOP","FORWARD BLOCKED: obstacle"][why]
+why=["driving" if m in (2,4) else "-","STOP: link lost","STOP: app not alive","STOP: E-STOP","FORWARD BLOCKED: obstacle","STOP: no gap found (Obstacle mode gave up)","STOP: ultrasonic not answering"][why]
 print(f"  car: mode {modes[m] if m<6 else m}  motors L {lw:5} R {rw:5}  {why}")
 print(f"  seq {fr[0]:3}  flags [{on}]  mode_req {modes[fr[2]] if fr[2]<6 else fr[2]}  throttle {s8(fr[5]):4}  steer {s8(fr[6]):4}  target x {s8(fr[3]):4} size {fr[4]:3}")'
 }

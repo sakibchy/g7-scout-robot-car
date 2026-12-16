@@ -11,9 +11,11 @@ typedef struct {
   volatile uint32_t readings;   // successful measurements
   volatile uint32_t timeouts;   // no echo within the timeout
   volatile uint32_t lastMs;     // HAL tick of the last successful reading
+  volatile uint32_t aliveMs;    // HAL tick the sensor last answered at all (an echo started, even with nothing in range)
 } SonarState;
 extern SonarState g_sonar;
 
 void sonarInit(void);
 void sonarStep(void);           // call every loop: triggers every 60 ms, collects the result
 uint8_t sonarDistCm(void);      // 255 = none / stale
+int     sonarAlive(void);       // 1 if the sensor answered within the last 300 ms (0 = unplugged or dead)

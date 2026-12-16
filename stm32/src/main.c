@@ -2,16 +2,18 @@
 // Modes so far:
 //   Idle   — motors stopped. The laptop can still pulse the motors over the ST-LINK (tools/motor.sh, g_cmd).
 //   Manual — the phone drives: throttle/steer from the T-SIMCam link (link.c) mixed into left/right speeds.
+//   Obstacle — drives itself: forward until the front ultrasonic sees something, then back off and spin (obstacle.c).
 // Mode changes come from the phone (mode_req in the link frame). No keypad (dropped 2026-12-16).
 #include "stm32f1xx_hal.h"
 #include "motor.h"
 #include "link.h"
 #include "sonar.h"
 #include "line.h"
+#include "obstacle.h"
 
 static void clockInit(void);
 
-enum { MODE_IDLE = 1, MODE_MANUAL = 2 }; // numbers match docs/protocol.md
+enum { MODE_IDLE = 1, MODE_MANUAL = 2, MODE_OBSTACLE = 4 }; // numbers match docs/protocol.md
 
 // ---- Manual mode tuning ----
 #define LINK_TIMEOUT_MS 200   // no valid frame for this long -> stop (camera/app disconnected)
@@ -33,7 +35,8 @@ MotorCmd g_cmd __attribute__((used));
 typedef struct {
   volatile uint32_t mode;
   volatile int32_t left, right;   // speeds actually sent to the motors, -1000..1000
-  volatile uint32_t stopReason;   // 0 driving/idle, 1 link lost, 2 app not alive, 3 E-STOP, 4 obstacle (forward blocked)
+  volatile uint32_t stopReason;   // 0 driving/idle, 1 link lost, 2 app not alive, 3 E-STOP, 4 obstacle (forward blocked),
+                                  // 5 Obstacle mode gave up (no gap found), 6 ultrasonic not answering
   volatile uint32_t obstacle;     // 1 while the obstacle rule is limiting forward speed
 } DriveState;
 DriveState g_drive __attribute__((used));
@@ -106,6 +109,28 @@ static void manualStep(uint32_t dtMs) {
   motorSet((int16_t)g_drive.left, (int16_t)g_drive.right);
 }
 
+// Obstacle mode: same safety stops as Manual (link, phone page open, E-STOP), plus: no driving blind.
+static void obstacleModeStep(uint32_t dtMs) {
+  const LinkFrame *f = linkLast();
+  if (!linkFresh(LINK_TIMEOUT_MS))   { stopMotors(1); return; }
+  if (!(f->flags & LINK_APP_ALIVE))  { stopMotors(2); return; }
+  if (f->flags & LINK_ESTOP)         { stopMotors(3); return; }
+  if (!sonarAlive())                 { stopMotors(6); return; }
+
+  uint32_t now = HAL_GetTick();
+  int32_t l, r;
+  obstacleStep(now, sonarDistCm(), &l, &r);
+  if (g_obst.state == OBS_STUCK)     { stopMotors(5); return; }
+  g_drive.obstacle = g_obst.state != OBS_CRUISE;
+  if (l == 0 && r == 0)              { stopMotors(0); return; }
+
+  int32_t step = SLEW_PER_MS * (int32_t)dtMs;
+  g_drive.left = slew(g_drive.left, l, step);
+  g_drive.right = slew(g_drive.right, r, step);
+  g_drive.stopReason = 0;
+  motorSet((int16_t)g_drive.left, (int16_t)g_drive.right);
+}
+
 int main(void) {
   HAL_Init();
   clockInit();
@@ -135,9 +160,11 @@ int main(void) {
     if (g_link.frames != seenFrames) {
       seenFrames = g_link.frames;
       uint8_t req = linkLast()->modeReq;
-      if ((req == MODE_IDLE || req == MODE_MANUAL) && req != g_drive.mode) {
+      if ((req == MODE_IDLE || req == MODE_MANUAL || req == MODE_OBSTACLE) && req != g_drive.mode) {
         g_drive.mode = req;
+        g_drive.obstacle = 0;
         stopMotors(0);                 // every mode change starts from standstill
+        if (req == MODE_OBSTACLE) obstacleReset(now);
       }
     }
 
@@ -146,6 +173,8 @@ int main(void) {
       lastStep = now;
       if (g_drive.mode == MODE_MANUAL) {
         manualStep(dt);
+      } else if (g_drive.mode == MODE_OBSTACLE) {
+        obstacleModeStep(dt);
       } else {
         stopMotors(0);
         if (g_cmd.seq != seenCmd) {    // laptop pulse over SWD (Idle only, blocking, max 3 s)
@@ -159,9 +188,10 @@ int main(void) {
       }
     }
 
-    // LED: solid while driving, slow blink in Idle, fast blink when Manual is stopped by a safety rule.
-    if (g_drive.mode == MODE_MANUAL && g_drive.stopReason == 0) LED_ON();
-    else if (g_drive.mode == MODE_MANUAL) { if ((now / 100) % 2) LED_ON(); else LED_OFF(); }
+    // LED: solid while driving, slow blink in Idle, fast blink when a driving mode is stopped by a safety rule.
+    int driving = g_drive.mode == MODE_MANUAL || g_drive.mode == MODE_OBSTACLE;
+    if (driving && g_drive.stopReason == 0) LED_ON();
+    else if (driving) { if ((now / 100) % 2) LED_ON(); else LED_OFF(); }
     else { if ((now / 1000) % 2) LED_ON(); else LED_OFF(); }
 
     if (now - lastTx >= 100) {         // telemetry, 10 Hz (sensors not wired yet: placeholders)
