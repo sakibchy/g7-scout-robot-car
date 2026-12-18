@@ -10,14 +10,29 @@
 
 // Speed control while ENA/ENB are still bridged to 5 V (PA0/PA1 not wired yet): pulse the direction pins
 // instead. Every 1 ms tick (SysTick -> motorTick) a motor is either driven (INa/INb set) or braked
-// (both low, enable high = motor shorted = slow decay), giving a 100 Hz PWM with 10% steps.
+// (both low, enable high = motor shorted = slow decay), giving a 100 Hz PWM.
+// One period only has 10 steps (1 ms each), so the on-time is dithered: a duty of 57 % runs 6 ms in 7 periods
+// and 5 ms in 3, which averages to exactly 57 %. Without this, every speed rounded to a 10 % step and the
+// straight trim below (a few %) did nothing.
 // Set to 0 once PA0/PA1 drive ENA/ENB, so the hardware 1 kHz PWM on TIM2 takes over.
 #define SOFT_PWM        1
 #define SOFT_PERIOD_MS  10
 
+// Straight trim, -25..25 %. The two TT motors never run at quite the same speed, and there is no wheel-speed
+// sensor, so the car curves when both get the same duty. Positive slows the right wheel (use it when the car
+// pulls left), negative slows the left one. Only ever slows a wheel: the faster one cannot go above 100 %.
+// Set from the phone page (Straight trim slider, saved on the T-SIMCam, sent over the link: docs/protocol.md).
+#define TRIM_MAX 25
+volatile int8_t g_motorTrim __attribute__((used));
+
 static TIM_HandleTypeDef tim2;
 
-typedef struct { uint16_t on, off; volatile uint8_t ticks; } SoftMotor; // pin to drive, pin kept low, ms on per period
+typedef struct {
+  uint16_t on, off;        // pin to drive, pin kept low
+  volatile uint16_t duty;  // 1..999 = pulsed by the ISR; 0 = ISR leaves the pins alone (stopped or full)
+  uint16_t acc;            // dither accumulator, 0..99
+  uint8_t ticks;           // ms on in the current period
+} SoftMotor;
 static volatile SoftMotor soft[2];
 static volatile uint8_t softBrake, softPhase;
 
@@ -28,14 +43,11 @@ static void setOne(uint16_t inA, uint16_t inB, uint32_t channel, int16_t speed, 
   if (speed < -PWM_TOP) speed = -PWM_TOP;
   if (SOFT_PWM) {
     int32_t a = speed < 0 ? -speed : speed;
-    sm->ticks = 0;                                  // ISR sees "off" while the pins change
+    sm->duty = 0;                                   // ISR leaves the pins alone while they change
     sm->on  = speed < 0 ? inB : inA;
     sm->off = speed < 0 ? inA : inB;
-    uint8_t t = (uint8_t)((a * SOFT_PERIOD_MS + PWM_TOP / 2) / PWM_TOP);
-    if (t == 0) speed = 0;                          // rounds to nothing: stop (never leave old pins driven)
-    sm->ticks = t;
-    if (t > 0 && t < SOFT_PERIOD_MS) return;        // partial: the ISR drives the pins from the next tick
-    // full or stopped: set the pins right here; the ISR leaves them alone
+    if (a > 0 && a < PWM_TOP) { sm->duty = (uint16_t)a; return; }  // partial: the ISR pulses the pins
+    // full or stopped: set the pins right here
   }
   if (speed > 0) {
     HAL_GPIO_WritePin(GPIOB, inB, GPIO_PIN_RESET);
@@ -50,8 +62,17 @@ static void setOne(uint16_t inA, uint16_t inB, uint32_t channel, int16_t speed, 
   __HAL_TIM_SET_COMPARE(&tim2, channel, (uint32_t)speed);
 }
 
+void motorSetTrim(int8_t pct) {
+  if (pct > TRIM_MAX) pct = TRIM_MAX;
+  if (pct < -TRIM_MAX) pct = -TRIM_MAX;
+  g_motorTrim = pct;
+}
+
 void motorSet(int16_t left, int16_t right) {
   softBrake = 0;
+  int32_t trim = g_motorTrim;
+  if (trim > 0) right = (int16_t)(right * (100 - trim) / 100);
+  if (trim < 0) left  = (int16_t)(left * (100 + trim) / 100);
   setOne(GPIO_PIN_12, GPIO_PIN_13, TIM_CHANNEL_1, (int16_t)(LEFT_DIR * left), &soft[0]);
   setOne(GPIO_PIN_14, GPIO_PIN_15, TIM_CHANNEL_2, (int16_t)(RIGHT_DIR * right), &soft[1]);
 }
@@ -107,9 +128,15 @@ void motorTick(void) {
   if (!SOFT_PWM || softBrake) return;
   uint8_t ph = softPhase = (uint8_t)((softPhase + 1) % SOFT_PERIOD_MS);
   for (int i = 0; i < 2; i++) {
-    uint8_t t = soft[i].ticks;
-    if (t == 0 || t >= SOFT_PERIOD_MS) continue;
+    uint16_t d = soft[i].duty;
+    if (d == 0) continue;
+    if (ph == 0) {                                  // new period: dithered on-time, in ms
+      uint16_t acc = (uint16_t)(soft[i].acc + d);   // d in 0.1 %, one ms = 100 of it
+      uint8_t t = (uint8_t)(acc / (PWM_TOP / SOFT_PERIOD_MS));
+      soft[i].acc = (uint16_t)(acc - t * (PWM_TOP / SOFT_PERIOD_MS));
+      soft[i].ticks = t;
+    }
     GPIOB->BRR = soft[i].off;
-    if (ph < t) GPIOB->BSRR = soft[i].on; else GPIOB->BRR = soft[i].on;
+    if (ph < soft[i].ticks) GPIOB->BSRR = soft[i].on; else GPIOB->BRR = soft[i].on;
   }
 }

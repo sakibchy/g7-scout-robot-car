@@ -105,6 +105,9 @@
 
 // ML detection classes sent to the STM32 (protocol byte 9). Reserved for the sign-card model (docs/ideas.md).
 enum : uint8_t { DET_NONE = 0, DET_STOP = 1, DET_LEFT = 2, DET_RIGHT = 3, DET_UTURN = 4 };
+// det_class 0xF0 = settings frame to the STM32: det_x = which setting, det_size = value (docs/protocol.md)
+#define LINK_DET_SETTING 0xF0
+#define LINK_SET_TRIM    1     // straight trim, int8 -25..25 %
 
 // Mode numbers shared with the STM32 (see README.md)
 enum : uint8_t {

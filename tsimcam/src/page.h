@@ -369,6 +369,8 @@ padding:15px;font-size:15px;font-weight:600;letter-spacing:2px;text-transform:up
       <div class="stick" id="stick" aria-label="Joystick: drag to drive"><div class="knob" id="knob"></div></div>
       <div class="side">
         <label class="sl">Speed<input id="spd" type="range" min="20" max="100" value="60"><span id="spdV">60%</span></label>
+        <label class="sl">Straight trim<input id="trim" type="range" min="-25" max="25" value="0"><span id="trimV">0</span></label>
+        <div class="hint">Car pulls left when driving straight? Move the trim right (slows the right wheel), and the other way round. Saved on the car.</div>
         <label class="hint"><input id="assist" type="checkbox"> Brake assist: stop forward driving under 20 cm (Manual)</label>
         <label class="hint"><input id="snd" type="checkbox"> Sounds: obstacle beeps and alarms<b id="sndHint"></b></label>
         <label class="hint"><input id="voice" type="checkbox"> Voice warnings (&ldquo;Obstacle, 40 centimetres&rdquo;, &ldquo;Lost the target&rdquo;)</label>
@@ -598,6 +600,7 @@ function render(j){
       [[b0,b1,1,1],[b2,b1,-1,1],[b0,b3,1,-1],[b2,b3,-1,-1]].forEach(([x,y,sx,sy])=>{c.moveTo(x+sx*L,y);c.lineTo(x,y);c.lineTo(x,y+sy*L);});c.stroke();}
     else c.strokeRect(b0,b1,b2-b0,b3-b1);}
   if(!tuneInit){tuneInit=true;fillTune(j.cfg);}
+  if(j.cfg.trim!==undefined)showTrim(j.cfg.trim);
   lastTgt=j.tgt;if(!fMsgT||now-fMsgT>3000)$('fInfo').textContent=j.cfg.fsz?`Follow distance: band size ${j.cfg.fsz}`+(j.tgt.v?` (now ${j.tgt.sz})`:''):'';
 }
 // ---- System card: bars turn amber at 70 % and red at 85 %
@@ -661,6 +664,12 @@ document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>setMode(+b.d
 // ---- driving: pad, joystick, keyboard
 const spd=()=>+$('spd').value;
 $('spd').oninput=()=>$('spdV').textContent=spd()+'%';
+// Straight trim: saved on the T-SIMCam, sent to the STM32 twice a second (applies in every driving mode).
+let trimTimer=0,trimBusy=0;
+const trimTxt=v=>v>0?`R ${v}%`:v<0?`L ${-v}%`:'0';
+function showTrim(v){if(trimBusy)return;$('trim').value=v;$('trimV').textContent=trimTxt(v);}
+$('trim').oninput=()=>{const v=+$('trim').value;$('trimV').textContent=trimTxt(v);trimBusy=1;clearTimeout(trimTimer);
+  trimTimer=setTimeout(async()=>{try{await fetch('/config?trim='+v+'&save=1');}catch(e){}setTimeout(()=>trimBusy=0,500);},300);};
 function drive(t,s){thr=Math.round(t*spd());st=Math.round(s*spd());}
 document.querySelectorAll('#pad button').forEach(b=>{
   const go=e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId);}catch(x){}drive(+b.dataset.t,+b.dataset.s);b.classList.add('on');buzz();};
@@ -672,7 +681,8 @@ document.querySelectorAll('#pad button').forEach(b=>{
   const move=e=>{const r=s.getBoundingClientRect(),R=r.width/2-24;let dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;
     const d=Math.hypot(dx,dy);if(d>R){dx*=R/d;dy*=R/d;}
     k.style.transform=`translate(${dx}px,${dy}px)`;
-    const t=-dy/R,sv=dx/R;drive(Math.abs(t)<.08?0:t,Math.abs(sv)<.08?0:sv);};
+    // Steer: wide dead zone, then a square curve, so a thumb pushing "up" a little to one side still drives straight.
+    const t=-dy/R,sv=dx/R,u=Math.max(0,(Math.abs(sv)-.15)/.85);drive(Math.abs(t)<.08?0:t,Math.sign(sv)*u*u);};
   const end=()=>{id=null;k.classList.remove('drag');k.style.transform='';drive(0,0);};
   s.addEventListener('pointerdown',e=>{e.preventDefault();id=e.pointerId;try{s.setPointerCapture(id);}catch(x){}k.classList.add('drag');move(e);buzz();});
   s.addEventListener('pointermove',e=>{if(e.pointerId===id)move(e);});

@@ -30,7 +30,7 @@ If you change this protocol, change this file and both firmwares in the same com
 | 6 | target_size | how big the band looks, **scaled so that 64 = the follow distance** set on the page (*Set follow distance*). 0 if none. Bigger = closer. Raw size (in `/status`) is sqrt(blob pixels / 19200) x 255 |
 | 7 | throttle | phone joystick, -100 (full reverse) to +100 (full forward). 0 when the phone is gone |
 | 8 | steer | phone joystick, -100 (left) to +100 (right) |
-| 9 | det_class | detected sign: 0 none, 1 STOP, 2 left, 3 right, 4 U-turn. **Always 0 for now** (no model yet, see [ideas.md](ideas.md)) |
+| 9 | det_class | detected sign: 0 none, 1 STOP, 2 left, 3 right, 4 U-turn. **Always 0 for now** (no model yet, see [ideas.md](ideas.md)). **0xF0 = settings frame**, see below |
 | 10 | det_x | where the sign is, -100 to +100, 0 if none |
 | 11 | det_size | how big the sign looks, 0 to 255, 0 if none |
 | 12 | crc | CRC-8 of bytes 2 to 11 |
@@ -44,6 +44,17 @@ If you change this protocol, change this file and both firmwares in the same com
 | 2 | E-STOP pressed on the phone |
 | 3 | guard mode is on: keep the servo still, so the microphone can listen |
 | 4 | brake assist off: in Manual mode, ignore the ultrasonic (the driver is in charge; the page warns instead). The page sets it unless *Brake assist* is ticked; the T-SIMCam sends it only while the driving page is connected. Obstacle mode always uses the sensor |
+
+### Settings frames (det_class 0xF0)
+
+Every 10th message (seq divisible by 10, so twice a second) carries a setting in bytes 9 to 11 instead of the detection:
+byte 9 = `0xF0`, byte 10 = which setting, byte 11 = its value. The STM32 applies it and treats that message as "no sign".
+Settings are saved on the T-SIMCam, so the STM32 gets them again within half a second of every restart. An STM32 with
+older firmware just ignores them.
+
+| Setting (byte 10) | Value (byte 11) |
+|---|---|
+| 1 straight trim | int8, -25 to 25 %. Positive slows the right wheel (for a car that pulls left), negative the left. Page: *Straight trim* slider. STM32: `motorSetTrim` in `motor.c`, applied in every mode |
 
 ### Mode requests
 

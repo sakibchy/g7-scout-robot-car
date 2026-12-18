@@ -8,4 +8,5 @@
 void motorInit(void);                      // all pins set up, motors stopped
 void motorSet(int16_t left, int16_t right); // -1000..1000 (sign = direction, 0 = coast)
 void motorBrake(void);                     // both motors short-braked
+void motorSetTrim(int8_t pct);             // straight trim -25..25 %: + slows the right wheel, - the left
 void motorTick(void);                      // 1 ms tick (SysTick): software PWM while ENA/ENB are bridged

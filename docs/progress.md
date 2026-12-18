@@ -179,3 +179,13 @@ A divider made from 10 kΩ resistors into A4.
   1.8 m to 1.5 m).
 - Warning sounds on the page in every driving mode, spoken warnings, a two-tone "brake" alarm, one Sounds switch.
   Car-side buzzer ideas saved in [ideas.md](ideas.md) for later.
+
+### 2026-12-18
+- **The car curves instead of driving straight.** Cause: there is no wheel-speed sensor, so the car only goes straight if
+  both TT motors run at the same speed for the same duty, and they never quite do. Two software problems made it worse:
+  the 100 Hz soft PWM only had 10 % steps (any difference under 10 % could not be corrected), and the joystick's
+  steering dead zone was only 8 %, so a thumb pushing "up" slightly to one side steered.
+- Fixes (built, **not yet flashed or tried on the floor**): the soft PWM now dithers its on-time, so the average duty is
+  exact to 0.1 %; a **Straight trim** slider on the page (-25 to 25 %, slows one wheel, saved on the T-SIMCam, sent to
+  the STM32 twice a second in a settings frame, see [protocol.md](protocol.md)); the joystick steer has a 15 % dead zone and a
+  square curve. The pad buttons and W/A/S/D already sent exactly zero steer.

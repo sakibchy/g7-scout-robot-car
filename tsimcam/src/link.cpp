@@ -48,6 +48,7 @@ static void sendFrame(uint8_t seq, uint8_t forceModeReq = 0) {
   AppCmd c = g.cmd;
   Telemetry tl = g.tele;
   uint8_t fsz = g.set.follow_sz;
+  int8_t trim = g.set.trim;
   unlock();
 
   bool targetOk = t.valid && (now - t.t_ms) < TARGET_TIMEOUT_MS;
@@ -77,6 +78,9 @@ static void sendFrame(uint8_t seq, uint8_t forceModeReq = 0) {
   f[9]  = detOk ? dt.cls : DET_NONE;
   f[10] = (uint8_t)(detOk ? dt.x : 0);
   f[11] = detOk ? dt.size : 0;
+  if (seq % 10 == 0) {                 // every 10th frame (2 per second): a settings frame instead of the detection
+    f[9] = LINK_DET_SETTING; f[10] = LINK_SET_TRIM; f[11] = (uint8_t)trim;
+  }
   f[12] = crc8(f + 2, 10);
   LinkSerial.write(f, sizeof f);
 

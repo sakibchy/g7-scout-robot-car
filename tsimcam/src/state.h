@@ -66,6 +66,7 @@ struct Settings {          // persisted in NVS
   bool     vflip = false, hmirror = false;
   bool     hd = true;               // stream 640x480 (else 320x240); tracker always 160x120
   uint8_t  follow_sz = 40;          // band size (raw) at the follow distance; page: Set follow distance
+  int8_t   trim = 0;                // straight trim -25..25 %: + slows the right wheel (car pulls left), - the left
 };
 
 struct Shared {

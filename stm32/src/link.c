@@ -1,4 +1,5 @@
 #include "link.h"
+#include "motor.h"
 #include "stm32f1xx_hal.h"
 
 #define RX_LEN 13
@@ -32,6 +33,10 @@ static void onByte(uint8_t b) {
   f->targetX = (int8_t)buf[5]; f->targetSize = buf[6];
   f->throttle = (int8_t)buf[7]; f->steer = (int8_t)buf[8];
   f->detClass = buf[9]; f->detX = (int8_t)buf[10]; f->detSize = buf[11];
+  if (f->detClass == LINK_DET_SETTING) {        // settings frame: det_x = which setting, det_size = value
+    if (f->detX == LINK_SET_TRIM) motorSetTrim((int8_t)f->detSize);
+    f->detClass = 0; f->detX = 0; f->detSize = 0; // not a detection
+  }
   g_link.lastFrameMs = HAL_GetTick();
   g_link.frames++;
 }

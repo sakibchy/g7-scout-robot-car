@@ -19,6 +19,10 @@ typedef struct {        // ESP32 -> STM32 frame, decoded
 #define LINK_GUARD        0x08
 #define LINK_NO_OBST      0x10   // Manual mode: obstacle stop switched off on the page
 
+// det_class 0xF0 = settings frame (sent every 10th frame): det_x says which setting, det_size carries its value.
+#define LINK_DET_SETTING  0xF0
+#define LINK_SET_TRIM     1        // straight trim, int8 -25..25 % (motor.c)
+
 typedef struct {        // telemetry STM32 -> ESP32
   uint8_t mode, flags, distCm, batt01V, servoDeg, lineBits;
 } LinkTelemetry;
