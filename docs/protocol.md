@@ -44,6 +44,8 @@ If you change this protocol, change this file and both firmwares in the same com
 | 2 | E-STOP pressed on the phone |
 | 3 | guard mode is on: keep the servo still, so the microphone can listen |
 | 4 | brake assist off: in Manual mode, ignore the ultrasonic (the driver is in charge; the page warns instead). The page sets it unless *Brake assist* is ticked; the T-SIMCam sends it only while the driving page is connected. Obstacle mode always uses the sensor |
+| 5 | sonar off: in Manual and Line mode the STM32 does not trigger the ultrasonic and ignores it (page: *Sonar on* unticked). Avoid and Follow always use it. Sent only while the driving page is connected |
+| 6 | line assist on: in Manual mode, while driving forward without steering and the line is under the sensor, the line steers (page: *Line assist*). Sent only while the driving page is connected |
 
 ### Settings frames (det_class 0xF0)
 
@@ -99,10 +101,13 @@ The phone page shows these as alerts.
 | Bit | Meaning when set |
 |---|---|
 | 0 | obstacle rule active (forward driving limited) |
-| 1 | line lost |
+| 1 | line lost (Line mode: turning to find it, or stopped) |
 | 2 | battery low |
 | 3 | Follow mode: band lost, turning to find it |
 | 4 | Follow mode: band lost, stopped and waiting for it |
+| 5 | Line mode: line lost, stopped, waiting to be put back on the line |
+| 6 | Line mode: all five sensors black for over 0.4 s (car lifted, or sensor mounted too high): stopped |
+| 7 | Manual mode: line assist is steering right now |
 
 The phone page draws its radar view from the distance and servo angle together.
 

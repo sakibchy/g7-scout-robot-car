@@ -371,7 +371,9 @@ padding:15px;font-size:15px;font-weight:600;letter-spacing:2px;text-transform:up
         <label class="sl">Speed<input id="spd" type="range" min="20" max="100" value="60"><span id="spdV">60%</span></label>
         <label class="sl">Straight trim<input id="trim" type="range" min="-25" max="25" value="0"><span id="trimV">0</span></label>
         <div class="hint">Car pulls left when driving straight? Move the trim right (slows the right wheel), and the other way round. Saved on the car.</div>
+        <label class="hint"><input id="sonarOn" type="checkbox" checked> Sonar on (Manual and Line; Avoid and Follow always use it)</label>
         <label class="hint"><input id="assist" type="checkbox"> Brake assist: stop forward driving under 20 cm (Manual)</label>
+        <label class="hint"><input id="lassist" type="checkbox"> Line assist: the line steers while you drive forward (Manual)</label>
         <label class="hint"><input id="snd" type="checkbox"> Sounds: obstacle beeps and alarms<b id="sndHint"></b></label>
         <label class="hint"><input id="voice" type="checkbox"> Voice warnings (&ldquo;Obstacle, 40 centimetres&rdquo;, &ldquo;Lost the target&rdquo;)</label>
         <div class="hint" id="padHint">Hold to drive. Let go to stop.</div>
@@ -477,7 +479,7 @@ const CID=(()=>{try{let v=+sessionStorage.getItem('rc.cid');if(!v){v=(crypto.get
 //   Follow (5): red under 20 cm only (the person is meant to be close). Voice says when the band is lost or found.
 // Sounds is the master switch (beeps and voice); Voice can be turned off on its own. Both remembered per browser.
 const WARN_CM=50,DANGER_CM=20;
-let distHist=[],prox={lvl:0,fast:false,beep:false,dist:0,t:0},actx=null,nextBeep=0,lastSay={},followSt='';
+let distHist=[],prox={lvl:0,fast:false,beep:false,dist:0,t:0},actx=null,nextBeep=0,lastSay={},followSt='',lineSt='';
 const snd=$('snd'),voice=$('voice');
 snd.checked=(load('rc.snd')??load('rc.beep'))!=='0';voice.checked=load('rc.voice')!=='0';voice.disabled=!snd.checked;
 snd.onchange=()=>{store('rc.snd',snd.checked?1:0);voice.disabled=!snd.checked;
@@ -516,6 +518,14 @@ function proximity(dist,mode,now,flags){
     else if(fs==='wait')say('Waiting for the target','wait',1500);
     else if(followSt)say('Target found','found',1500);}
   followSt=fs;
+  // Line mode: say when the line is lost, when the car gave up, and when it is found again
+  const ls=mode!==3?'':flags&64?'black':flags&32?'wait':flags&2?'search':'line';
+  if(ls!==lineSt&&mode===3){
+    if(ls==='search')say('Lost the line, searching','lsearch',1500);
+    else if(ls==='wait')say('Line lost, stopped','lwait',1500);
+    else if(ls==='black')say('Line sensor sees black everywhere','lblack',3000);
+    else if(lineSt)say('Line found','lfound',1500);}
+  lineSt=ls;
   $('sndHint').textContent=snd.checked&&(!actx||actx.state!=='running')?' (tap the page once to allow sound)':'';
 }
 setInterval(()=>{                                          // beep rhythm, independent of the 10 Hz status updates
@@ -537,16 +547,17 @@ function render(j){
   else if(now-camT>5000){$('nosig').hidden=false;camConnect();}
 
   const mode=j.stm.v?j.stm.mode:0;
-  const dist=j.stm.v&&j.stm.dist<255?j.stm.dist:null;
+  const sonarOff=!$('sonarOn').checked&&(mode===2||mode===3);       // switched off on the page: not triggered
+  const dist=j.stm.v&&j.stm.dist<255&&!sonarOff?j.stm.dist:null;
   const v=j.stm.v&&j.stm.batt>0?j.stm.batt:null;
   const pct=v==null?0:Math.max(0,Math.min(100,Math.round((v-6.4)/2*100)));   // 2S Li-ion: 6.4 V empty .. 8.4 V full
   $('hMode').textContent=j.stm.v?NAMES[mode]||mode:'no STM32';
   $('hFps').textContent=j.fps.toFixed(0)+' fps';
   $('hTgt').textContent=j.tgt.v?(theme==='cockpit'?`x ${j.tgt.x>0?'+':''}${j.tgt.x} · ${j.tgt.sz}`:`target x ${j.tgt.x>0?'+':''}${j.tgt.x}  size ${j.tgt.sz}`):'no target';
-  $('hDist').textContent=dist==null?'-- cm':dist+' cm';
+  $('hDist').textContent=sonarOff?'sonar off':dist==null?'-- cm':dist+' cm';
   proximity(dist,mode,now,j.stm.v?j.stm.flags:0);
   $('sMode').textContent=j.stm.v?NAMES[mode]||mode:'--';
-  $('sDist').textContent=dist==null?'--':dist+' cm';
+  $('sDist').textContent=sonarOff?'off':dist==null?'--':dist+' cm';
   $('sBatt').textContent=v==null?'--':`${v.toFixed(1)} V`;
   $('sBattBar').style.width=pct+'%';$('sBattBar').style.background=pct<20?'var(--bad)':pct<45?'var(--warn)':'var(--ok)';
   $('sTgt').textContent=j.tgt.v?`x ${j.tgt.x}`:'none';
@@ -558,7 +569,7 @@ function render(j){
 
   // sensors (console theme shows them; data comes from STM32 telemetry, see docs/protocol.md)
   if(j.stm.v&&dist!=null){const a=j.stm.servo<=180?j.stm.servo:90;sweep[a]={d:dist,t:now};lastSonar=a;}
-  $('sonarHd').textContent='Sonar'+(dist!=null?' · '+dist+' cm':'');
+  $('sonarHd').textContent='Sonar'+(sonarOff?' · off':dist!=null?' · '+dist+' cm':'');
   [...$('cells').children].forEach((c,i)=>c.classList.toggle('on',j.stm.v&&!!(j.stm.line&(1<<i))));
   $('xmark').style.left=(j.tgt.v?50+j.tgt.x/2:50)+'%';$('xmark').style.opacity=j.tgt.v?1:.25;
   if(theme==='console')drawSonar();
@@ -570,7 +581,10 @@ function render(j){
   if(j.app.agent>0)a.push(['Claude driving \u2014 press stop or the pad to take over',1]);
   if(!j.stm.v)a.push(['STM32 not responding',1]);
   if(j.stm.v&&(j.stm.flags&1))a.push(['Obstacle — stopped',0]);
-  if(j.stm.v&&(j.stm.flags&2))a.push(['Line lost',1]);
+  if(mode===3&&j.stm.v&&(j.stm.flags&64))a.push(['Line: black under every sensor \u2014 car lifted, or the sensor is too high',0]);
+  else if(mode===3&&j.stm.v&&(j.stm.flags&32))a.push(['Line lost \u2014 stopped. Put the car back on the line',0]);
+  else if(j.stm.v&&(j.stm.flags&2))a.push(['Line lost \u2014 turning to find it',1]);
+  if(mode===2&&j.stm.v&&(j.stm.flags&128))a.push(['Line assist: the line is steering',1]);
   if(j.stm.v&&((j.stm.flags&4)||(v!=null&&v<6.8)))a.push(['Battery low',0]);
   if(mode===5&&j.stm.v&&(j.stm.flags&8))a.push(['Follow: band lost \u2014 turning to find it',1]);
   else if(mode===5&&j.stm.v&&(j.stm.flags&16))a.push(['Follow: waiting \u2014 show the band to the camera',1]);
@@ -585,7 +599,7 @@ function render(j){
   document.querySelectorAll('#modes button').forEach(b=>{const m=+b.dataset.m;
     b.classList.toggle('on',j.stm.v&&m===mode);b.classList.toggle('pend',m===pendShow&&m!==mode);});
   $('mInfo').textContent=!j.stm.v?'STM32 not connected: mode buttons and driving need it.':
-    {1:'Idle: motors off.',2:'Manual: drive with the controls below.',3:'Line: following the line.',4:'Avoid: driving around obstacles.',5:'Follow: following the coloured band. Stand where it should stop and press Set follow distance (Tracking).'}[mode]||'';
+    {1:'Idle: motors off.',2:'Manual: drive with the controls below.',3:'Line: following the black line. Put the car on the line first.',4:'Avoid: driving around obstacles.',5:'Follow: following the coloured band. Stand where it should stop and press Set follow distance (Tracking).'}[mode]||'';
   const dimCtl=j.stm.v&&mode!==2;
   $('pad').classList.toggle('dim',dimCtl);$('stick').classList.toggle('dim',dimCtl);
   $('padHint').innerHTML=dimCtl?'<b>Switch to Manual</b> to drive.':'Hold to drive. Let go to stop.';
@@ -648,7 +662,8 @@ $('bGClear').onclick=async()=>{await fetch('/guard?clear=1');gSeen=Math.max(gEv,
 
 async function tick(){
   try{
-    let q=`/cmd?t=${thr}&s=${st}&c=${CID}`+($('assist').checked?'':'&o=1');
+    let q=`/cmd?t=${thr}&s=${st}&c=${CID}`+($('assist').checked?'':'&o=1')+($('sonarOn').checked?'':'&so=1')+
+      ($('lassist').checked?'&la=1':'');
     if(estopReq===1)q+='&e=1';else if(estopReq===2)q+='&r=1';estopReq=0;
     if(pendMode){q+=`&m=${pendMode}`;pendMode=0;}
     const r=await fetch(q,{cache:'no-store'});render(await r.json());
@@ -664,6 +679,12 @@ document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>setMode(+b.d
 // ---- driving: pad, joystick, keyboard
 const spd=()=>+$('spd').value;
 $('spd').oninput=()=>$('spdV').textContent=spd()+'%';
+// Sensor switches (kept in this browser). Sonar off also turns Brake assist off: there is nothing to brake on.
+$('sonarOn').checked=load('rc.sonar')!=='0';$('lassist').checked=load('rc.lassist')==='1';
+const sonarSw=()=>{$('assist').disabled=!$('sonarOn').checked;if(!$('sonarOn').checked)$('assist').checked=false;};
+$('sonarOn').onchange=()=>{store('rc.sonar',$('sonarOn').checked?1:0);sonarSw();buzz();};
+$('lassist').onchange=()=>{store('rc.lassist',$('lassist').checked?1:0);buzz();};
+sonarSw();
 // Straight trim: saved on the T-SIMCam, sent to the STM32 twice a second (applies in every driving mode).
 let trimTimer=0,trimBusy=0;
 const trimTxt=v=>v>0?`R ${v}%`:v<0?`L ${-v}%`:'0';

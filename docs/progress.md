@@ -19,7 +19,7 @@ Status words used below: **Done**, **Partly done**, **Written, not tested**, **N
 | Partly done | 3, 4, 8 | radar view, battery level |
 | Written, tested lifted | | Obstacle mode |
 | Written, simulated | | Follow-me mode |
-| Not started | 6, 10 | Line mode, OLED |
+| Not started | 6, 10 | OLED |
 | Dropped | 7 (keypad) | |
 
 **Next:** Follow mode with the red fob (wheels lifted, then the floor); Avoid mode on the floor; check the lowest speeds on the floor.
@@ -103,7 +103,7 @@ A divider made from 10 kΩ resistors into A4.
 | Colour tracking | Done | tracks a red key fob (hue 172 to 18, sat 150+, bright 90+, saved 2026-12-17). The yellowish floor is far from red |
 | Radar view on the phone | Partly done | phone page ready; needs the servo (connection 8) |
 | Battery level on the phone | Partly done | phone page ready; needs connection 10 |
-| Line mode | Not started | sensor ready (9) |
+| Line mode | Written, laptop-tested | `stm32/src/linefollow.c` (2026-12-19). Not yet on a real line. Manual mode has *Sonar on* and *Line assist* switches |
 | Follow-me mode | Written, simulated | `stm32/src/follow.c` (2026-12-17). Simulated: settles at the follow distance, no weaving, handles 15% lost frames, stops 31 cm short of a box. Page: *Set follow distance*, lost-band alerts. Next: real band, wheels lifted, then the floor |
 
 
@@ -196,3 +196,14 @@ A divider made from 10 kΩ resistors into A4.
 - Both boards flashed over WiFi: the Blue Pill (5.5 s, 0 retries) with the swap and the 12-18 straight-driving changes, and the
   T-SIMCam with the Straight trim slider and the new joystick steering. Link back with 0 errors, trim 0. Turning not yet
   checked on the car.
+- **Line mode written** (`stm32/src/linefollow.c`): steers by where the line is under the 5 sensors, slows in curves,
+  pivots at the edge sensors. Line lost: turns toward the side it was last seen for 1.5 s (or straight on 0.3 s
+  through a gap), then stops; put back on the line, it carries on. All black for 0.4 s (lifted, or sensor too high):
+  stops. Stops for anything under 20 cm if the sonar is on. Laptop test `stm32/sim/line_unit.c`: all checks pass.
+  Page: Line alerts and voice ("Lost the line, searching", "Line found").
+- **Manual mode switches** on the page (kept in the browser): *Sonar on* (off = not triggered, no warnings, no brake
+  assist; also applies in Line mode; Avoid and Follow always use it) and *Line assist* (driving forward without
+  steering, the line steers; steering on the phone always wins).
+- Both boards flashed. Checked live without driving: Line mode with all five sensors black stays stopped and warns;
+  Sonar off makes the distance go to "none", on again brings it back. **The line sensor read black on all five the
+  whole time**: if the car was on the floor, the sensor is mounted too high (needs about 3 mm).

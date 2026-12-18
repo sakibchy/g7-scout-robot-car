@@ -4,6 +4,8 @@
 //   Manual — the phone drives: throttle/steer from the T-SIMCam link (link.c) mixed into left/right speeds.
 //   Obstacle — drives itself: forward until the front ultrasonic sees something, then back off and spin (obstacle.c).
 //   Follow — drives after the coloured band the T-SIMCam tracks; stops short of anything in front (follow.c).
+//   Line   — follows a black line with the 5-channel line sensor; stops for anything in front (linefollow.c).
+// Manual mode switches on the page: sonar on/off, line assist on/off (link flags, docs/protocol.md).
 // Mode changes come from the phone (mode_req in the link frame). No keypad (dropped 2026-12-16).
 #include "stm32f1xx_hal.h"
 #include "motor.h"
@@ -12,12 +14,13 @@
 #include "line.h"
 #include "obstacle.h"
 #include "follow.h"
+#include "linefollow.h"
 
 static void clockInit(void);
 static void jumpToBootloader(void);
 static void bootloaderCheck(void);
 
-enum { MODE_IDLE = 1, MODE_MANUAL = 2, MODE_OBSTACLE = 4, MODE_FOLLOW = 5 }; // numbers match docs/protocol.md
+enum { MODE_IDLE = 1, MODE_MANUAL = 2, MODE_LINE = 3, MODE_OBSTACLE = 4, MODE_FOLLOW = 5 }; // numbers match docs/protocol.md
 #define MODE_REQ_BOOTLOADER 0xB0   // not a mode: "jump to the ROM serial loader" (WiFi flashing, docs/protocol.md)
 #define BOOT_REQ_FRAMES     3      // need this many frames in a row asking for it, and only in Idle
 
@@ -45,7 +48,10 @@ typedef struct {
   volatile uint32_t stopReason;   // 0 driving/idle, 1 link lost, 2 app not alive, 3 E-STOP, 4 obstacle (forward blocked),
                                   // 5 Obstacle mode gave up (no gap found), 6 ultrasonic not answering,
                                   // 7 Follow mode: band lost, waiting for it
+                                  // 8 Line mode: line lost, waiting to be put back on it
+                                  // 9 Line mode: all sensors black for long (lifted, or sensor too high)
   volatile uint32_t obstacle;     // 1 while the obstacle rule is limiting forward speed
+  volatile uint32_t lineAssist;   // 1 while Manual mode's line assist is steering
 } DriveState;
 DriveState g_drive __attribute__((used));
 
@@ -90,6 +96,7 @@ static void stopMotors(uint32_t reason) {
 // Manual mode: phone throttle/steer (-100..100) -> left/right speeds (-1000..1000).
 static void manualStep(uint32_t dtMs) {
   const LinkFrame *f = linkLast();
+  g_drive.lineAssist = 0;
   if (!linkFresh(LINK_TIMEOUT_MS))   { stopMotors(1); return; }
   if (!(f->flags & LINK_APP_ALIVE))  { stopMotors(2); return; }
   if (f->flags & LINK_ESTOP)         { stopMotors(3); return; }
@@ -100,7 +107,8 @@ static void manualStep(uint32_t dtMs) {
 
   // Obstacle rule (front ultrasonic): slow down from 50 cm, no forward motion under 20 cm.
   // Reverse and turning on the spot stay allowed so the driver can get away. 255 = nothing in range.
-  uint32_t d = sonarDistCm();
+  // Sonar switched off on the page: the sensor is not even triggered (main loop), so this rule never applies.
+  uint32_t d = (f->flags & LINK_SONAR_OFF) ? 255 : sonarDistCm();
   g_drive.obstacle = 0;
   // The page can switch this rule off for bench testing (flag only set while that page is connected).
   if (t > 0 && d < OBSTACLE_SLOW_CM && !(f->flags & LINK_NO_OBST)) {
@@ -110,6 +118,13 @@ static void manualStep(uint32_t dtMs) {
   // Steer right (+) speeds up the left wheel and slows the right one.
   int32_t l = clamp((t + s) * 10, -1000, 1000);
   int32_t r = clamp((t - s) * 10, -1000, 1000);
+  // Line assist: going forward without steering, with the line under the sensor: the line steers, the driver
+  // keeps the speed. Steering on the phone always wins; reversing ignores the line (the sensor is at the front).
+  int32_t pos;
+  if ((f->flags & LINK_LINE_ASSIST) && t > 0 && s == 0 && lineposition((uint8_t)g_line.bits, &pos) == 0) {
+    lineMix(pos, t * 10, &l, &r);
+    g_drive.lineAssist = 1;
+  }
 
   int32_t step = SLEW_PER_MS * (int32_t)dtMs;
   g_drive.left = slew(g_drive.left, l, step);
@@ -163,6 +178,30 @@ static void followModeStep(uint32_t dtMs) {
   motorSet((int16_t)g_drive.left, (int16_t)g_drive.right);
 }
 
+// Line mode: same safety stops as Manual, then linefollow.c decides. The ultrasonic is used if it answers and the
+// page has not switched it off: anything under 20 cm on the line holds the car until it goes away.
+static void lineModeStep(uint32_t dtMs) {
+  const LinkFrame *f = linkLast();
+  if (!linkFresh(LINK_TIMEOUT_MS))   { stopMotors(1); return; }
+  if (!(f->flags & LINK_APP_ALIVE))  { stopMotors(2); return; }
+  if (f->flags & LINK_ESTOP)         { stopMotors(3); return; }
+
+  uint8_t d = ((f->flags & LINK_SONAR_OFF) || !sonarAlive()) ? 255 : sonarDistCm();
+  int32_t l, r;
+  int blocked;
+  lineFollowStep(HAL_GetTick(), (uint8_t)g_line.bits, d, &l, &r, &blocked);
+  g_drive.obstacle = blocked;
+  if (l == 0 && r == 0) {
+    stopMotors(blocked ? 4 : g_lf.state == LF_WAIT ? 8 : g_lf.state == LF_BLACK ? 9 : 0);
+    return;
+  }
+  int32_t step = FOLLOW_SLEW_PER_MS * (int32_t)dtMs;   // quick, like Follow: corrections must not lag
+  g_drive.left = slew(g_drive.left, l, step);
+  g_drive.right = slew(g_drive.right, r, step);
+  g_drive.stopReason = 0;
+  motorSet((int16_t)g_drive.left, (int16_t)g_drive.right);
+}
+
 int main(void) {
   bootloaderCheck();   // WiFi flashing: jump to the ROM loader if asked to before the last reset
   HAL_Init();
@@ -186,7 +225,10 @@ int main(void) {
   uint32_t lastTx = 0, lastStep = HAL_GetTick();
   for (;;) {
     uint32_t now = HAL_GetTick();
-    sonarStep();
+    // Sonar switched off on the page (Manual and Line only; Avoid and Follow always need it): don't trigger it.
+    int sonarOff = (g_drive.mode == MODE_MANUAL || g_drive.mode == MODE_LINE) && linkFresh(LINK_TIMEOUT_MS) &&
+                   (linkLast()->flags & (LINK_SONAR_OFF | LINK_APP_ALIVE)) == (LINK_SONAR_OFF | LINK_APP_ALIVE);
+    if (!sonarOff) sonarStep();
     lineRead();
 
     // Mode requests from the phone (only acted on once per new frame).
@@ -196,12 +238,14 @@ int main(void) {
       static uint8_t bootReqs;
       bootReqs = (req == MODE_REQ_BOOTLOADER && g_drive.mode == MODE_IDLE) ? bootReqs + 1 : 0;
       if (bootReqs >= BOOT_REQ_FRAMES) jumpToBootloader();   // does not return
-      if ((req == MODE_IDLE || req == MODE_MANUAL || req == MODE_OBSTACLE || req == MODE_FOLLOW) && req != g_drive.mode) {
+      if ((req == MODE_IDLE || req == MODE_MANUAL || req == MODE_LINE || req == MODE_OBSTACLE || req == MODE_FOLLOW) &&
+          req != g_drive.mode) {
         g_drive.mode = req;
         g_drive.obstacle = 0;
         stopMotors(0);                 // every mode change starts from standstill
         if (req == MODE_OBSTACLE) obstacleReset(now);
         if (req == MODE_FOLLOW) followReset(now);
+        if (req == MODE_LINE) lineFollowReset(now);
       }
     }
 
@@ -214,6 +258,8 @@ int main(void) {
         obstacleModeStep(dt);
       } else if (g_drive.mode == MODE_FOLLOW) {
         followModeStep(dt);
+      } else if (g_drive.mode == MODE_LINE) {
+        lineModeStep(dt);
       } else {
         stopMotors(0);
         if (g_cmd.seq != seenCmd) {    // laptop pulse over SWD (Idle only, blocking, max 3 s)
@@ -228,7 +274,8 @@ int main(void) {
     }
 
     // LED: solid while driving, slow blink in Idle, fast blink when a driving mode is stopped by a safety rule.
-    int driving = g_drive.mode == MODE_MANUAL || g_drive.mode == MODE_OBSTACLE || g_drive.mode == MODE_FOLLOW;
+    int driving = g_drive.mode == MODE_MANUAL || g_drive.mode == MODE_OBSTACLE || g_drive.mode == MODE_FOLLOW ||
+                  g_drive.mode == MODE_LINE;
     if (driving && g_drive.stopReason == 0) LED_ON();
     else if (driving) { if ((now / 100) % 2) LED_ON(); else LED_OFF(); }
     else { if ((now / 1000) % 2) LED_ON(); else LED_OFF(); }
@@ -238,6 +285,10 @@ int main(void) {
       uint8_t fl = g_drive.obstacle ? 0x01 : 0;                       // bit0 obstacle holding back forward
       if (g_drive.mode == MODE_FOLLOW && g_follow.state == FOL_SEARCH) fl |= 0x08;   // bit3 Follow: searching
       if (g_drive.mode == MODE_FOLLOW && g_follow.state == FOL_WAIT)   fl |= 0x10;   // bit4 Follow: waiting for band
+      if (g_drive.mode == MODE_LINE && (g_lf.state == LF_SEARCH || g_lf.state == LF_WAIT)) fl |= 0x02; // bit1 line lost
+      if (g_drive.mode == MODE_LINE && g_lf.state == LF_WAIT)  fl |= 0x20;   // bit5 Line: stopped, put it back on the line
+      if (g_drive.mode == MODE_LINE && g_lf.state == LF_BLACK) fl |= 0x40;   // bit6 Line: all black (lifted / too high)
+      if (g_drive.mode == MODE_MANUAL && g_drive.lineAssist)   fl |= 0x80;   // bit7 Manual: line assist steering now
       LinkTelemetry t = {.mode = (uint8_t)g_drive.mode, .flags = fl,
                          .distCm = sonarDistCm(), .batt01V = 0,
                          .servoDeg = 255, .lineBits = (uint8_t)g_line.bits};

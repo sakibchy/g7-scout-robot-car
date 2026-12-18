@@ -68,7 +68,9 @@ static void sendFrame(uint8_t seq, uint8_t forceModeReq = 0) {
   f[2] = seq;
   f[3] = (targetOk ? 0x01 : 0) | (appAlive ? 0x02 : 0) | (c.estop ? 0x04 : 0) |
          (soundGuardArmed() ? 0x08 : 0) |     // guard: STM32 keeps the servo still (no radar sweep)
-         (appAlive && c.no_obst ? 0x10 : 0);  // Manual mode: brake assist off (the page only warns)
+         (appAlive && c.no_obst ? 0x10 : 0) |  // Manual mode: brake assist off (the page only warns)
+         (appAlive && c.sonar_off ? 0x20 : 0) |  // Manual and Line: ultrasonic switched off
+         (appAlive && c.line_assist ? 0x40 : 0); // Manual: line assist on
   f[4] = modeReq;
   f[5] = (uint8_t)(targetOk ? t.x : 0);
   // Band size scaled so 64 = the follow distance set on the page: the STM32 needs no idea of the band's real size.

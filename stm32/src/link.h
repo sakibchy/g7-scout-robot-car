@@ -18,6 +18,8 @@ typedef struct {        // ESP32 -> STM32 frame, decoded
 #define LINK_ESTOP        0x04
 #define LINK_GUARD        0x08
 #define LINK_NO_OBST      0x10   // Manual mode: obstacle stop switched off on the page
+#define LINK_SONAR_OFF    0x20   // Manual and Line mode: ultrasonic switched off on the page (not triggered, ignored)
+#define LINK_LINE_ASSIST  0x40   // Manual mode: line assist on (the line steers while the driver goes forward)
 
 // det_class 0xF0 = settings frame (sent every 10th frame): det_x says which setting, det_size carries its value.
 #define LINK_DET_SETTING  0xF0

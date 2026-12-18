@@ -108,15 +108,16 @@ static esp_err_t hIndex(httpd_req_t *req) {
   return httpd_resp_send(req, PAGE_HTML, sizeof(PAGE_HTML) - 1);
 }
 
-// /cmd?t=&s=&c=<page id>[&e=1][&r=1][&m=]   t/s -100..100, e=1 press E-STOP, r=1 release it, m = mode request.
+// /cmd?t=&s=&c=<page id>[&e=1][&r=1][&m=][&o=1][&so=1][&la=1]   t/s -100..100, e=1 press E-STOP, r=1 release it, m = mode request,
+//   o=1 brake assist off, so=1 sonar off (Manual, Line), la=1 line assist on (Manual).
 // One page drives at a time: the first page to move the stick gets the drive slot. Another page can take
 // over once the driver has been idle (no stick input) or gone for DRIVER_FREE_MS. Other pages can watch,
 // press E-STOP and release it, but their stick input is ignored while someone else drives.
 // E-STOP is latched: a heartbeat never clears it, only an explicit r=1.
 static esp_err_t hCmd(httpd_req_t *req) {
   char q[112]; getQuery(req, q, sizeof q);
-  int t = 0, s = 0, e = 0, r = 0, m = 0, c = 0, o = 0;
-  qInt(q, "o", &o);
+  int t = 0, s = 0, e = 0, r = 0, m = 0, c = 0, o = 0, so = 0, la = 0;
+  qInt(q, "o", &o); qInt(q, "so", &so); qInt(q, "la", &la);
   qInt(q, "t", &t); qInt(q, "s", &s); qInt(q, "e", &e); qInt(q, "r", &r); qInt(q, "c", &c);
   bool hasMode = qInt(q, "m", &m) && m >= MODE_IDLE && m <= MODE_FOLLOW;
   uint32_t id = c ? (uint32_t)c : 0xFFFFFFFFu;           // pages without an id share one slot
@@ -138,12 +139,14 @@ static esp_err_t hCmd(httpd_req_t *req) {
     if (wants) k.drv_input = now;
     k.throttle = t; k.steer = s;
     k.no_obst = o == 1;
+    k.sonar_off = so == 1;
+    k.line_assist = la == 1;
     k.t_ms = now;
     if (wants) k.agent_until = 0;                          // a human driving cancels any agent pulse
     if (hasMode) { k.mode_req = m; k.mode_t_ms = now; }
     drv = 1;
   } else if (gone) {                                       // nobody drives: keep the app alive, stopped
-    k.driver = 0; k.throttle = 0; k.steer = 0; k.no_obst = false;
+    k.driver = 0; k.throttle = 0; k.steer = 0; k.no_obst = false; k.sonar_off = false; k.line_assist = false;
     k.t_ms = now;
     if (hasMode) { k.mode_req = m; k.mode_t_ms = now; }
     drv = 0;

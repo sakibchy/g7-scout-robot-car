@@ -27,6 +27,8 @@ struct AppCmd {
   int8_t   steer = 0;      // -100..100
   bool     estop = false;  // latched: set by any page, cleared only by an explicit release
   bool     no_obst = false; // driver's page switched the Manual-mode obstacle stop off (sent with every /cmd as o=1)
+  bool     sonar_off = false;   // driver's page switched the ultrasonic off (Manual and Line), /cmd so=1
+  bool     line_assist = false; // driver's page switched Manual-mode line assist on, /cmd la=1
   uint8_t  mode_req = 0;   // MODE_* or 0
   uint32_t mode_t_ms = 0;
   uint32_t t_ms = 0;       // last /cmd from the driving page (or from any page while nobody drives)

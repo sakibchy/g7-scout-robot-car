@@ -56,7 +56,7 @@ The phone page (or W A S D and keys 1 to 5 on a PC) picks the mode. Numbers matc
 |---|---|---|
 | 1 Idle | motors stopped. The laptop can pulse the motors over the ST-LINK (`tools/motor.sh`) | done |
 | 2 Manual | phone throttle and steer, 200 ms speed-up ramp, small dead zone. The driver is in charge: obstacles only warn on the page, unless *Brake assist* is ticked (then no forward under 20 cm, slower from 50 cm) | done, driven on battery |
-| 3 Line | | not written |
+| 3 Line | follows a black line: steers harder and slows down the further the line is off-centre, pivots at the edge sensors. Lost: turns toward the side it was last seen for 1.5 s (straight on for 0.3 s if it was centred), then stops and waits; put back on the line, it carries on. All black: drives across a crossing line, stops after 0.4 s (lifted / sensor too high). Stops for anything under 20 cm if the sonar is on (`linefollow.c`) | written and tested on the laptop (`sim/line_unit.c`); on the car: refuses to drive with all sensors black. Not yet on a real line |
 | 4 Obstacle (Avoid on the page) | cruise, brake under 30 cm, back up if under 15 cm, spin until clear, give up after 4 s (`obstacle.c`) | tested with the wheels lifted 2026-12-17; next the floor |
 | 5 Follow | drives after the coloured object (now a red key fob): steers toward it, comes closer until it looks as big as at the follow distance (page: *Set follow distance*), never reverses, nothing forward under 35 cm. Band lost: 0.3 s hold, 3 s search toward its side, then wait (`follow.c`) | written and simulated (`sim/`), not tried with a real band |
 
@@ -91,6 +91,7 @@ The LED is solid while driving, blinks fast when a safety rule stopped the car, 
 | `src/line.c` | 5-channel line sensor |
 | `src/obstacle.c` | Obstacle mode state machine and its tuning |
 | `src/follow.c` | Follow mode: steering, distance keeping, lost-band search, and its tuning |
+| `sim/line_unit.c` | laptop test of Line mode and line assist logic (positions, steering, lost line, gaps, all black, obstacle). Run command at the top |
 | `sim/follow_sim.c`, `sim/follow_unit.c` | laptop simulation of Follow mode (car, camera lag, stalling motors) and its edge cases. Run commands at the top of each file |
 
 ## Tools
