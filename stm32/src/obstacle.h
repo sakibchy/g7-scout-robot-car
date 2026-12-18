@@ -10,6 +10,7 @@ typedef struct {               // readable over the ST-LINK
   volatile int32_t  turnDir;   // +1 spin right, -1 spin left
   volatile uint32_t avoids;    // obstacles avoided since the mode started
   volatile uint32_t stateMs;   // HAL tick when the current state began
+  volatile uint32_t wedges;    // times it found itself wedged (distance not changing while driving)
 } ObstacleState;
 extern ObstacleState g_obst;
 

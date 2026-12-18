@@ -98,7 +98,7 @@ A divider made from 10 kΩ resistors into A4.
 | Idle mode and laptop motor test | Done | `stm32/tools/motor.sh` (ST-LINK), `tsimcam/tools/drive.py` (WiFi) |
 | WiFi flashing of the Blue Pill | Done | `stm32/tools/stm32_flash.py`, 4 to 8 s. Retries the odd lost byte and starts over if needed: 10 of 10 good after that fix (2026-12-17) |
 | Software speed control | Done | the page Speed slider (20 to 100%) scales WASD and the joystick. Duty measured within 2% (2026-12-17). Wheels lifted: both start turning at 30 % (seen, and the microphone jumps 10 dB there), `stm32/tools/motortest.py` |
-| Obstacle mode | Written, tested lifted | 2026-12-17, wheels lifted: brakes under 30 cm, spins, gives up after 4 s as designed. Next: on the floor |
+| Obstacle mode | Written, tested lifted, tuned in simulation | 2026-12-17, wheels lifted: works as designed. 2026-12-19: tuned in `stm32/sim/obstacle_sim.c` (see the log). Next: on the floor |
 | Camera orientation | Done | Flip + Mirror (the library's flip is broken on the GC2145; fixed in our firmware) |
 | Colour tracking | Done | tracks a red key fob (hue 172 to 18, sat 150+, bright 90+, saved 2026-12-17). The yellowish floor is far from red |
 | Radar view on the phone | Partly done | phone page ready; needs the servo (connection 8) |
@@ -207,3 +207,13 @@ A divider made from 10 kΩ resistors into A4.
 - Both boards flashed. Checked live without driving: Line mode with all five sensors black stays stopped and warns;
   Sonar off makes the distance go to "none", on again brings it back. **The line sensor read black on all five the
   whole time**: if the car was on the floor, the sensor is mounted too high (needs about 3 mm).
+- **Avoid mode tuned** in a new laptop simulation (`stm32/sim/obstacle_sim.c`: 3 x 2.5 m room, boxes, a thin post,
+  an ultrasonic that misses walls met at shallow angles and gives 3 % false echoes, motors that stall under 30 %).
+  The old code spent about 27 % of the time pushing against something, and 50 of 60 runs got stuck for 3 s or more:
+  the side of the car caught box corners the beam cannot see, or it scraped along walls that gave no echo.
+  Changes: gets out when the distance stops changing for 0.7 s (driving or spinning), or after 1.5 s with no echo
+  while driving; holds the last close reading through a dropout; spins slower (450, was 600) so it doesn't swing past
+  gaps; turns earlier (38 cm, slowing from 75); searches again twice before giving up. Result over 3 seeds: pushing
+  about 5 % of the time, 0 to 1 runs stuck, almost no give-ups, twice the distance covered. Light touches are about
+  the same: one forward beam can't see corners beside the car (the servo sweep would help). Faster motors
+  (0.7 m/s) bump more. Blue Pill flashed; not yet tried on the floor.
