@@ -189,3 +189,10 @@ A divider made from 10 kΩ resistors into A4.
   exact to 0.1 %; a **Straight trim** slider on the page (-25 to 25 %, slows one wheel, saved on the T-SIMCam, sent to
   the STM32 twice a second in a settings frame, see [protocol.md](protocol.md)); the joystick steer has a 15 % dead zone and a
   square curve. The pad buttons and W/A/S/D already sent exactly zero steer.
+
+### 2026-12-19
+- **Final build done.** Left and right turned the wrong way (forward and back fine): the motors are on each other's
+  L298N outputs. Fixed in software (`SWAP_SIDES 1` in `motor.c`), so Manual, Avoid and Follow all turn the right way.
+- Both boards flashed over WiFi: the Blue Pill (5.5 s, 0 retries) with the swap and the 12-18 straight-driving changes, and the
+  T-SIMCam with the Straight trim slider and the new joystick steering. Link back with 0 errors, trim 0. Turning not yet
+  checked on the car.

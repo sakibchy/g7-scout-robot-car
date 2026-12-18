@@ -153,8 +153,13 @@ Each ENA/ENB header has 2 pins: one is the input, the other is 5 V. Before wirin
 | 5V-EN jumper (2 pins next to the power terminals) | **always on**. It powers the L298N's own logic, and the red LED lights |
 | +5V screw terminal | **nothing**. Never connect a battery here |
 | ENA, ENB | bridged with female-female jumpers for full speed, until A0/A1 are wired |
-| Left motor | OUT1 and OUT2 |
-| Right motor | OUT3 and OUT4 |
+| Left motor | OUT1 and OUT2 (**final build: swapped**, see below) |
+| Right motor | OUT3 and OUT4 (**final build: swapped**) |
+
+- **Final build (2026-12-19):** the car turned the wrong way (right arrow turned it left), forward and back were right,
+  so the motors are on each other's outputs. Fixed in software with `SWAP_SIDES 1` in `stm32/src/motor.c`: "left" now
+  drives IN3/IN4 and "right" drives IN1/IN2. If the motor wires are ever swapped back, set it to 0.
+  `motortest.py` still names the pins by the old layout (its "left" is now the physical right wheel).
 
 - **Tested on the car 2026-12-17** (`stm32/tools/motortest.py`, wheels lifted): left forward = IN2, left back = IN1,
   right forward = IN4, right back = IN3, as the firmware expects. Both wheels start turning at 30 % speed (seen by eye).

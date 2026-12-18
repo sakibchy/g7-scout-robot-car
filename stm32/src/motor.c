@@ -8,6 +8,12 @@
 #define LEFT_DIR  (-1)
 #define RIGHT_DIR (-1)
 
+// Final build (2026-12-19): the car turned the wrong way (right arrow turned it left, left turned it right), with
+// forward and back correct. That means the two motors ended up on each other's L298N outputs. Fixed in software:
+// 1 = the "left" speed goes to OUT3/OUT4 (IN3/IN4, B14/B15) and the "right" speed to OUT1/OUT2 (IN1/IN2, B12/B13).
+// Applies to every mode (Manual, Avoid, Follow) and to the trim. If the motor wires are swapped back, set it to 0.
+#define SWAP_SIDES 1
+
 // Speed control while ENA/ENB are still bridged to 5 V (PA0/PA1 not wired yet): pulse the direction pins
 // instead. Every 1 ms tick (SysTick -> motorTick) a motor is either driven (INa/INb set) or braked
 // (both low, enable high = motor shorted = slow decay), giving a 100 Hz PWM.
@@ -73,6 +79,7 @@ void motorSet(int16_t left, int16_t right) {
   int32_t trim = g_motorTrim;
   if (trim > 0) right = (int16_t)(right * (100 - trim) / 100);
   if (trim < 0) left  = (int16_t)(left * (100 + trim) / 100);
+  if (SWAP_SIDES) { int16_t t = left; left = right; right = t; }   // after the trim: trim stays on the real wheel
   setOne(GPIO_PIN_12, GPIO_PIN_13, TIM_CHANNEL_1, (int16_t)(LEFT_DIR * left), &soft[0]);
   setOne(GPIO_PIN_14, GPIO_PIN_15, TIM_CHANNEL_2, (int16_t)(RIGHT_DIR * right), &soft[1]);
 }
