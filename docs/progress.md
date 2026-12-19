@@ -238,4 +238,5 @@ A divider made from 10 kΩ resistors into A4.
   - **connection check**: every 0.5 s the STM32 reads the sensor pins with its pull-down and then its pull-up. A pin that
     follows the pull is not driven (no 5 V, loose wire). Line mode then stays stopped and the page says "Line sensor
     not connected"; otherwise all black means the bar is too high (needs about 3 mm). `line.sh` shows it too.
-  Built, **not flashed** (car not reachable). The all-black reading from 12-19 is still the first thing to fix on the car.
+  Both boards flashed by the user over the car's own WiFi (G7-Scout, from the university): T-SIMCam OK, Blue Pill
+  11.2 s, 0 retries, verified. Not yet tried on a line. The all-black reading from 12-19 is still the first thing to fix on the car.
