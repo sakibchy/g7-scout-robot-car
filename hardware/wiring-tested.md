@@ -309,4 +309,5 @@ Holder − (black) ──────────────────► spl
 - [ ] Line sensor on 5 V, OUT1 to OUT5 on A15, B3, B4, B5, B8, mounted about 3 mm above the floor
 - [ ] `stm32/tools/link.sh` shows messages going up with no errors
 - [ ] `stm32/tools/sonar.sh` shows a steady distance
-- [ ] `stm32/tools/line.sh` shows all white over the floor
+- [ ] `stm32/tools/line.sh` shows all white over the floor, and says "connected"
+- [ ] Tape under the car's **left** side lights the **first** cell in `line.sh` (if the last one lights: `LINE_MIRROR 1` in `stm32/src/line.c`)

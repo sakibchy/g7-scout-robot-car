@@ -329,7 +329,7 @@ padding:15px;font-size:15px;font-weight:600;letter-spacing:2px;text-transform:up
     <div class="sens">
       <div><div class="hd" id="sonarHd">Sonar</div><canvas id="sonar" width="320" height="180" role="img" aria-label="Ultrasonic sweep"></canvas></div>
       <div class="sens2">
-        <div><div class="hd">Line S1&ndash;S5</div>
+        <div><div class="hd" id="lineHd">Line S1&ndash;S5</div>
         <div class="cells" id="cells"><span></span><span></span><span></span><span></span><span></span></div></div>
         <div><div class="hd">Target x</div>
         <div class="xbar"><i id="xmark"></i></div></div>
@@ -497,7 +497,7 @@ function say(text,key,gap){
   if(!snd.checked||!voice.checked||!window.speechSynthesis||document.hidden)return;
   const now=Date.now();if(lastSay[key]&&now-lastSay[key]<gap)return;lastSay[key]=now;
   try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=1.1;speechSynthesis.speak(u);}catch(e){}}
-function proximity(dist,mode,now,flags){
+function proximity(dist,mode,now,flags,line){
   const zones=mode===2||mode===4,follow=mode===5,ok=(zones||follow)&&dist!=null;
   distHist.push([now,dist]);distHist=distHist.filter(x=>now-x[0]<700);
   let v=0;const old=distHist[0];
@@ -519,11 +519,12 @@ function proximity(dist,mode,now,flags){
     else if(followSt)say('Target found','found',1500);}
   followSt=fs;
   // Line mode: say when the line is lost, when the car gave up, and when it is found again
-  const ls=mode!==3?'':flags&64?'black':flags&32?'wait':flags&2?'search':'line';
+  const ls=mode!==3?'':(line&32)?'nc':flags&64?'black':flags&32?'wait':flags&2?'search':'line';
   if(ls!==lineSt&&mode===3){
     if(ls==='search')say('Lost the line, searching','lsearch',1500);
     else if(ls==='wait')say('Line lost, stopped','lwait',1500);
     else if(ls==='black')say('Line sensor sees black everywhere','lblack',3000);
+    else if(ls==='nc')say('Line sensor not connected','lnc',3000);
     else if(lineSt)say('Line found','lfound',1500);}
   lineSt=ls;
   $('sndHint').textContent=snd.checked&&(!actx||actx.state!=='running')?' (tap the page once to allow sound)':'';
@@ -555,7 +556,7 @@ function render(j){
   $('hFps').textContent=j.fps.toFixed(0)+' fps';
   $('hTgt').textContent=j.tgt.v?(theme==='cockpit'?`x ${j.tgt.x>0?'+':''}${j.tgt.x} · ${j.tgt.sz}`:`target x ${j.tgt.x>0?'+':''}${j.tgt.x}  size ${j.tgt.sz}`):'no target';
   $('hDist').textContent=sonarOff?'sonar off':dist==null?'-- cm':dist+' cm';
-  proximity(dist,mode,now,j.stm.v?j.stm.flags:0);
+  proximity(dist,mode,now,j.stm.v?j.stm.flags:0,j.stm.v?j.stm.line:0);
   $('sMode').textContent=j.stm.v?NAMES[mode]||mode:'--';
   $('sDist').textContent=sonarOff?'off':dist==null?'--':dist+' cm';
   $('sBatt').textContent=v==null?'--':`${v.toFixed(1)} V`;
@@ -571,6 +572,8 @@ function render(j){
   if(j.stm.v&&dist!=null){const a=j.stm.servo<=180?j.stm.servo:90;sweep[a]={d:dist,t:now};lastSonar=a;}
   $('sonarHd').textContent='Sonar'+(sonarOff?' · off':dist!=null?' · '+dist+' cm':'');
   [...$('cells').children].forEach((c,i)=>c.classList.toggle('on',j.stm.v&&!!(j.stm.line&(1<<i))));
+  const lineNC=j.stm.v&&!!(j.stm.line&32);   // STM32: sensor pins not driven (no 5 V or a loose wire)
+  $('lineHd').textContent='Line S1\u2013S5'+(lineNC?' \u00b7 not connected':'');
   $('xmark').style.left=(j.tgt.v?50+j.tgt.x/2:50)+'%';$('xmark').style.opacity=j.tgt.v?1:.25;
   if(theme==='console')drawSonar();
 
@@ -581,7 +584,8 @@ function render(j){
   if(j.app.agent>0)a.push(['Claude driving \u2014 press stop or the pad to take over',1]);
   if(!j.stm.v)a.push(['STM32 not responding',1]);
   if(j.stm.v&&(j.stm.flags&1))a.push(['Obstacle — stopped',0]);
-  if(mode===3&&j.stm.v&&(j.stm.flags&64))a.push(['Line: black under every sensor \u2014 car lifted, or the sensor is too high',0]);
+  if((mode===3||(mode===2&&$('lassist').checked))&&lineNC)a.push(['Line sensor not connected \u2014 check its 5 V, GND and OUT wires',0]);
+  else if(mode===3&&j.stm.v&&(j.stm.flags&64))a.push(['Line: black under every sensor \u2014 car lifted, or the sensor is too high (needs about 3 mm)',0]);
   else if(mode===3&&j.stm.v&&(j.stm.flags&32))a.push(['Line lost \u2014 stopped. Put the car back on the line',0]);
   else if(j.stm.v&&(j.stm.flags&2))a.push(['Line lost \u2014 turning to find it',1]);
   if(mode===2&&j.stm.v&&(j.stm.flags&128))a.push(['Line assist: the line is steering',1]);

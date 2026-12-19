@@ -13,8 +13,12 @@ typedef struct {               // readable over the ST-LINK
   volatile int32_t  pos;       // last line position seen, -100 (under S1, left) .. 100 (under S5, right)
   volatile uint32_t seenMs;    // HAL tick the line was last seen
   volatile uint32_t blackMs;   // HAL tick "all black" started (0 = not all black)
+  volatile uint32_t bits;      // sensor bits after lineDebounce (what Line mode and line assist use)
 } LineFollowState;
 extern LineFollowState g_lf;
+
+// Sensor filter, call once per 1 ms control step with the raw bits (g_line.bits): returns the debounced bits.
+uint8_t lineDebounce(uint8_t raw);
 
 // Line position from the sensor bits (bit0 = S1 leftmost .. bit4 = S5). Returns 0 and sets *pos if the line is
 // under the sensor; -1 if no sensor sees it; -2 if all five see black.

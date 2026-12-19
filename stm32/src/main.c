@@ -50,6 +50,7 @@ typedef struct {
                                   // 7 Follow mode: band lost, waiting for it
                                   // 8 Line mode: line lost, waiting to be put back on it
                                   // 9 Line mode: all sensors black for long (lifted, or sensor too high)
+                                  // 10 Line mode: line sensor not connected (its pins float: lineCheck)
   volatile uint32_t obstacle;     // 1 while the obstacle rule is limiting forward speed
   volatile uint32_t lineAssist;   // 1 while Manual mode's line assist is steering
 } DriveState;
@@ -141,7 +142,7 @@ static void manualStep(uint32_t dtMs) {
   // Line assist: going forward without steering, with the line under the sensor: the line steers, the driver
   // keeps the speed. Steering on the phone always wins; reversing ignores the line (the sensor is at the front).
   int32_t pos;
-  if ((f->flags & LINK_LINE_ASSIST) && t > 0 && s == 0 && lineposition((uint8_t)g_line.bits, &pos) == 0) {
+  if ((f->flags & LINK_LINE_ASSIST) && t > 0 && s == 0 && !g_line.undriven && lineposition((uint8_t)g_lf.bits, &pos) == 0) {
     lineMix(pos, t * 10, &l, &r);
     g_drive.lineAssist = 1;
   }
@@ -205,11 +206,12 @@ static void lineModeStep(uint32_t dtMs) {
   if (!linkFresh(LINK_TIMEOUT_MS))   { stopMotors(1); return; }
   if (!(f->flags & LINK_APP_ALIVE))  { stopMotors(2); return; }
   if (f->flags & LINK_ESTOP)         { stopMotors(3); return; }
+  if (g_line.undriven)               { stopMotors(10); return; }   // floating pins read at random: don't drive on them
 
   uint8_t d = ((f->flags & LINK_SONAR_OFF) || !sonarAlive()) ? 255 : sonarDistCm();
   int32_t l, r;
   int blocked;
-  lineFollowStep(HAL_GetTick(), (uint8_t)g_line.bits, d, &l, &r, &blocked);
+  lineFollowStep(HAL_GetTick(), (uint8_t)g_lf.bits, d, &l, &r, &blocked);
   g_drive.obstacle = blocked;
   if (l == 0 && r == 0) {
     stopMotors(blocked ? 4 : g_lf.state == LF_WAIT ? 8 : g_lf.state == LF_BLACK ? 9 : 0);
@@ -251,6 +253,8 @@ int main(void) {
     int sonarOff = (g_drive.mode == MODE_MANUAL || g_drive.mode == MODE_LINE) && linkFresh(LINK_TIMEOUT_MS) &&
                    (linkLast()->flags & (LINK_SONAR_OFF | LINK_APP_ALIVE)) == (LINK_SONAR_OFF | LINK_APP_ALIVE);
     if (!sonarOff) sonarStep();
+    static uint32_t lastCheck;
+    if (now - lastCheck >= 500) { lastCheck = now; lineCheck(); }   // sensor connected? (telemetry line bit 5)
     lineRead();
 
     // Mode requests from the phone (only acted on once per new frame).
@@ -274,6 +278,7 @@ int main(void) {
     if (now != lastStep) {             // 1 ms control step
       uint32_t dt = now - lastStep;
       lastStep = now;
+      lineDebounce((uint8_t)g_line.bits);   // -> g_lf.bits, used by Line mode and line assist
       if (g_drive.mode == MODE_MANUAL) {
         manualStep(dt);
       } else if (g_drive.mode == MODE_OBSTACLE) {
@@ -317,7 +322,8 @@ int main(void) {
       }
       LinkTelemetry t = {.mode = (uint8_t)g_drive.mode, .flags = fl,
                          .distCm = sonarDistCm(), .batt01V = 0,
-                         .servoDeg = 255, .lineBits = (uint8_t)g_line.bits};
+                         .servoDeg = 255,
+                         .lineBits = (uint8_t)(g_line.bits | (g_line.undriven ? 0x20 : 0))};   // bit5: not connected
       linkSendTelemetry(&t);
     }
   }

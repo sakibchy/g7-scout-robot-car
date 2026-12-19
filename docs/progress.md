@@ -224,3 +224,18 @@ A divider made from 10 kΩ resistors into A4.
   and restarts. Avoid changes: the no-echo escape waits 4 s unless the car was close to something just before (it
   made the car spin every 1.5 s on open floor); the car reports why it turned (telemetry bits 5 to 7 in Avoid mode);
   `stm32/tools/avoid_log.py` records a run and lists each turn with its reason. Built, **not flashed yet** (link down).
+- **Line mode fixes** (the user: "fix the line following"). The car was not on the home WiFi, so tested in a new laptop
+  simulation (`stm32/sim/line_sim.c`: 4 taped tracks, the obstacle sim's car and motors, sensor 0.10 m ahead of the
+  axle). With a good sensor the old logic laps every track, but it broke down when the sensor was imperfect:
+  - one spot flicking for 1 ms made it "find" the line mid-search or "lose" it at corners: with random flicker it covered
+    44 m in 4 minutes instead of 58 m, and on sharp corners it U-turned and drove the track backwards. Now each spot must
+    hold a new reading for 3 ms (`lineDebounce`), and it covers 58 m with the same noise;
+  - the search spin (450) stalled once the floor dead zone passes 45 %: raised to 550 (works up to 50 %). If the car does
+    not move at all in Line mode, the floor dead zone is above 52 %: raise `LF_BASE`;
+  - a short all-black (bar rocking) now keeps the last steering instead of driving straight;
+  - fitted the wrong way round, it only wiggles on the spot (sim: 0.1 m in 60 s): `LINE_MIRROR` in `line.c`, check
+    with tape under the car's left side;
+  - **connection check**: every 0.5 s the STM32 reads the sensor pins with its pull-down and then its pull-up. A pin that
+    follows the pull is not driven (no 5 V, loose wire). Line mode then stays stopped and the page says "Line sensor
+    not connected"; otherwise all black means the bar is too high (needs about 3 mm). `line.sh` shows it too.
+  Built, **not flashed** (car not reachable). The all-black reading from 12-19 is still the first thing to fix on the car.

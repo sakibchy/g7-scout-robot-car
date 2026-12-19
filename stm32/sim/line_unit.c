@@ -55,6 +55,17 @@ int main(void) {
   check(!l && !r && g_lf.state == LF_WAIT, "started with no line: waits");
   lineFollowReset(0); for (uint32_t t = 1; t < 200; t++) lineFollowStep(t, 0x04, 10, &l, &r, &b);
   check(!l && !r && b, "obstacle: stopped, blocked");
+  // sensor filter: a 1-2 ms flicker is ignored, a reading that holds 3 ms counts
+  for (int i = 0; i < 10; i++) lineDebounce(0x04);
+  check(lineDebounce(0x04) == 0x04, "filter: steady reading passes");
+  lineDebounce(0x00); lineDebounce(0x00);
+  check(lineDebounce(0x04) == 0x04, "filter: 2 ms dropout ignored");
+  lineDebounce(0x0C); lineDebounce(0x0C);
+  check(lineDebounce(0x0C) == 0x0C, "filter: new reading after 3 ms");
+  // short all black while in a curve keeps steering the same way (not straight)
+  lineFollowReset(0); for (uint32_t t = 1; t < 100; t++) lineFollowStep(t, 0x18, 255, &l, &r, &b);
+  lineFollowStep(100, 0x1F, 255, &l, &r, &b);
+  check(l > r, "short all black in a right curve: keeps turning right");
   printf(fails ? "%d FAILED\n" : "all checks passed\n", fails);
   return fails != 0;
 }

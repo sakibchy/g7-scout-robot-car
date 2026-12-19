@@ -91,7 +91,7 @@ the loader back in step, or starts over from the erase; 12 of 12 good since. The
 | 5 | distance | ultrasonic distance in cm. 255 means nothing in range (more than 254 cm) |
 | 6 | battery | battery voltage in steps of 0.1 V. Example: 74 means 7.4 V |
 | 7 | servo angle | direction of that distance reading: 0 right, 90 straight ahead, 180 left. 255 means not sweeping |
-| 8 | line | line sensor. Bit 0 is S1 (leftmost) up to bit 4 for S5. 1 means that sensor sees the line |
+| 8 | line | line sensor. Bit 0 is S1 (leftmost) up to bit 4 for S5. 1 means that sensor sees the line. Bit 5: the sensor is not connected (its pins float when the STM32 tries its pull-up and pull-down; Line mode stays stopped) |
 | 9 | crc | CRC-8 of bytes 2 to 8 |
 
 ### Flags (byte 4)
