@@ -13,6 +13,8 @@ static const char PAGE_HTML[] = R"HTML(<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0c0e" id="tcolor">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="format-detection" content="telephone=no">
 <title>G7 Scout</title>
 <script>/* apply the saved theme before first paint, so there is no flash */
 try{document.documentElement.dataset.theme=localStorage.getItem('rc.theme')||'graphite';}catch(e){document.documentElement.dataset.theme='graphite';}
@@ -246,6 +248,30 @@ padding:15px;font-size:15px;font-weight:600;letter-spacing:2px;text-transform:up
 [data-theme=console] .stick,[data-theme=console] .knob{border-radius:0}
 [data-theme=console] .knob{background:var(--selb)}
 [data-theme=console] #estop{font-weight:700;border-color:#ff4d4d}
+/* ---------- iPhone (notch / Dynamic Island, home bar, landscape) ---------- */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overscroll-behavior:none;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+header{padding-top:calc(10px + env(safe-area-inset-top));padding-left:calc(12px + env(safe-area-inset-left));padding-right:calc(12px + env(safe-area-inset-right))}
+#estop{left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right))}
+button,select,input,label{touch-action:manipulation}
+.pad,.stick,.knob{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+@media(pointer:coarse){select{font-size:16px;height:32px}}
+@media(pointer:coarse) and (max-width:480px){
+ main{padding:10px;gap:10px}
+ .pad{grid-template-columns:repeat(3,minmax(64px,84px));grid-template-rows:repeat(3,minmax(64px,84px));gap:8px}
+ .stick{width:min(220px,62vw);height:min(220px,62vw)}
+ .modes{gap:5px}.modes button{padding:12px 1px 10px;font-size:11px}
+ label.sl{grid-template-columns:64px 1fr 44px}
+ .sens2{grid-template-columns:1fr}
+ #estop{padding:17px}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:500px){
+ body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+ header{padding-top:6px;padding-bottom:6px}
+ main{grid-template-columns:1.1fr 1fr;align-items:start}
+ .left,.right{display:grid;gap:10px}
+ #estop{padding:11px;max-width:none}
+}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
  <symbol id="i-idle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></symbol>
