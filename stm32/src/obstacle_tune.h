@@ -55,6 +55,12 @@
 #ifndef NOECHO_MS
 #define NOECHO_MS      1500   // cruising this long with no echo at all: probably scraping along a wall met at a shallow
 #endif                        //   angle (the sound bounces away). Back off and turn (0 = off)
+#ifndef NOECHO_NEAR_CM
+#define NOECHO_NEAR_CM 75     //   ... if the last real reading before the silence was under this; otherwise:
+#endif
+#ifndef NOECHO_FAR_MS
+#define NOECHO_FAR_MS  4000   //   silence after open floor: wait this long (a real room is bigger than 2.5 m)
+#endif
 #ifndef SPIN_WEDGE
 #define SPIN_WEDGE     1      // 1: distance not changing for WEDGE_MS while spinning (blocked) -> back off, other way
 #endif

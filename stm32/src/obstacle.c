@@ -5,7 +5,7 @@
 ObstacleState g_obst __attribute__((used));
 static uint32_t clearSince, lastAvoidEnd, nearSince, noEchoSince;
 static uint8_t backsLeft;                // extra back-offs allowed while turning, per obstacle
-static uint8_t nearJump;                 // the close reading came out of nowhere (maybe a false echo)
+static uint8_t nearJump, noEchoNear;                 // the close reading came out of nowhere (maybe a false echo)
 static uint8_t retriesLeft;              // full search turns left before giving up, per obstacle
 static uint32_t wedgeSince; static int16_t wedgeLo, wedgeHi;   // distance window for the wedge check
 
@@ -15,6 +15,7 @@ void obstacleReset(uint32_t now) {
   g_obst.turnDir = -1;
   g_obst.avoids = 0;
   g_obst.wedges = 0;
+  g_obst.reason = OBS_WHY_NONE;
   clearSince = 0;
   nearSince = 0;
   noEchoSince = 0;
@@ -43,6 +44,7 @@ void obstacleStep(uint32_t now, uint8_t d, int32_t *l, int32_t *r) {
       if (now - lastAvoidEnd > SAME_DIR_MS) g_obst.turnDir = -g_obst.turnDir;
       nearSince = 0; wedgeSince = 0;
       backsLeft = 2; retriesLeft = GIVEUP_RETRIES;
+      g_obst.reason = OBS_WHY_CLOSE;
       enter(OBS_BRAKE, now);
       return;
     }
@@ -53,6 +55,7 @@ void obstacleStep(uint32_t now, uint8_t d, int32_t *l, int32_t *r) {
       if (!wedgeSince || d < wedgeLo || d > wedgeHi) { wedgeSince = now ? now : 1; wedgeLo = d - WEDGE_CM; wedgeHi = d + WEDGE_CM; }
       else if (now - wedgeSince >= WEDGE_MS) {
         g_obst.wedges++;
+        g_obst.reason = OBS_WHY_WEDGED;
         wedgeSince = 0;
         if (now - lastAvoidEnd > SAME_DIR_MS) g_obst.turnDir = -g_obst.turnDir;
         backsLeft = 2; retriesLeft = GIVEUP_RETRIES;
@@ -60,9 +63,12 @@ void obstacleStep(uint32_t now, uint8_t d, int32_t *l, int32_t *r) {
         return;
       }
     } else if (d == 255) wedgeSince = 0;
-    if (d == 255) { if (!noEchoSince) noEchoSince = now ? now : 1; } else noEchoSince = 0;
-    if (NOECHO_MS && noEchoSince && now - noEchoSince >= NOECHO_MS) {
+    // Quicker after a close reading: on open floor, hearing nothing for a while is normal (nothing within 2.5 m).
+    if (d == 255) { if (!noEchoSince) { noEchoSince = now ? now : 1; noEchoNear = lastReal < NOECHO_NEAR_CM; } }
+    else noEchoSince = 0;
+    if (NOECHO_MS && noEchoSince && now - noEchoSince >= (noEchoNear ? NOECHO_MS : NOECHO_FAR_MS)) {
       g_obst.wedges++;
+      g_obst.reason = OBS_WHY_NOECHO;
       noEchoSince = 0;
       if (now - lastAvoidEnd > SAME_DIR_MS) g_obst.turnDir = -g_obst.turnDir;
       backsLeft = 2; retriesLeft = GIVEUP_RETRIES;

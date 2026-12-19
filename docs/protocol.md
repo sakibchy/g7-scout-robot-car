@@ -108,6 +108,10 @@ The phone page shows these as alerts.
 | 5 | Line mode: line lost, stopped, waiting to be put back on the line |
 | 6 | Line mode: all five sensors black for over 0.4 s (car lifted, or sensor mounted too high): stopped |
 | 7 | Manual mode: line assist is steering right now |
+| 5, 6 in Avoid mode | why the last avoid started: 1 too close, 2 wedged (distance not changing), 3 no echo for too long |
+| 7 in Avoid mode | backing off or turning right now |
+
+Bits 5 to 7 mean different things in each mode (above). `stm32/tools/avoid_log.py` records the Avoid ones.
 
 The phone page draws its radar view from the distance and servo angle together.
 

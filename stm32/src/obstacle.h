@@ -4,6 +4,7 @@
 #include <stdint.h>
 
 enum { OBS_CRUISE = 0, OBS_BRAKE = 1, OBS_BACK = 2, OBS_TURN = 3, OBS_STUCK = 4 };
+enum { OBS_WHY_NONE = 0, OBS_WHY_CLOSE = 1, OBS_WHY_WEDGED = 2, OBS_WHY_NOECHO = 3 };   // sent in telemetry (protocol.md)
 
 typedef struct {               // readable over the ST-LINK
   volatile uint32_t state;     // OBS_*
@@ -11,6 +12,7 @@ typedef struct {               // readable over the ST-LINK
   volatile uint32_t avoids;    // obstacles avoided since the mode started
   volatile uint32_t stateMs;   // HAL tick when the current state began
   volatile uint32_t wedges;    // times it found itself wedged (distance not changing while driving)
+  volatile uint32_t reason;    // why the last avoid started: OBS_WHY_*
 } ObstacleState;
 extern ObstacleState g_obst;
 

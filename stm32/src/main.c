@@ -61,9 +61,29 @@ DriveState g_drive __attribute__((used));
 // HAL's 1 ms time base (HAL_Delay, HAL_GetTick) runs from SysTick.
 void SysTick_Handler(void) { HAL_IncTick(); motorTick(); }
 
+// A crash (bad memory access, bad instruction, ...): the motor pins would stay as they were, so the car would keep
+// driving. Turn them off and restart. (MemManage, BusFault and UsageFault end up here too: they are not enabled.)
+void HardFault_Handler(void) {
+  GPIOB->BRR = GPIO_PIN_12 | GPIO_PIN_13 | GPIO_PIN_14 | GPIO_PIN_15;
+  NVIC_SystemReset();
+}
+
+// Watchdog (IWDG, runs from its own 40 kHz clock): if the main loop stops for 0.5 s, the chip resets and the motors
+// stop. It only starts here, in the running program: after a reset it is off, so the WiFi-flash jump into the ROM
+// loader (bootloaderCheck, first thing after reset) is not affected.
+static void watchdogStart(void) {
+  DBGMCU->CR |= DBGMCU_CR_DBG_IWDG_STOP;   // paused while the ST-LINK holds the CPU halted (debugging, hwprobe)
+  IWDG->KR = 0x5555;            // allow writing PR and RLR
+  IWDG->PR = 3;                 // /32 -> 1250 Hz
+  IWDG->RLR = 625;              // 0.5 s
+  IWDG->KR = 0xCCCC;            // start
+}
+#define WATCHDOG_KICK() (IWDG->KR = 0xAAAA)
+
 // Something went badly wrong: fast blink forever.
 void Error_Handler(void) {
   __disable_irq();
+  GPIOB->BRR = GPIO_PIN_12 | GPIO_PIN_13 | GPIO_PIN_14 | GPIO_PIN_15;   // motors off (L298N inputs low)
   for (;;) { GPIOC->ODR ^= GPIO_PIN_13; for (volatile uint32_t i = 0; i < 200000; i++); }
 }
 
@@ -221,9 +241,11 @@ int main(void) {
   lineInit();
 
   g_drive.mode = MODE_IDLE;
+  watchdogStart();
   uint32_t seenCmd = g_cmd.seq, seenFrames = 0;
   uint32_t lastTx = 0, lastStep = HAL_GetTick();
   for (;;) {
+    WATCHDOG_KICK();
     uint32_t now = HAL_GetTick();
     // Sonar switched off on the page (Manual and Line only; Avoid and Follow always need it): don't trigger it.
     int sonarOff = (g_drive.mode == MODE_MANUAL || g_drive.mode == MODE_LINE) && linkFresh(LINK_TIMEOUT_MS) &&
@@ -267,7 +289,7 @@ int main(void) {
           uint32_t ms = g_cmd.ms > 3000 ? 3000 : g_cmd.ms;
           motorSet((int16_t)g_cmd.left, (int16_t)g_cmd.right);
           uint32_t t0 = HAL_GetTick();
-          while (HAL_GetTick() - t0 < ms && g_cmd.seq == seenCmd) {}
+          while (HAL_GetTick() - t0 < ms && g_cmd.seq == seenCmd) WATCHDOG_KICK();
           if (g_cmd.seq == seenCmd) { motorBrake(); HAL_Delay(200); motorSet(0, 0); }
         }
       }
@@ -289,6 +311,10 @@ int main(void) {
       if (g_drive.mode == MODE_LINE && g_lf.state == LF_WAIT)  fl |= 0x20;   // bit5 Line: stopped, put it back on the line
       if (g_drive.mode == MODE_LINE && g_lf.state == LF_BLACK) fl |= 0x40;   // bit6 Line: all black (lifted / too high)
       if (g_drive.mode == MODE_MANUAL && g_drive.lineAssist)   fl |= 0x80;   // bit7 Manual: line assist steering now
+      if (g_drive.mode == MODE_OBSTACLE) {                                    // Avoid: why it last turned, and turning now
+        fl |= (uint8_t)((g_obst.reason & 3) << 5);                            //   bits 5-6: 1 close, 2 wedged, 3 no echo
+        if (g_obst.state == OBS_BACK || g_obst.state == OBS_TURN) fl |= 0x80; //   bit 7: backing off or turning
+      }
       LinkTelemetry t = {.mode = (uint8_t)g_drive.mode, .flags = fl,
                          .distCm = sonarDistCm(), .batt01V = 0,
                          .servoDeg = 255, .lineBits = (uint8_t)g_line.bits};
@@ -308,8 +334,10 @@ static void jumpToBootloader(void) {
   motorSet(0, 0);                                   // all IN pins low: motors stopped
   // Wait for the line to go quiet (the T-SIMCam stops sending), so the ROM loader's first byte is the 0x7F probe.
   uint32_t t0 = HAL_GetTick(), quiet = t0, seen = g_link.bytes;
-  while (HAL_GetTick() - quiet < 100 && HAL_GetTick() - t0 < 1000)
+  while (HAL_GetTick() - quiet < 100 && HAL_GetTick() - t0 < 1000) {
+    WATCHDOG_KICK();
     if (g_link.bytes != seen) { seen = g_link.bytes; quiet = HAL_GetTick(); }
+  }
   RCC->APB1ENR |= RCC_APB1ENR_PWREN | RCC_APB1ENR_BKPEN;
   PWR->CR |= PWR_CR_DBP;                            // allow writes to the backup registers
   BKP->DR1 = BOOT_MAGIC;

@@ -217,3 +217,10 @@ A divider made from 10 kΩ resistors into A4.
   about 5 % of the time, 0 to 1 runs stuck, almost no give-ups, twice the distance covered. Light touches are about
   the same: one forward beam can't see corners beside the car (the servo sweep would help). Faster motors
   (0.7 m/s) bump more. Blue Pill flashed; not yet tried on the floor.
+- **Avoid on the floor (the user):** it bumps into walls and spins too much. After that run the Blue Pill stopped
+  sending telemetry (T-SIMCam still sending to it, received count stuck at 9,986): a loose A9 wire after a bump, or
+  the chip froze. A frozen chip would keep the motors running, so: **watchdog** (0.5 s, IWDG; paused while the ST-LINK
+  halts the CPU; off after reset, so WiFi flashing is not affected) and a crash handler that turns the motor pins off
+  and restarts. Avoid changes: the no-echo escape waits 4 s unless the car was close to something just before (it
+  made the car spin every 1.5 s on open floor); the car reports why it turned (telemetry bits 5 to 7 in Avoid mode);
+  `stm32/tools/avoid_log.py` records a run and lists each turn with its reason. Built, **not flashed yet** (link down).
